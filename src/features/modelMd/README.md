@@ -6,7 +6,7 @@ Plan: "model.md import and export" (m_mwy3w9jfkvkv4).
 - **☰ → Import model.md…** (a file, or pasted text), and a `.md` picked in **☰ → Import…** that has `##` chapters with stickies, becomes a **new book** named from its `# title`.
   Right after, a **report sheet** shows the counts, the lines kept as notes, and the book's completeness gaps (the fix list's fields with no source, and "‹Event›: no slice records it"), each linking to its slice.
   A text with no slices (`# Shopping list / - milk`) is refused with "No slices found: …" and nothing is created.
-- **☰ → Export… → model.md** (v1.1) and **model.md, plain (v1)**: chapters in timeline order, each a `##` heading with one code block.
+- **☰ → Export… → model.md** (a format beside JSON and Text in the Export sheet; v1.1, or ticking **Plain v1** under it): chapters in timeline order, each a `##` heading with one code block.
 - **Agent tools**: `import_model_md {path | markdown}` and `export_model_md {path?, notation?, text?}` (tools/eventpad-mcp, same parse and render).
 
 ## What is here
@@ -17,7 +17,7 @@ Plan: "model.md import and export" (m_mwy3w9jfkvkv4).
 | `modelMd.plan.rules.js` | `toPlan(parsed)` → the plan steps (`eventbook-plan/1`) the agent tools' `add_steps` and ☰ → Import of a plan file build. Pure. |
 | `modelMd.command.js` | Import Model Md (builds a new book through `planFile/build.js`: one undo batch, saved once) and Export Model Md. |
 | `modelMd.render.rules.js` | `render(state, { notation })` → text. Pure. |
-| `importReport.read.js` | the view behind the report (Import Report); `modelMdForms.read.js` the words on the paste sheet and the two Export lines. |
+| `importReport.read.js` | the view behind the report (Import Report); `modelMdForms.read.js` the words on the paste sheet and the Export format. |
 | `modelMd.parts.js` | the components, one per view. `sheet.js` the sheets and taps, `modelMd.styles.js` the CSS, `modelMd.mcp.js` the agent tools. |
 
 ## How the notation maps to the book
@@ -41,7 +41,7 @@ A scenario is named by the `# comment` line right above it (written on export in
 
 ## Hooks outside this folder
 
-Every one is a single line marked `feature: model-md` (`grep -rn "feature: model-md" src tools index.html`): `main.js` (3: the import, the actions, the Export lines),
+Every one is a single line marked `feature: model-md` (`grep -rn "feature: model-md" src tools index.html`): `main.js` (2: the import, the actions), `exportSheet/index.js` (2: the import and the format line), `library/view.js` and the public library feature (the first visit card and its sheet),
 `board/sheets.js` (2: the sheet's tap), `eventLog/panel.js` (2: a `.md` that is a model.md), `index.html` (2: the ☰ item, the About tip),
 `tools/eventpad-mcp/server.mjs` (2) and its two READMEs (3 rows). `tests/feature-model-md-boundary.test.js` keeps it so.
 

@@ -14,11 +14,13 @@ import { fieldGapMark, noSourceMark } from '../fieldSources/fieldGaps.parts.js';
 import { fieldMappingMark } from '../fieldMapping/fieldMapping.parts.js';
 import { screenWire } from '../pad/screenWire.parts.js';
 import { screenPageChips } from '../pages/pages.parts.js'; // feature: pages
+import { screenComponentsStrip } from '../componentSnapshots/componentSnapshots.parts.js'; // feature: component-snapshots
 import { alternateOfChip, endingsLabel } from '../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
 
 // What other features add to a sticky (card.extras: [{ kind, view }], from boardLaneStickies.read.js), each drawn from its own view
 const cardExtras = {
   pageChips: screenPageChips, // feature: pages
+  screenComponents: screenComponentsStrip, // feature: component-snapshots
 };
 
 // What other features add to a slice's header (col.extras: [{ kind, view }], from boardSliceHeaderFields.read.js), each drawn from its own view
@@ -133,7 +135,7 @@ export function boardLane(lane, ui = {}) {
          + ${lane.add.more ? '' : lane.add.label}
        </button>`
     : '';
-  return `<div class="bd-cell lane-${lane.lane}" ${mark} ${at(ui.col, lane.lane + 3)} ${flow}>${lane.cards.map(c => boardCard(c)).join('')}${add}${lane.list ? `<button class="bd-events-open" data-action="events" data-slice="${lane.sliceId}">All events ▸</button>` : ''}</div>`;
+  return `<div class="bd-cell lane-${lane.lane}" ${mark} ${at(ui.col, lane.lane + 3)} ${flow}>${lane.cards.map(c => boardCard(c)).join('')}${add}</div>`;
 }
 
 // The scenarios cell under the lanes. ui.open: each scenario in full; closed, a count and the Given stack.

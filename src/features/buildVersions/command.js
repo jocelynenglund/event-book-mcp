@@ -8,6 +8,7 @@
 
 import { appendEvent, getEventStream, createModel, EventTypes } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
+import { stampNewBook } from '../imprint/imprint.command.js'; // feature: imprint
 import { publishBuildEdition as decidePublish, followRefusal, doneFromBuild, planFromBuild } from './rules.js';
 
 const record = list => {
@@ -48,5 +49,6 @@ export function startPlanFromBuild(names) {
   if (r.refused) return r.refused;
   const at = Date.now();
   createModel(r.events.map((e, i) => ({ id: `evt_${at}_${i}`, type: e.type, data: e.data, batch: `b_plan_${at.toString(36)}`, timestamp: new Date(at).toISOString() })));
+  stampNewBook(); // feature: imprint
   return null;
 }

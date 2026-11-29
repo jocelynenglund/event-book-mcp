@@ -21,7 +21,6 @@ const CSS = `
 .od-grow { flex: 1; }
 .od-pill { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 2px 10px; font: 700 12.5px var(--font-body); white-space: nowrap; cursor: default; }
 button.od-pill { cursor: pointer; }
-.od-pill.warn { color: #a5601c; border-color: #e2c08f; background: #fcf3e4; }
 .od-counts, .od-rail .st-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 8px; }
 .od-rail .st-filter { border: 0; background: none; padding: 0; gap: 6px; }
 .od-rail .st-chip { height: auto; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: 700 12.5px var(--font-body); letter-spacing: 0; }
@@ -32,7 +31,7 @@ button.od-pill { cursor: pointer; }
 .od-ch.on { background: var(--surface); border-color: var(--border); }
 .od-ch-go { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--text); font: 700 14.5px var(--font-body); padding: 0; cursor: pointer; }
 .od-ch-m { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--text-muted); margin: 3px 0 5px; }
-.od-gap { border: 0; background: none; padding: 0; font: 700 12px var(--font-body); color: #a5601c; cursor: pointer; }
+.od-gap { border: 0; background: none; padding: 0; font: 700 12px var(--font-body); color: var(--muted, #6b6b6b); cursor: pointer; }
 .od-bar { height: 6px; border-radius: 3px; background: var(--surface-hover); overflow: hidden; }
 .od-bar i { display: block; height: 100%; background: #3f8a35; }
 

@@ -197,7 +197,7 @@ export function padTools({ es, pr, state, fsrc, sliceRefs, notLiterature }) {
         if (!r.refused) {
           const after = state(), ids = todo.map(f => after.pad.frames[f.id]?.sliceId).filter(Boolean);
           const text = fsrc.completenessText(fsrc.gapCount(after, ids), fsrc.tidyCount(after, ids));
-          if (text) out.push(`⚠ Information completeness (Make chapter would bring): ${text}`);
+          if (text) out.push(`${text} (Make chapter would bring them: a planning guide, not a block)`);
         }
       } finally { es.replaceModelEvents(id, before); }
     }
@@ -354,7 +354,7 @@ export function padTools({ es, pr, state, fsrc, sliceRefs, notLiterature }) {
         pv.leftOut.forEach(l => warn.push(`⚠ ${l.slice}: left out (a slice has one command or view): ${l.names.join(', ')}`));
         const text = fsrc.completenessText(fsrc.gapCount(after, sliceIds), fsrc.tidyCount(after, sliceIds));
         return [`Made chapter "${chapter}"${pv.existing ? ' (it existed: the slices were added to it)' : ''}: ${pv.summary}. ${sliceIds.map(sliceName).filter(Boolean).join(', ')}`, ...warn,
-          ...(text ? [`⚠ Information completeness: ${text} (the outline lists them, fix_gaps offers the fixes: a hint, not a block)`] : [])].join('\n');
+          ...(text ? [`${text} (a planning guide, not a block: the outline lists them, fix_gaps offers the fixes)`] : [])].join('\n');
       } },
     { name: 'pad_update_chapter', edits: true,
       description: 'Carry what changed in a made frame\'s sketch over to its slice (renamed notes, new events, fields, comments, scenarios; nothing is ever removed from the board). frame: name or id.',

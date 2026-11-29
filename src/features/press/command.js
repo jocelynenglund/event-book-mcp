@@ -27,6 +27,7 @@ const record = (type, data) => (appendEvent(type, data) ? null : 'Read only');
 // ---------- Rules (pure: the plan's state in, the refusal or null out) ----------
 
 export function sendRefusal(state) {
+  if (state.rejected) return 'Rejected: reopen it first'; // feature: reject-plan
   const p = atPress(state);
   if (p) return p.stage === 'building' ? `Being built by ${p.builder}` : 'Already at the press';
   if (!refinedIds(state).length) return 'Nothing refined to build yet';
@@ -35,6 +36,7 @@ export function sendRefusal(state) {
 
 export function startRefusal(state, { holder = null } = {}) {
   if (holder && !holder.you) return `On loan to ${holder.deviceName || 'another device'}: check it in first`;
+  if (state.rejected) return 'Rejected: reopen it first'; // feature: reject-plan
   const p = atPress(state);
   if (!p) return 'Not sent to press yet';
   if (p.stage === 'building') return `Being built by ${p.builder}`;

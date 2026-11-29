@@ -9,16 +9,18 @@ import { elementFlow, getTodoUpdates } from '../../core/projections.js';
 import { elementLabel, externalAttr } from '../../core/constants.js';
 import { fieldLabel } from '../viewQueries/queryFields.js';
 import { laneOf, laneTypeFor, sliceActor, sliceProcessor } from './command.js';
-import { processorReads, readSliceHasEvent, isLabelledTrigger } from './processorReads.js';
+import { processorReads, readSliceHasEvent, isLabelledTrigger, shownStickies } from './processorReads.js';
 import { fieldsFolded, foldedLabel } from './foldedFields.js';
 import { stickyFieldGaps } from '../fieldSources/stickyFieldGaps.read.js';
 import { stickyFieldMappings, mappedFrom } from '../fieldMapping/stickyFieldMappings.read.js';
 import { screenInSlice } from '../pad/screenInSlice.read.js';
 import { screenPageChipsExtra } from '../pages/screenPageChips.read.js'; // feature: pages
+import { screenComponentsExtra } from '../componentSnapshots/screenComponents.read.js'; // feature: component-snapshots
 
 // What other features add to a sticky: (state, element) → { kind, view } or null (the Board card draws each, by its kind: board.parts.js)
 const cardExtraViews = [
   screenPageChipsExtra, // feature: pages
+  screenComponentsExtra, // feature: component-snapshots
 ];
 import { slicesHolding } from './sheets/stickyPlaces.read.js';
 
@@ -105,22 +107,21 @@ function cardOf(el, slice, state, { trigger, first, shownFlowId, gaps, mappings,
   };
 }
 
-// A view only reads its events, so a view's events lane shows each as the shared sticky (with its 🔗 N and the ↑ to the read
-// model), whether or not a scenario starts from it. Only a long list (over this many) folds into one pile, opened in a drawer.
-const MOST_STICKIES = 4;
-const piled = (slice, lane, laneEls, state) => lane === 2 && laneEls.length > MOST_STICKIES && slice.type === 'SV' && sliceActor(slice, state) !== 'processor';
+// A view (a See slice, or an automation's to-do view) only reads its events, so its events lane is always one card listing
+// their names ("N EVENTS IT READS ▸"); tapping it opens the events drawer (each event with its 🔗, ↗ to its maker, ✎ ✕).
+const piled = (slice, lane, laneEls) => lane === 2 && laneEls.length > 0 && slice.type === 'SV';
 
 // col: the column from the layout ({ slice, … }); lane: 0, 1 or 2; layout: what the layout hands every part
 // (the first slice of each to-do list, the flow shown in a chapter)
 export function boardLaneStickies(state, col, lane, layout) {
   const slice = col.slice;
-  const els = slice.elements.map(id => state.elements[id]).filter(Boolean);
+  const els = shownStickies(state, slice);
   const byLane = [0, 1, 2].map(l => els.filter(e => laneOf[e.type] === l));
   let laneEls = byLane[lane];
   const sliceArrows = arrows[slice.type] || [];
   const flow = sliceArrows[lane] && byLane[lane].length && byLane[lane - 1].length ? sliceArrows[lane] : null;
   const base = { lane, flow };
-  if (piled(slice, lane, laneEls, state)) {
+  if (piled(slice, lane, laneEls)) {
     return { ...base, sliceId: slice.id, cards: [], add: null, tiltKey: slice.id + 'pile',
       pile: { names: laneEls.map(e => e.name), count: laneEls.length, note: ' it reads' } };
   }
@@ -134,8 +135,6 @@ export function boardLaneStickies(state, col, lane, layout) {
   // processor can read several read models
   const readsMany = lane === 1 && slice.type === 'SV' && sliceActor(slice, state) === 'processor';
   const canAdd = type && !slice.id.startsWith('au_inferred_') && (laneEls.length === 0 || lane === 2 || readsMany);
-  // A view's events also open as a list (where each came from, ↗ there, ✎, ✕): the lane's "all events" link
-  const list = lane === 2 && slice.type === 'SV' && sliceActor(slice, state) !== 'processor' && cards.length > 0;
-  return { ...base, sliceId: slice.id, cards, pile: null, list,
+  return { ...base, sliceId: slice.id, cards, pile: null,
     add: canAdd ? { type, label: typeNames[type] || type, more: laneEls.length > 0 } : null };
 }

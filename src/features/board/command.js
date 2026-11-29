@@ -5,6 +5,7 @@
 import { appendEvent, EventTypes } from '../../core/eventStore.js';
 import { projectState, getOrderedSlices } from '../../core/projections.js';
 import { normaliseTags } from '../../core/tags.js';
+import { findSticky } from '../../core/stickyNames.js';
 // Refined slices (and the rule that an edit clears refined and built) load with the board's commands
 export { markSliceRefined, clearSliceRefined } from '../sliceRefined/command.js';
 export { waiveScenarios, liftScenarioWaiver } from '../scenarioWaiver/command.js';
@@ -45,6 +46,9 @@ export function newId(prefix) {
 }
 
 export function createSlice(sliceType, name, { actor, pairWith, chapterId = null, sliceId = newId('slice') } = {}) {
+  // In a plan started from a build, a slice with no chapter goes to its default one (New)
+  const fallback = projectState().shipped?.defaultChapterId;
+  if (!chapterId && fallback && projectState().chapters[fallback]) chapterId = fallback;
   appendEvent(EventTypes.SliceCreated, { sliceId, sliceType, name, actor, pairWith, chapterId });
   return sliceId;
 }
@@ -229,13 +233,16 @@ function impliedConnections(sliceType, el, others) {
 // or a new one (name). Wires up the connections the slice pattern implies.
 export function addToSlice(sliceId, elementType, { elementId, name }) {
   // A slice deleted meanwhile (another tab, a stale sheet): no sticky left floating outside any slice
-  if (!projectState().slices[sliceId]) return elementId || null;
+  let state = projectState();   // one replay serves the checks below; it is taken again only when a sticky is created
+  if (!state.slices[sliceId]) return elementId || null;
+  // A sticky of that type and name the book has already is the one drawn: never a twin
+  if (!elementId && name) elementId = findSticky(elementType, name, state)?.id;
   if (!elementId) {
     elementId = newId('el');
     appendEvent(EventTypes.ElementCreated, { elementId, elementType, name });
+    state = projectState();
   }
 
-  const state = projectState();
   const slice = state.slices[sliceId];
   if (slice.elements.includes(elementId)) return elementId;
 

@@ -11,6 +11,7 @@
 // ===========================================
 
 import { sliceTitle } from '../../core/projections.js';
+import { stickyKey } from '../../core/stickyNames.js';
 
 // The read models a processor reads (context links), each with the view slice that holds it:
 // [{ readModelId, name, todo, sliceId, title }] (sliceId and title null when no view slice holds it)
@@ -32,6 +33,29 @@ export function processorTriggers(state, processorId) {
   return state.connections
     .filter(c => c.to === processorId && c.relation === 'trigger' && state.elements[c.from] && !state.elements[c.from].orphaned)
     .map(c => ({ id: c.from, name: state.elements[c.from].name, external: !!state.elements[c.from].external }));
+}
+
+const sameName = (a, b) => stickyKey('event', a.name) === stickyKey('event', b.name);
+
+// Is this event one that wakes a processor of the slice? The event itself, or another sticky of its name (one event kept twice)
+export function wakesSliceProcessor(state, slice, event) {
+  return slice.elements.some(id => state.elements[id]?.type === 'processor'
+    && processorTriggers(state, id).some(t => t.id === event.id || sameName(t, event)));
+}
+
+// A slice's stickies as they are shown: an event that is both the trigger and drawn on the slice shows once, as the
+// trigger (another sticky of the trigger's name, drawn as well, is not shown again)
+// A sticky of the same type and name drawn twice on a slice (a twin the book still has, until Merge) shows once, in all views: the one
+// that wakes the processor, else the first drawn.
+export function shownStickies(state, slice) {
+  const els = slice.elements.map(id => state.elements[id]).filter(Boolean);
+  const wake = els.filter(e => e.type === 'processor').flatMap(p => processorTriggers(state, p.id));
+  const shown = !wake.length ? els
+    : els.filter(e => e.type !== 'event' || wake.some(t => t.id === e.id) || !wake.some(t => sameName(t, e) && slice.elements.includes(t.id)));
+  const key = e => `${e.type}|${stickyKey(e.type, e.name)}`;
+  const isWake = e => wake.some(t => t.id === e.id);
+  const winner = e => shown.find(o => key(o) === key(e) && isWake(o)) || shown.find(o => key(o) === key(e));
+  return shown.filter(e => winner(e) === e);
 }
 
 // Does the processor read a view slice that includes this event? Then the event just shows in that read slice, like any

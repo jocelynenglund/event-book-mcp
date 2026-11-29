@@ -6,7 +6,7 @@
 // (the one the arrow keys are on) is this device's.
 //   colour: the note's, or 'bulk' for the ＋ Events box.  text, caret: what is typed.  noteId: the note being edited (or `at` {x, y}: a new one).
 //   field: instead of a note, a plain name box (the Outline's add-step forms): { kind: command | event | readModel | processor, chapterId, lead: [names] or (state, chapterId) → [names] }.
-//     The whole box is the word; the stickies of that chapter's slices come first, and `lead` (the chapter's draft events) before them.
+//     The whole box is the word; the stickies of that chapter's slices come first, and `lead` (the chapter's draft events, a plan's shipped events: strings, or { name, label }) before them.
 // -> { visible, kind, from, to, query, active, items: [{ index, name, kind, insert, inFrame }] }
 // ===========================================
 
@@ -60,12 +60,13 @@ function fieldSuggestions(state, { kind, chapterId, lead: leadFrom = [] }, text,
   const lead = typeof leadFrom === 'function' ? leadFrom(state, chapterId) : leadFrom;
   const names = namesOf(state, null)[kind], held = chapterNames(state, chapterId), query = text.slice(0, caret);
   const candidates = [...names.values()].map(v => ({ name: v.name, kind, insert: v.name, inFrame: held.has(v.name.toLowerCase()) }));
-  lead.forEach(name => {
+  // A lead is a name, or { name, label } (shipped events say "shipped"; drafts "draft")
+  lead.map(l => typeof l === 'string' ? { name: l, label: 'draft' } : l).forEach(({ name, label }) => {
     const at = candidates.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
     if (at >= 0) candidates.splice(at, 1);
-    candidates.push({ name, kind, insert: name, inFrame: true, lead: true });
+    candidates.push({ name, kind, insert: name, inFrame: true, lead: true, leadLabel: label });
   });
-  const items = rank(candidates, query).map((c, index) => ({ index, name: c.name, kind: c.kind, label: c.lead ? 'draft' : KIND_LABEL[c.kind] || '', insert: c.insert, inFrame: c.inFrame, lead: !!c.lead }));
+  const items = rank(candidates, query).map((c, index) => ({ index, name: c.name, kind: c.kind, label: c.lead ? c.leadLabel : KIND_LABEL[c.kind] || '', insert: c.insert, inFrame: c.inFrame, lead: !!c.lead }));
   if (!items.length) return NONE;
   return { visible: true, kind, from: 0, to: text.length, query, active: active != null && active < items.length ? active : null, items };
 }

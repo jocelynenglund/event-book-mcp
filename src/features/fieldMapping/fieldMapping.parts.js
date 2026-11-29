@@ -1,5 +1,5 @@
 // ===========================================
-// FIELD MAPPING - Parts: the small "← Order Placed.orderId" after a mapped field, and the Comes from… sheet
+// FIELD MAPPING - Parts: the quiet dot (•) after a mapped field (its source is metadata: in the title, the field's sheet and Trace), and the Comes from… sheet
 // Each draws from the view that feeds it alone (Sticky Field Mappings, Field Map Picker); nothing here reads the book.
 // A root carries data-component and data-key.
 // ===========================================
@@ -7,9 +7,9 @@
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kindName = { command: 'command', event: 'event', readModel: 'view', screen: 'screen', processor: 'automation' };
 
-// "← Order Placed.orderId", small and muted, after the field ("+2" when it has more sources). from: a field of Sticky Field Mappings
+// A small muted • after the field; hovering says "Comes from Order Placed.orderId" (and how many more). from: a field of Sticky Field Mappings
 export function fieldMappingMark(from) {
-  return `<span class="fm-from" data-component="Field mapping mark" data-key="${escapeHtml(`${from.elementId}|${from.field ?? ''}`)}" title="comes from ${escapeHtml(from.text)}${from.more ? ` and ${from.more} more` : ''}"><i class="fm-arrow" aria-hidden="true">←</i> ${escapeHtml(from.text)}${from.more ? ` <b class="fm-more-n">+${from.more}</b>` : ''}</span>`;
+  return `<span class="fm-from" data-component="Field mapping mark" data-key="${escapeHtml(`${from.elementId}|${from.field ?? ''}`)}" title="Comes from ${escapeHtml(from.text)}${from.more ? ` and ${from.more} more` : ''}" aria-label="Comes from ${escapeHtml(from.text)}${from.more ? ` and ${from.more} more` : ''}">•</span>`;
 }
 
 // The sheet Comes from… opens: the field's sources as chips (× takes one away), a search box, and one card per sticky it could
@@ -24,7 +24,7 @@ export function fieldMapPickerSheet(view) {
   const card = c => `
         <div class="fm-card${c.same ? ' same' : ''}" data-sticky="${c.elementId}">
           <div class="fm-card-head"><span class="fm-card-name">${escapeHtml(c.sticky)}</span><span class="fm-card-where">${escapeHtml(kindName[c.kind] || c.kind)} · ${escapeHtml(c.slice)}</span></div>
-          <div class="fm-card-pills">${c.whole ? `<button class="fm-pill fm-whole${c.whole.selected ? ' on' : ''}" data-board-action="fm-toggle" ${data} ${from(c.elementId, null, true)} data-text="${escapeHtml(`${list ? 'each ' : ''}${c.sticky}`)}" aria-pressed="${c.whole.selected}"${view.canMap ? '' : ' disabled'}>whole event</button>` : ''}${c.fields.map(f => pill(c, f)).join('')}</div>
+          <div class="fm-card-pills">${c.whole ? `<button class="fm-pill fm-whole${c.whole.selected ? ' on' : ''}" data-board-action="fm-toggle" ${data} ${from(c.elementId, null, true)} data-text="${escapeHtml(`${list ? 'each ' : ''}${c.sticky}`)}" aria-pressed="${c.whole.selected}"${view.canMap ? '' : ' disabled'}>${escapeHtml(c.sticky)} (the whole event)</button>` : ''}${c.fields.map(f => pill(c, f)).join('')}</div>
         </div>`;
   return `
     <div class="fg-sheet fm-sheet" data-component="Field map picker sheet" data-key="${escapeHtml(key)}">

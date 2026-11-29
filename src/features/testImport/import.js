@@ -7,6 +7,7 @@
 // ===========================================
 
 import * as es from '../../core/eventStore.js';
+import { stampBooksAddedSince } from '../imprint/imprint.command.js'; // feature: imprint
 import * as c from '../board/command.js';
 import * as sc from '../scenarios/command.js';
 import { kindOf, planVsModel, label } from './spec.js';
@@ -111,7 +112,9 @@ export async function importFiles(fileList) {
 
   try {
     // eventPAD models: each on its own shelf (one that's a book you already have: ask)
+    const shelvedBefore = new Set(es.listModels().map(m => m.id)); // feature: imprint
     models.forEach(m => es.createModel(m.json));
+    stampBooksAddedSince(shelvedBefore); // feature: imprint: each imported book carries this device's press
     if (models.length === 1 && !tests.length && !plan && offerMatch(es.getCurrentModelId(), models[0].name)) { render(); return; }
 
     if (tests.length) {

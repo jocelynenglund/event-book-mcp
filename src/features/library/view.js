@@ -23,7 +23,7 @@ import { openModelNameSheet } from '../board/sheets.js';
 import { nameModel } from '../board/command.js';
 import { rememberPair, openComparePicker } from '../compare/view.js';
 import { sourceSummary, repoUrl, repoName } from '../../core/source.js';
-import { accountBar, footMark, footIcon, locationText, shelfMenuOption, afterLibraryRender } from '../sync/view.js';
+import { footMark, footIcon, locationText, shelfMenuOption, afterLibraryRender, openMissingBooks } from '../sync/view.js';
 import { account, kept, canEdit, isKept, readyToChange, forgetHere, isReviewerAccount } from '../sync/client.js';
 import { sharedOf, refreshShared } from '../shared/client.js';
 import { verificationResults } from '../verify/command.js';
@@ -39,18 +39,35 @@ import { chooseBookKind } from '../literature/command.js';
 import { openBoardSheet } from '../board/sheets/shared.js';
 import { editionsSection } from '../buildVersions/view.js';
 import { readyToRetire } from '../retire/readyToRetire.read.js';
+import { mountHouseSign } from '../house/index.js'; // feature: house
+import { stampNewBook, stampOptionHtml, stampFromShelf, imprintSealHtml } from '../imprint/index.js'; // feature: imprint
 import { retireBox, retiredShelfBox, retireAnywaySheet } from '../retire/retire.parts.js';
 import { retireAnywayConfirm } from '../retire/retireAnywayConfirm.read.js';
 import { retirePlan, retirePlanAnyway } from '../retire/command.js';
 import { usageSection } from '../usage/view.js';
 import { pressSection } from '../press/view.js';
+import { rejectMenuEntry } from '../rejectPlan/rejectMenuEntry.read.js'; // feature: reject-plan
+import { rejectSection } from '../rejectPlan/rejectPlan.parts.js'; // feature: reject-plan
+import { rejectPlan, reopenPlan } from '../rejectPlan/rejectPlan.command.js'; // feature: reject-plan
+import { nickname } from '../comments/command.js'; // feature: reject-plan
+import { supersedeMenuEntry } from '../supersede/supersedeMenuEntry.read.js'; // feature: supersede
+import { supersedeChoices } from '../supersede/supersedeChoices.read.js'; // feature: supersede
+import { supersedeButton, supersedeSheet } from '../supersede/supersede.parts.js'; // feature: supersede
+import { markSuperseded } from '../supersede/supersede.command.js'; // feature: supersede
 import { fillProductInsight } from '../productUsage/view.js';
 import { isBuildBook, buildBookApp } from '../buildVersions/rules.js';
 import { shelfTag, setShelfTag } from './tags.js';
 import { velocitySummaries, velocityOpen, toggleVelocity } from '../velocity/view.js';
 import { proppedUp, shelfEvents, propUpBook, putBookBack, isProppedUp } from './propUp.js';
 import { libraryScreen, bookFacts, editionText, spineMeta } from './screen.js';
-import { libraryHeader, libraryVelocity, libraryChips, libraryTags, librarySection, libraryReferenceShelf } from './rowView.js';
+import { publicShelf, firstVisitScreen, publicBookButton, openPublicSheet, openAgentSheet, openDeclineSheet, initPublicLibrary, donationsWaitingCount, publicSamples } from '../publicLibrary/index.js'; // feature: public-library
+import { homePage } from '../home/home.screen.js'; // feature: home
+import { homeTap } from '../home/home.tap.js'; // feature: home
+import { homeFilter } from '../home/home.state.js'; // feature: home
+import { ensureHomeStyles } from '../home/home.styles.js'; // feature: home
+import { newBookButton } from '../home/newBookButton.read.js'; // feature: home
+import { homeNewButton } from '../home/home.parts.js'; // feature: home
+import { markNewBook } from '../openQuestions/openQuestions.js'; // feature: open-questions
 
 function ago(iso) {
   if (!iso) return '';
@@ -105,12 +122,12 @@ const booksOnDevice = () => listModels().map(m => ({ id: m.id, updatedAt: m.upda
 
 // The Library screen for what is on this device now. tag: the shelves' tag chip (the device's, unless said);
 // velocity: the books' summaries (null: not wanted, as in a picture)
-function shelves({ tag = shelfTag(), velocity = velocitySummaries() } = {}) {
-  return libraryScreen(booksOnDevice(), {
+function shelves({ tag = shelfTag(), velocity = velocitySummaries(), project = null, books = booksOnDevice() } = {}) {
+  return libraryScreen(books, {
     kept: account() ? kept() : {}, signedIn: !!account(),
     shared: listModels().filter(m => sharedOf(m.id)).map(m => m.id),
     opened: openedAt(), propped: proppedUp(shelfEvents()), tag, references: listReferences(),
-    velocity, velocityOpen: velocityOpen()
+    velocity, velocityOpen: velocityOpen(), project // feature: home
   });
 }
 
@@ -124,25 +141,28 @@ export function renderLibrary() {
     fontsSettled = true;
     document.fonts.ready.then(() => { if (document.body.classList.contains('library-mode')) renderLibrary(); });
   }
-  const screen = shelves();
+  // feature: public-library: a first visit starts from the public library, not from empty shelves
+  const first = firstVisitScreen();   // feature: public-library
+  if (first) { shelfOf = {}; container.classList.remove('is-home'); container.innerHTML = first; return; } // feature: home
+  const books = booksOnDevice(); // feature: home
+  const screen = shelves({ books, project: homeFilter().project }); // feature: home
   shelfOf = screen.shelfOf;
   // The foot mark (who has the book) is the sync's; the rest is drawn from the screen
   const ui = { foot: id => footMark(id) };
-  container.innerHTML = `
-    ${libraryHeader(screen, { reviewer: isReviewerAccount() })}
-    ${libraryVelocity(screen.velocity)}
-    ${libraryChips(screen.chips)}
-    ${libraryTags(screen.tags)}
-    ${screen.sections.map(section => librarySection(section, ui)).join('\n    ')}
-    ${retiredShelfBox(screen.retired, ui)}
-    <p class="ed-legend">Kraft = draft · cloth = published edition · loose sheets = refined, not built yet. Foot mark (library books): ✏️ green = checked out here, yours to edit · ☁ = checked in, read only · 🔒 amber or the itsyBIT mark = checked out on another device or to Claude. None = only on this device.</p>
-    ${accountBar()}
-    <div id="syMissing"></div>
-    ${libraryReferenceShelf(screen.reference, ui)}`;
+  const pub = publicShelf(); // feature: public-library
+  container.classList.add('is-home'); // feature: home
+  container.innerHTML = homePage({ books, screen, ui, pub, donations: donationsWaitingCount(), samples: publicSamples(), now: new Date() }); // feature: home // feature: public-library
+  // The header's own ＋ New (not for a reviewer) and the Refresh of ☰ (when signed in)
+  const newSlot = document.getElementById('homeNewSlot'); // feature: home
+  if (newSlot) newSlot.innerHTML = homeNewButton(newBookButton({ reviewer: isReviewerAccount() })); // feature: home
+  const refresh = document.getElementById('homeRefreshItem'); // feature: home
+  if (refresh) refresh.hidden = !screen.signedIn; // feature: home
   afterLibraryRender();
+  mountHouseSign(container); // feature: house: the publishing house's sign (its own slot, or the top of the bookshelves)
   // The chips pin just under the pinned shelves header: how tall that is here
   const head = container.querySelector('.lb-head');
   if (head) document.documentElement.style.setProperty('--lb-head-h', `${head.offsetHeight}px`);
+  else document.documentElement.style.removeProperty('--lb-head-h'); // the home page has no pinned shelves header
   markShelfRows(container);
   // Books shared with this account: fetched onto this device (removed ones taken off), then the shelves again
   refreshShared().then(changed => { if (changed && document.body.classList.contains('library-mode')) renderLibrary(); });
@@ -195,6 +215,7 @@ function openBookSheet(id) {
       <div class="ed-sheet-where">${escapeHtml(locationText(id))}</div>
       ${f.description ? `<p class="lb-info-text">${escapeHtml(f.description)}</p>` : ''}
       ${tagsRow(f.tags)}
+      ${imprintSealHtml(events, 'sheet')}<!-- feature: imprint -->
       <dl class="ed-facts">
         <dt>Slices</dt><dd class="ed-counts">${d.done} of ${d.total} done · ${d.ready} ready · ${d.sketched} sketched</dd>
         ${build && repoUrl(state) ? `<dt>Code</dt><dd class="ed-code"><a href="${escapeHtml(repoUrl(state))}" target="_blank" rel="noopener">${escapeHtml(repoName(state))} ↗</a></dd>` : ''}
@@ -207,15 +228,19 @@ function openBookSheet(id) {
       ${build ? '' : retireBox(readyToRetire(events, id))}
       ${usageSection(events)}
       ${build ? '' : pressSection(state, id)}
+      ${build ? '' : rejectSection(rejectMenuEntry(state), id)}<!-- feature: reject-plan -->
       ${build ? '' : replaceHistory(events, id)}
+      ${supersedeButton(supersedeMenuEntry(events, id))}<!-- feature: supersede -->
       ${build && buildBookApp(name) === 'eventpad' && account()?.admin ? '<div class="us-insight pu-insight" id="puInsight"></div>' : ''}
       ${editionsSection(events, id, booksOnDevice())}
       <div class="ed-actions">
         <button class="ed-btn primary" data-library-action="open" data-model="${id}">Open</button>
         <button class="ed-btn" data-library-action="compare-book" data-model="${id}">Compare…</button>
+        ${stampOptionHtml(id, 'button')}<!-- feature: imprint -->
         ${!kept && !build ? `<button class="ed-btn" data-sync-action="keep" data-model="${id}">Keep on server (private)</button>` : ''}
         ${kept && !build ? `<button class="ed-btn" data-review-action="open" data-model="${id}">Review &amp; verify…</button>` : ''}
         ${kept && !build && !isReviewerAccount() ? `<button class="ed-btn" data-people-action="open" data-model="${id}">People…</button>` : ''}
+        ${publicBookButton(id, { kept: !!kept && mine && !isReviewerAccount(), build })}<!-- feature: public-library -->
         ${build ? '' : publish}
         ${e.published && !build ? `<button class="ed-btn" data-library-action="next-draft" data-model="${id}" ${next ? 'disabled' : ''}>Start next draft</button>` : ''}
         <button class="ed-btn" data-library-action="${isProppedUp(id) ? 'put-back' : 'prop-up'}" data-model="${id}">${isProppedUp(id) ? 'Put back' : 'Prop up'}</button>
@@ -270,6 +295,7 @@ function openShelfMenu(id) {
         </div>
       </div>
       ${shelfMenuOption(id)}
+      ${stampOptionHtml(id, 'option')}<!-- feature: imprint -->
       ${facts.literature ? '' : `<div class="sheet-option" data-library-action="compare-book" data-model="${id}">
         <div class="sheet-option-icon" style="background: var(--surface-hover);">↔</div>
         <div class="sheet-option-text">
@@ -402,7 +428,7 @@ const loanedIds = models => new Set(bookshelfSections(models, account() ? kept()
 export function bookcaseSections(pick) {
   const placed = Object.fromEntries(shelves({ tag: null, velocity: null }).sections.map(sec => [sec.key, [...sec.propped, ...sec.recent, ...sec.standing]]));
   return [['published', 'Published'], ['drafts', 'Drafts'], ...(placed.onloan ? [['onloan', 'On loan']] : [])]
-    .filter(([kind]) => pick === 'all' || pick === kind).map(([kind, plaque]) => ({
+    .filter(([kind]) => placed[kind] && (pick === 'all' || pick === kind)).map(([kind, plaque]) => ({
       kind, plaque,
       books: placed[kind].map(b => ({ ...b, name: b.title, meta: spineMeta(b), mark: footIcon(b.id) }))
         .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
@@ -527,8 +553,10 @@ function handleClick(e) {
   if (!t) return;
   const a = t.dataset.libraryAction;
   const id = t.dataset.model || menuModelId;
+  if (homeTap(t, a, { render: renderLibrary, books: booksOnDevice, after: markShelfRows })) return; // feature: home
   if (a === 'open') { hideAllSheets(); openModel(id); window.EventPad.showStart(); }
   else if (a === 'catalog') openCatalog(catalogBooks());
+  else if (a === 'missing-open') openMissingBooks();
   else if (a === 'velocity') { toggleVelocity(); renderLibrary(); }
   else if (a === 'prop-up' || a === 'put-back') {
     const why = a === 'prop-up' ? propUpBook(id) : putBookBack(id);
@@ -546,6 +574,7 @@ function handleClick(e) {
   }
   else if (a === 'info') openShelfInfo(id);
   else if (a === 'details') openBookSheet(id);
+  else if (a === 'stamp-imprint') { hideAllSheets(); stampFromShelf(id); renderLibrary(); } // feature: imprint
   else if (a === 'compare-book') {
     hideAllSheets();
     // This book beside another you pick (no book is open on the shelves)
@@ -569,6 +598,34 @@ function handleClick(e) {
       renderLibrary();
     });
   }
+  else if (a === 'reject-plan' || a === 'reopen-plan') { // feature: reject-plan
+    // Turning a plan down (or back) is a change to the plan: a library book is checked out here first; held elsewhere, it can't be
+    const reason = a === 'reject-plan' ? (document.querySelector(`[data-reject-reason="${id}"]`)?.value || '') : ''; // feature: reject-plan
+    readyToChange(id).then(why => { // feature: reject-plan
+      if (why) { showToast(why); return; } // feature: reject-plan
+      const by = nickname() || account()?.email || null; // feature: reject-plan
+      const refused = onBook(id, () => a === 'reject-plan' ? rejectPlan({ reason, by }) : reopenPlan({ by })); // feature: reject-plan
+      if (refused) { showToast(refused); return; } // feature: reject-plan
+      showToast(a === 'reject-plan' ? 'Rejected: it stays on your shelves, set aside' : 'Reopened: a plan again'); // feature: reject-plan
+      openBookSheet(id); // feature: reject-plan
+      renderLibrary(); // feature: reject-plan
+    }); // feature: reject-plan
+  }
+  else if (a === 'supersede') openBoardSheet(supersedeSheet(supersedeChoices(booksOnDevice(), id))); // feature: supersede
+  else if (a === 'supersede-go') { // feature: supersede
+    // Marking a build book is the one write it takes: a build is never checked out, so there is nothing to ask for first
+    const picked = [...document.querySelectorAll('[data-supersede-pick]:checked')].map(x => x.dataset.supersedePick); // feature: supersede
+    const reason = document.querySelector(`[data-supersede-reason="${id}"]`)?.value || ''; // feature: supersede
+    const refused = onBook(id, () => markSuperseded({ bookId: id, successors: picked, reason, by: nickname() || account()?.email || null })); // feature: supersede
+    if (refused) { showToast(refused); return; } // feature: supersede
+    hideAllSheets(); // feature: supersede
+    showToast('Superseded: it moved to the Retired shelf'); // feature: supersede
+    renderLibrary(); // feature: supersede
+  } // feature: supersede
+  else if (a === 'open-by-name') { // feature: supersede
+    const to = listModels().find(m => (bookState(m.id).modelName || '') === t.dataset.bookName); // feature: supersede
+    if (to) { hideAllSheets(); openModel(to.id); window.EventPad.showStart(); } else showToast(`${t.dataset.bookName} isn't on this device yet`); // feature: supersede
+  } // feature: supersede
   else if (a === 'retire-anyway') {
     // The owner's word: the app's own sheet lists what isn't confirmed, nothing happens until Retire
     openBoardSheet(retireAnywaySheet(retireAnywayConfirm(readModelEvents(id), id)));
@@ -600,11 +657,17 @@ function handleClick(e) {
   else if (a === 'new-fact' || a === 'new-literature') {
     hideAllSheets();
     const where = getNewModelStartIn();   // Pantser (the Pad) unless Plotter was the last pick
-    setModelStartIn(createModel(), where);
+    const fresh = createModel();
+    markNewBook(fresh);   // feature: open-questions
+    stampNewBook();   // feature: imprint: a new book carries the press's mark
+    setModelStartIn(fresh, where);
     chooseBookKind({ kind: a === 'new-fact' ? 'fact' : 'literature' });
     window.EventPad.showStart(where);
     openModelNameSheet({ isNew: true });
   }
+  else if (a === 'public-sheet') openPublicSheet(id);   // feature: public-library
+  else if (a === 'hand-over') openAgentSheet();   // feature: public-library
+  else if (a === 'decline-donation') openDeclineSheet(t.dataset.donation);   // feature: public-library
   else if (a === 'menu') openShelfMenu(id);
   else if (a === 'share') { hideAllSheets(); setTimeout(() => openShelfShare(id), 150); }
   else if (a === 'share-bookcase') { hideAllSheets(); setTimeout(() => openBookcaseShare(), 150); }
@@ -661,8 +724,13 @@ function handleClick(e) {
 }
 
 export function initLibrary() {
+  initPublicLibrary(() => { if (document.body.classList.contains('library-mode')) renderLibrary(); }); // feature: public-library
   const shelves = document.getElementById('libraryView');
   shelves?.addEventListener('click', handleClick);
+  ensureHomeStyles(); // feature: home
+  // The header's ＋ New, and the share, catalog and refresh of ☰ (the Bookshelves' own buttons)
+  document.getElementById('homeNewSlot')?.addEventListener('click', handleClick); // feature: home
+  document.getElementById('burgerDropdown')?.addEventListener('click', e => { if (e.target.closest('.hm-only')) { if (e.target.closest('[data-library-action]')) handleClick(e); window.EventPad.toggleBurger(); } }); // feature: home
   shelves?.addEventListener('pointerdown', startLift);
   shelves?.addEventListener('pointermove', moveLift);
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => shelves?.addEventListener(t, cancelLift));

@@ -52,12 +52,14 @@ export function deleteScenario(scenarioId, sliceId) {
 // A view (a See slice, an automation's to-do view) reads every event its scenarios start from: the ones it does not read yet are
 // linked to it, the same way a hand-made link is (a Do slice's Givens are the state its command needs, not events it shows)
 export function setGiven(scenarioId, events) {
-  const sliceId = projectState().scenarios[scenarioId]?.sliceId;
-  const slice = sliceId && projectState().slices[sliceId];
+  const state = projectState();
+  const sliceId = state.scenarios[scenarioId]?.sliceId;
+  const slice = sliceId && state.slices[sliceId];
   if (slice?.type === 'SV') {
+    const linked = new Set(slice.elements);   // read once: addToSlice adds only the element it is given
     (events || []).forEach(g => {
-      const el = projectState().elements[g.elementId];
-      if (el?.type === 'event' && !projectState().slices[sliceId].elements.includes(el.id)) addToSlice(sliceId, 'event', { elementId: el.id });
+      const el = state.elements[g.elementId];
+      if (el?.type === 'event' && !linked.has(el.id)) { linked.add(el.id); addToSlice(sliceId, 'event', { elementId: el.id }); }
     });
   }
   appendEvent(EventTypes.GivenSet, {

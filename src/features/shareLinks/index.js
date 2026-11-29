@@ -6,4 +6,4 @@
 export { initShareLinksSheet } from './shareLinksSheet.js';
 export { shareLinkNameNow } from './shareLinksSheet.js';
 export { shareHeaders, rememberKey, answerOf } from './client.js';
-export { openedShare } from './openedShare.read.js';
+export { openedShare, TAKEN_DOWN_MESSAGE } from './openedShare.read.js';

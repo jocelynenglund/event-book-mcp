@@ -11,6 +11,9 @@ export const valuesText = values => {
   return parts.length ? `{ ${parts.join(', ')} }` : '';
 };
 
+// The same values as pairs, for the picture's one-per-line layout: [{ k: 'orderId', v: 'o1' }]
+export const valuePairs = values => Object.entries(values || {}).filter(([, v]) => filledIn(v)).map(([k, v]) => ({ k, v: typeof v === 'string' ? v : JSON.stringify(v) }));
+
 // One row of a view: name: anna · place: 1
 const rowLine = row => Object.entries(row || {}).filter(([, v]) => filledIn(v)).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' · ');
 
@@ -18,7 +21,7 @@ export function gwtLines(scn, state, showValues = false) {
   const ref = (kw, id, values) => {
     const el = state.elements[id];
     const v = showValues ? valuesText(values) : '';
-    return el ? { kw, text: `${el.name}${v ? ` ${v}` : ''}`, type: el.type, external: !!el.external, stored: !!el.storage, published: el.type === 'event' && !!el.published && !el.external } : { kw, text: '(removed)' };
+    return el ? { kw, name: el.name, vals: showValues ? valuePairs(values) : [], text: `${el.name}${v ? ` ${v}` : ''}`, type: el.type, external: !!el.external, stored: !!el.storage, published: el.type === 'event' && !!el.published && !el.external } : { kw, text: '(removed)' };
   };
   const lines = (scn.given || []).map((g, i) => ref(i ? 'And' : 'Given', g.elementId, g.values));
   if (!lines.length) lines.push({ kw: 'Given', text: 'nothing happened yet' });
@@ -32,8 +35,8 @@ export function gwtLines(scn, state, showValues = false) {
     if (rows && showValues) lines.push(...(rows.length ? rows.map(r => ({ kw: '', text: rowLine(r) })) : [{ kw: '', text: '(empty)' }]));
     else if (rows) lines.at(-1).text += rows.length ? ` · ${rows.length} ${rows.length === 1 ? 'row' : 'rows'}` : ' · (empty)';
   }
-  else if (then?.type === 'nothing') lines.push({ kw: 'Then', text: `nothing${then.reason ? ` (${then.reason})` : ''}` });
-  else if (then?.type === 'rejection') lines.push({ kw: 'Then', text: `✕ ${then.reason || 'rejected'}`, reject: true });
+  else if (then?.type === 'nothing') lines.push({ kw: 'Then', text: `nothing${then.reason ? ` (${then.reason})` : ''}`, nothing: then.reason || '' });
+  else if (then?.type === 'rejection') lines.push({ kw: 'Then', text: `✕ ${then.reason || 'rejected'}`, reject: true, reason: then.reason || 'rejected' });
   else lines.push({ kw: 'Then', text: 'not set' });
   return lines;
 }

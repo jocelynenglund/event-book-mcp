@@ -4,6 +4,7 @@
 // (they belong to other slices, so they are read, not edited). readOnly: not checked out here, so no ✎ and no +.
 // null when the slice is gone.
 import { sliceTitle, getOrderedSlices, givenEventsOf, getScenariosForSlice } from '../../../core/projections.js';
+import { slicesHolding } from './stickyPlaces.read.js';
 import { elementLabel, externalAttr, propLabel } from '../../../core/constants.js';
 
 // Where an event comes from: the first change (or automation) slice that has it and a command
@@ -53,8 +54,8 @@ export function sliceEventsDrawer(book, sliceId, { readOnly = false, givens = fa
           props: (el.properties || []).map(propLabel),
           // where a tap goes: to the command that produces it, else to the sticky (read, or edit when it can be)
           go: from ? { action: 'event-go', el: from.commandId, slice: from.slice.id } : { action: locked ? 'event-read' : 'event-edit', el: el.id, slice: sliceId },
-          // ↗ beside ✎ ✕: to the slice that records it and flashes it (none for an event nothing in the book produces)
-          jump: from ? { el: from.commandId, slice: from.slice.id, label: `Go to ${from.slice.name || sliceTitle(from.slice, book)}, where ${el.name} is recorded` } : null,
+          // 🔗 N beside ✎ ✕: the list of the places it is in, the slice that makes it first ("made here", ↗ jumps)
+          places: { el: el.id, count: slicesHolding(book, el.id).length, label: `Show where ${el.name} is used` },
           editable: !locked
         };
       })

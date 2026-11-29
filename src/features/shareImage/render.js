@@ -6,6 +6,7 @@
 
 import { heatOf } from '../usage/rules.js';
 import { pictureLegend } from './legend.js';
+import { measureScenarioCard, scenarioColumns, GWT_CARD } from './gwtLayout.js';
 import { shotOf } from './shotOf.js';
 import { sliceTypeLabels, laneLabels, noteTilt } from '../board/view.js';
 
@@ -333,7 +334,6 @@ function drawCard(ctx, card, m, x, y, tilt, t) {
 
 export { valuesText, gwtLines } from './lines.js';
 
-const GWT = { kwW: 50, swatch: 10, line: 17, nameLine: 19 };
 
 // Scenarios left off the picture look as they do on the board: a "✓ N scenarios" chip,
 // and below it a small stack of the events their Givens start from
@@ -381,49 +381,51 @@ function drawStrip(ctx, strip, x, y, t) {
   ctx.restore();
 }
 
-function measureGwt(ctx, scn, showValues = false) {
-  ctx.font = `700 15px ${BODY}`;
-  const nameLines = wrap(ctx, scn.name, L.cardW - 24, 3);
-  ctx.font = `500 13px ${BODY}`;
-  const textW = L.cardW - 24 - GWT.kwW - GWT.swatch - 6;
-  const lines = scn.lines.map(l => ({ ...l, wrapped: wrap(ctx, l.text, textW, showValues ? 8 : 3) }));
-  const h = 12 + nameLines.length * GWT.nameLine + 6
-    + lines.reduce((s, l) => s + l.wrapped.length * GWT.line + 3, 0) + 9;
-  return { h, nameLines, lines };
+// The scenario card's size and lines (see gwtLayout.js); width: the room it gets
+function measureGwt(ctx, scn, showValues = false, width = L.cardW) {
+  return measureScenarioCard(ctx, scn, { width, showValues, wrap, body: BODY, mono: MONO });
 }
 
-// An index card: the scenario's name, then its Given / When / Then
+// An index card: the scenario's name, then its Given / When / Then blocks
 function drawGwt(ctx, m, x, y, tilt, t) {
+  const ink = notes.screen.text, muted = '#75675a', G = GWT_CARD;
   ctx.save();
-  ctx.translate(x + L.cardW / 2, y + m.h / 2);
+  ctx.translate(x + m.w / 2, y + m.h / 2);
   ctx.rotate(tilt * Math.PI / 180 * 0.5);
-  ctx.translate(-L.cardW / 2, -m.h / 2);
+  ctx.translate(-m.w / 2, -m.h / 2);
   ctx.shadowColor = t.shadow; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-  roundRect(ctx, 0, 0, L.cardW, m.h, 4);
+  roundRect(ctx, 0, 0, m.w, m.h, 4);
   ctx.fillStyle = notes.screen.fill; ctx.fill();
   ctx.shadowColor = 'transparent';
   ctx.strokeStyle = notes.screen.stroke; ctx.lineWidth = 1; ctx.stroke();
 
-  let ty = 12;
-  ctx.fillStyle = notes.screen.text;
+  ctx.fillStyle = ink;
   ctx.font = `700 15px ${BODY}`;
-  m.nameLines.forEach(line => { ctx.fillText(line, 12, ty); ty += GWT.nameLine; });
-  ty += 6;
-  m.lines.forEach(l => {
-    ctx.fillStyle = '#75675a';
-    ctx.font = `700 9.5px ${MONO}`;
-    ctx.letterSpacing = '0.8px';
-    ctx.fillText(l.kw.toUpperCase(), 12, ty + 3);
-    ctx.letterSpacing = '0px';
-    const tx = 12 + GWT.kwW;
-    if (l.type) {
-      roundRect(ctx, tx, ty + 3, GWT.swatch, GWT.swatch, 2);
-      drawSwatch(ctx, tx, ty + 3, GWT.swatch, l);
+  m.nameLines.forEach((line, i) => ctx.fillText(line, G.pad, G.pad + i * G.nameLine));
+  m.items.forEach(it => {
+    if (it.kind === 'label') {
+      ctx.fillStyle = muted; ctx.font = `700 9.5px ${MONO}`; ctx.letterSpacing = '0.8px';
+      ctx.fillText(it.text, G.pad, it.y);
+      ctx.letterSpacing = '0px';
+    } else if (it.kind === 'chip') {
+      const e = it.entry;
+      roundRect(ctx, G.pad, it.y + 2, G.swatch, G.swatch, 2);
+      drawSwatch(ctx, G.pad, it.y + 2, G.swatch, e);
+      ctx.fillStyle = ink; ctx.font = `700 13px ${BODY}`;
+      it.lines.forEach((w, i) => ctx.fillText(w, G.pad + G.swatch + 6, it.y + i * G.chipLine));
+    } else if (it.kind === 'value') {
+      ctx.fillStyle = muted; ctx.font = `500 11.5px ${MONO}`;
+      ctx.fillText(it.key, G.pad + G.indent, it.y + 1);
+      ctx.fillStyle = ink; ctx.font = `500 13px ${BODY}`;
+      it.lines.forEach((w, i) => ctx.fillText(w, G.pad + G.indent + it.keyW, it.y + i * G.valueLine));
+    } else if (it.kind === 'more') {
+      ctx.fillStyle = muted; ctx.font = `500 11.5px ${MONO}`;
+      ctx.fillText(it.text, G.pad + G.indent, it.y + 1);
+    } else {
+      ctx.fillStyle = it.tone === 'refusal' ? '#b4442f' : it.tone === 'rows' ? ink : muted;
+      ctx.font = `${it.tone === 'refusal' ? 700 : 500} 13px ${BODY}`;
+      it.lines.forEach((w, i) => ctx.fillText(w, G.pad + it.x, it.y + i * G.valueLine));
     }
-    ctx.font = `${l.type ? 700 : 500} 13px ${BODY}`;
-    ctx.fillStyle = l.reject ? '#b4442f' : l.type ? notes.screen.text : '#75675a';
-    l.wrapped.forEach((w, i) => ctx.fillText(w, tx + GWT.swatch + 6, ty + i * GWT.line));
-    ty += l.wrapped.length * GWT.line + 3;
   });
   ctx.restore();
 }
@@ -442,7 +444,7 @@ export function renderSlides(args = {}) {
   const t = themes[opts.theme] || themes.light;
   return pages.map((page, i) => {
     const art = renderModelImage({
-      ...opts, shot: pageOf(shot, page, i === 0),
+      ...opts, portrait: true, shot: pageOf(shot, page, i === 0),
       pageNote: pages.length > 1 ? `${i + 1} / ${pages.length}` : ''
     });
     // Centre the picture on a paper (or chalkboard) slide
@@ -531,7 +533,7 @@ function pageOf(shot, ids, first) {
 
 // shot: what to draw (ModelDetailShareShot); pageNote: e.g. "2 / 5", next to the credit.
 export function renderModelImage(args = {}) {
-  const { shot = shotOf(args), theme = 'light', pageNote = '', side = null } = args;
+  const { shot = shotOf(args), theme = 'light', pageNote = '', side = null, portrait = false } = args;
   let scale = args.scale ?? 2;
   const t = themes[theme] || themes.light;
   // A book with usage: each slice's count beside its kind, and the window's total by the credit
@@ -544,9 +546,12 @@ export function renderModelImage(args = {}) {
   const measureCtx = document.createElement('canvas').getContext('2d');
 
   // Lay out columns and measure lanes so rows line up across slices
+  // One slice with its scenarios shown in full: they stand in a panel beside the lanes, in cards as wide as the room they get
+  const besideWanted = side !== false && slices.length === 1 && slices[0].scenarios.length > 0;
+  const sideCardW = 380;
   const columns = slices.map(slice => {
     const lanes = slice.lanes.map(l => l.map(card => ({ card, m: measureCard(measureCtx, card) })));
-    const gwt = slice.scenarios.map(scn => measureGwt(measureCtx, scn, shot.values));
+    const gwt = slice.scenarios.map(scn => measureGwt(measureCtx, scn, shot.values, besideWanted ? sideCardW : L.cardW));
     // Not shown in full: the board's collapsed look (count chip + the given stack)
     const count = slice.scenarios.length ? 0 : slice.scenarioCount;
     const strip = count ? { count, givens: slice.givens, h: stripH(count, slice.givens.length) } : null;
@@ -577,9 +582,8 @@ export function renderModelImage(args = {}) {
 
   // The scenarios' column: its cards one under another, from the top of the lanes
   const sideGap = 22, sideColGap = 18;
-  // Many scenarios flow into up to four columns (in reading order, top to bottom, then the next column):
-  // the fewest that keep them no taller than the lanes, so the picture stays near square
-  const lanesTotal0 = laneH.reduce((s, h) => s + h, 0);
+  // Up to three scenarios: one column of full-width cards; more: two (reading order, top to bottom, then the next column);
+  // a portrait picture: always one. The cards grow to fit and so does the picture.
   const stackH = list => list.reduce((s, m) => s + m.h, 0) + L.cardGap * Math.max(list.length - 1, 0);
   const splitInto = (list, k) => {
     const target = stackH(list) / k, cols = [[]];
@@ -589,15 +593,8 @@ export function renderModelImage(args = {}) {
     });
     return cols;
   };
-  let sideCols = [];
-  if (beside) {
-    const fits = Math.max(lanesTotal0, 700) - (L.cellPadY * 2 + 30);
-    for (let k = 1; k <= 4; k++) {
-      sideCols = splitInto(columns[0].gwt, k);
-      if (Math.max(...sideCols.map(stackH)) <= fits || k === Math.min(4, columns[0].gwt.length)) break;
-    }
-  }
-  const cardsW = sideCols.length * L.cardW + Math.max(sideCols.length - 1, 0) * sideColGap;
+  const sideCols = beside ? splitInto(columns[0].gwt, scenarioColumns(columns[0].gwt.length, portrait)) : [];
+  const cardsW = sideCols.length * sideCardW + Math.max(sideCols.length - 1, 0) * sideColGap;
   // At least the picture's least width (the title and the credit need it); the column takes what's left
   const sideW = beside ? Math.max(cardsW + 2 * 22, L.minW - (L.pad * 2 + L.labelW + gridW0 + sideGap)) : 0;
   const sideH = beside ? L.cellPadY + 30 + Math.max(...sideCols.map(stackH)) + L.cellPadY : 0;
@@ -607,7 +604,25 @@ export function renderModelImage(args = {}) {
   const descLines = shot.description
     ? wrap(measureCtx, shot.description, Math.min(width - L.pad * 2, 820), 4) : [];
   const descH = descLines.length ? descLines.length * 27 + 12 : 0;
-  const headTop = L.pad + L.titleH + descH + chapterH;
+  // A picture of one slice: its name is the big title (two lines, a step smaller, never cut) with the book's name small above it;
+  // the "time flows" line stays only when there's room (not in a portrait picture)
+  const sliceTitled = slices.length === 1 && shot.scope?.slices?.length === 1 && !pageNote;
+  let titleSize = 46, titleLines = [];
+  if (sliceTitled) {
+    const room = width - L.pad * 2;
+    for (const size of [46, 42, 38, 34]) {
+      measureCtx.font = `700 ${size}px ${DISPLAY}`;
+      titleSize = size;
+      titleLines = wrap(measureCtx, slices[0].title, room, 4);
+      if (titleLines.length <= 2 && !titleLines.at(-1).endsWith('…')) break;
+    }
+  }
+  const titleLineH = Math.round(titleSize * 1.13);
+  // How far the slice title pushes everything under it down (or up, without the subtitle)
+  const titleShift = (sliceTitled ? 38 + titleLines.length * titleLineH - 64 : 0) - (sliceTitled && portrait ? 34 : 0);
+  const showFlowLine = !(sliceTitled && portrait);
+  const titleH = L.titleH + titleShift;
+  const headTop = L.pad + titleH + descH + chapterH;
   // Slice descriptions under their names, when asked for (up to 4 lines each)
   measureCtx.font = `500 14px ${BODY}`;
   columns.forEach(c => {
@@ -638,17 +653,28 @@ export function renderModelImage(args = {}) {
 
   // Title
   ctx.fillStyle = t.text;
-  ctx.font = `700 46px ${DISPLAY}`;
-  const [title] = wrap(ctx, shot.title, width - L.pad * 2, 1);
-  ctx.fillText(title, L.pad, L.pad - 6);
+  if (sliceTitled) {
+    ctx.fillStyle = t.muted;
+    ctx.font = `500 18px ${BODY}`;
+    ctx.fillText(wrap(ctx, shot.title, width - L.pad * 2, 1)[0], L.pad, L.pad - 6);
+    ctx.fillStyle = t.text;
+    ctx.font = `700 ${titleSize}px ${DISPLAY}`;
+    titleLines.forEach((line, i) => ctx.fillText(line, L.pad, L.pad + 20 + i * titleLineH));
+  } else {
+    ctx.font = `700 46px ${DISPLAY}`;
+    const [title] = wrap(ctx, shot.title, width - L.pad * 2, 1);
+    ctx.fillText(title, L.pad, L.pad - 6);
+  }
   if (descLines.length) {
     ctx.fillStyle = t.text;
     ctx.font = `500 19px ${BODY}`;
-    descLines.forEach((line, i) => ctx.fillText(line, L.pad, L.pad + 64 + i * 27));
+    descLines.forEach((line, i) => ctx.fillText(line, L.pad, L.pad + 64 + titleShift + i * 27));
   }
-  ctx.fillStyle = t.muted;
-  ctx.font = `500 18px ${BODY}`;
-  ctx.fillText('An event model — time flows left to right →', L.pad, L.pad + 62 + descH);
+  if (showFlowLine) {
+    ctx.fillStyle = t.muted;
+    ctx.font = `500 18px ${BODY}`;
+    ctx.fillText('An event model — time flows left to right →', L.pad, L.pad + 62 + titleShift + descH);
+  }
 
   // Lane bands + labels
   const gridX = L.pad + L.labelW;
@@ -690,7 +716,7 @@ export function renderModelImage(args = {}) {
     if (!chapter || folded) return;
     const x0 = gridX + gx0 + 14;
     const x1 = gridX + gx1 - 14;
-    const ly = L.pad + L.titleH + descH + 40;
+    const ly = L.pad + titleH + descH + 40;
     ctx.fillStyle = t.text;
     ctx.font = `700 26px ${DISPLAY}`;
     const [label] = wrap(ctx, flow ? `${chapter.name} · ↳ ${flow.name}` : chapter.name, x1 - x0 - 8, 1);
@@ -790,7 +816,7 @@ export function renderModelImage(args = {}) {
       sideCols.forEach((list, ci) => {
         let gy = lanesTop + 4 + L.cellPadY + 22;
         list.forEach(m => {
-          drawGwt(ctx, m, x0 + ci * (L.cardW + sideColGap), gy, noteTilt(col.slice.sliceId + 'gwt' + i++), t);
+          drawGwt(ctx, m, x0 + ci * (sideCardW + sideColGap), gy, noteTilt(col.slice.sliceId + 'gwt' + i++), t);
           gy += m.h + L.cardGap;
         });
       });

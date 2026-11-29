@@ -15,11 +15,11 @@ export const isBrowsing = () => !!bar;
 
 // name: the shared book's name. onAdd: the Add to my bookshelves of the card. onClose: ✕. onLeave: the reader went to the
 // bookshelves some other way (the look is over; nothing else to do)
-export function beginBrowse({ name, onAdd, onClose, onLeave }) {
+export function beginBrowse({ name, onAdd, onClose, onLeave, publicBook = false, stamp = null }) {   // feature: public-library: publicBook, stamp
   endBrowse();
   const header = document.querySelector('.header');
   if (!header) return;
-  header.insertAdjacentHTML('afterbegin', sharedCopyBannerBar(sharedCopyBanner({ name })));
+  header.insertAdjacentHTML('afterbegin', sharedCopyBannerBar(sharedCopyBanner({ name, publicBook, stamp })));   // feature: public-library
   bar = header.querySelector('.sc-banner');
   bar.addEventListener('click', e => {
     if (e.target.closest('[data-shared-action=add]')) onAdd();

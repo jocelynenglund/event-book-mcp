@@ -7,6 +7,7 @@ import { appendEvent, getEventStream, getCurrentModelId } from '../../core/event
 import { retirePlan as decide } from './rules.js';
 import { retirePlanAnyway as decideAnyway } from './retireAnyway.rules.js';
 import { noteEvidence as decideEvidence } from './evidence.rules.js';
+import { retireAcross } from './retireAcross.rules.js';
 
 export function retirePlan() {
   const r = decide(getEventStream(), { modelId: getCurrentModelId() });
@@ -25,6 +26,15 @@ export function retirePlanAnyway() {
 // Returns why it was refused, or null.
 export function noteRetireEvidence(entries, by) {
   const r = decideEvidence(getEventStream(), { entries, by });
+  if (r.refused) return r.refused;
+  return r.events.every(e => appendEvent(e.type, e.data)) ? null : 'Read only';
+}
+
+// SC: Retire Plan, against one or several build books — builds: [{ name, state, commit, edition }] (see retireAcross.rules.js).
+// Returns why it was refused, or null.
+export function retirePlanAgainst(builds, { map = [] } = {}) {
+  const r = retireAcross(getEventStream(), builds, { modelId: getCurrentModelId(), map });
+  if (r.already) return 'Already retired';
   if (r.refused) return r.refused;
   return r.events.every(e => appendEvent(e.type, e.data)) ? null : 'Read only';
 }

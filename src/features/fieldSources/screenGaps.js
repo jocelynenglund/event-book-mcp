@@ -30,7 +30,7 @@ export function screenGaps(state, slice, screens, commands, gap) {
     const inputs = [...new Map(commands.flatMap(c => inputsForCommand(parsed, c.name, boardNames)).map(i => [i.field, i])).values()];
     inputs.filter(i => commands.length && !commands.some(c => carries(c, i.field))).forEach(i =>
       gap(screen, i.field, `${names(commands)} ${commands.length > 1 ? "don't" : "doesn't"} take the ${parsed.name} screen's input ${i.field}`, `add ${i.field} to ${names(commands)}`, 'screenInput',
-        { fixes: commands.map(c => ({ id: `field|${c.id}|${i.field}`, kind: 'add', label: `Add ${i.field} to ${c.name}` })) }));
+        { refs: commands, fixes: commands.map(c => ({ id: `field|${c.id}|${i.field}`, kind: 'add', label: `Add ${i.field} to ${c.name}` })) }));
 
     parsed.readModels.filter(rm => !rm.whole).forEach(rm => {
       const views = Object.values(state.elements).filter(e => e.type === 'readModel' && lower(e.name) === lower(rm.name));
@@ -38,13 +38,13 @@ export function screenGaps(state, slice, screens, commands, gap) {
       if (home?.id !== slice.id) return;
       const view = views.find(v => home.elements.includes(v.id)) || views[0];
       view && rm.fields.filter(f => !views.some(v => carries(v, f))).forEach(f =>
-        gap(screen, f, `${view.name} doesn't carry ${f} (the ${parsed.name} screen shows it)`, `add ${f} to ${view.name}`, 'screenRead', { fixes: [{ id: `field|${view.id}|${f}`, kind: 'add', label: `Add ${f} to ${view.name}` }] }));
+        gap(screen, f, `${view.name} doesn't carry ${f} (the ${parsed.name} screen shows it)`, `add ${f} to ${view.name}`, 'screenRead', { refs: [view], fixes: [{ id: `field|${view.id}|${f}`, kind: 'add', label: `Add ${f} to ${view.name}` }] }));
     });
 
     parsed.buttons.filter(b => !matchButton(b.label, boardNames).command && inOrder(screen.id)[0]?.id === slice.id).forEach(b => {
       const fits = fitting(b.label, boardNames), picks = fits.length ? fits : (commands.length ? commands.map(c => c.name) : boardNames.slice(0, SHOWN_COMMANDS));
       gap(screen, b.label, fits.length ? `${b.label} fits ${listed(fits)} (a button on the ${parsed.name} screen)` : `no command called ${b.label} (a button on the ${parsed.name} screen)`,
-        'pick the command ' + b.label + ' sends', 'screenButton', { fixes: picks.map(n => ({ id: `button|${screen.id}|${b.label}|${idOf(n)}`, kind: 'pick', label: `Send ${n} from ${b.label}` })) });
+        'pick the command ' + b.label + ' sends', 'screenButton', { refs: fits.map(n => ({ id: idOf(n), name: n })), fixes: picks.map(n => ({ id: `button|${screen.id}|${b.label}|${idOf(n)}`, kind: 'pick', label: `Send ${n} from ${b.label}` })) });
     });
   });
 }

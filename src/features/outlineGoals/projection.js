@@ -10,6 +10,7 @@
 
 import { OutlineGoalsEvents as T } from './events.js';
 
+const goalEvents = new Set(Object.values(T));   // once: building it per event made every replay quadratic
 const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 
 export function outlineGoalsProject(state, event) {
@@ -20,7 +21,7 @@ export function outlineGoalsProject(state, event) {
     if (kept) state.outlineGoals = JSON.parse(JSON.stringify(kept)); else delete state.outlineGoals;
     return;
   }
-  if (!Object.values(T).includes(event.type)) return;
+  if (!goalEvents.has(event.type)) return;
   const goals = (state.outlineGoals ||= { criteria: {}, order: [], descriptions: {}, drafts: {} });
   const criterion = goals.criteria[d.criterionId];
   switch (event.type) {

@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="slices/whats-new/slice.css">
   <!-- Opening a link (?m= a share, ?book= a library book): the loader below covers the screen from the first paint, so the model you had open never shows -->
-  <script>if (/[?&](m|book)=/.test(location.search)) document.documentElement.classList.add('opening-link');
+  <script>if (/[?&](m|pub|book)=/.test(location.search)) document.documentElement.classList.add('opening-link');
     if (/[?&]debug\b/.test(location.search)) document.documentElement.classList.add('debug');</script>
 </head>
 <body>
@@ -45,11 +45,16 @@
     </div>
     <div class="header-actions">
       <div class="view-switch" id="detailsBtn" role="group" aria-label="View"><button data-view-switch="board" aria-pressed="true">Board</button><button data-view-switch="outline" aria-pressed="false">Outline</button><button data-view-switch="pad" aria-pressed="false">Pad</button></div>
+      <span id="homeNewSlot"></span><!-- feature: home: ＋ New, drawn by the home page while the Bookshelves are showing -->
       <div class="burger-menu">
+        <span id="syAccount"></span><!-- feature: sync: drawn by sync/view.js -->
         <button class="header-btn burger-btn" onclick="window.EventPad.toggleBurger()">☰</button>
         <div class="burger-dropdown" id="burgerDropdown" style="display:none">
           <button class="burger-item burger-bookshelves" id="bookshelvesItem" onclick="window.EventPad.showLibrary(); window.EventPad.toggleBurger()">▤ Bookshelves</button>
           <button class="burger-item" id="prefaceItem" hidden onclick="window.EventPad.showPreface(); window.EventPad.toggleBurger()">📖 Preface</button>
+          <button class="burger-item hm-only" id="homeRefreshItem" data-sync-action="sync">⟳ Refresh from your library</button><!-- feature: home -->
+          <button class="burger-item hm-only" data-library-action="share-bookcase">↗ Share the bookshelves…</button><!-- feature: home -->
+          <button class="burger-item hm-only" data-library-action="catalog">⌕ Look up a book (/)</button><!-- feature: home -->
           <button class="burger-item hd-hide" id="hideHeaderBtn" onclick="window.EventPad.toggleBurger()">⤢ Hide the header</button>
           <div class="burger-row">
             <button class="burger-item" id="undoBtn" disabled onclick="window.EventPad.undo(); window.EventPad.toggleBurger()">↶ Undo</button>
@@ -66,7 +71,7 @@
           <div class="burger-version" id="appVersion"><span style="font-size: 10px; opacity: 0.5;">v2026.04.12.08:38</span></div>
         </div>
       </div>
-      <input type="file" id="importFileInput" accept=".json,.md,.markdown,.txt,text/markdown,text/plain" multiple style="display:none" onchange="window.EventPad.importModel(this)">
+      <input type="file" id="importFileInput" accept=".json,.eventbook,.md,.markdown,.txt,text/markdown,text/plain" multiple style="display:none" onchange="window.EventPad.importModel(this)">
     </div>
   </div>
 
@@ -229,6 +234,9 @@
         <li><span class="about-accent" data-slice-type="AU"></span><b>The system reacts</b>: a processor works through a to-do list and sends a command</li>
       </ul>
 
+      <h3>Reading the bookshelves</h3><!-- feature: home: the legend that used to sit under the shelves -->
+      <p>Kraft = draft · cloth = published edition · loose sheets = refined, not built yet. Foot mark (library books): ✏️ green = checked out here, yours to edit · ☁ = checked in, read only · 🔒 amber or the itsyBIT mark = checked out on another device or to Claude. None = only on this device. 📈 beside it = a build book with usage data.</p>
+
       <h3>Tips</h3>
       <ul>
         <li>Sketch the journey in the outline: ＋ Do, ＋ See and ＋ Auto under each chapter, and tap a step to change it.</li>
@@ -239,18 +247,12 @@
         <li>Install it from your browser's menu to keep it on your home screen.</li>
       </ul>
 
-      <h3>Bookshelves and library</h3>
-      <p>Your bookshelves are the models on this device. A shelf you keep on the server (☁) is also in your library, so your other devices get it. A share link uploads a copy of that one model so others can open it.</p>
+      <h3>On this device</h3>
       <p class="about-usage" id="aboutUsage"></p>
 
-      <h3>A frustrated writer's notebook</h3>
-      <p>I'm a frustrated writer who ended up modeling software on the train. Writers argue about whether they're <b>plotters</b>, who outline the story first, or <b>pantsers</b>, who write by the seat of their pants and find it as they go. Modeling works the same way, so Event Book asks which you are: 📋 plotters start in the outline, 🌀 pantsers straight on the board. Either way your models end up on a bookshelf, one book per chapter.</p>
-
-      <p class="about-origin">It began as eventPAD, for Personal Architecture Diagrams. A model written in chapters, kept on shelves and published in editions turned out to be a book, so now it’s Event Book.</p>
-
+      <button class="sheet-btn secondary about-welcome" onclick="window.EventPad.showWelcome()">👋 Welcome page</button><!-- feature: public-library -->
       <button class="sheet-btn secondary about-events" onclick="window.EventPad.hideSheets(); window.EventPad.toggleEventLog()">📋 Show the event log</button>
-      <p class="about-credit">Made by Jocelyn Englund · <a href="https://itsybit.se" target="_blank" rel="noopener">itsybit.se</a><br>
-        Based on Event Modeling by <a href="https://www.linkedin.com/in/eventmodeling" target="_blank" rel="noopener">Adam Dymitruk</a>. I learned it in Adam’s and <a href="https://www.linkedin.com/in/martindilger" target="_blank" rel="noopener">Martin Dilger</a>’s workshops.<br>
+      <p class="about-credit">Based on Event Modeling by <a href="https://www.linkedin.com/in/eventmodeling" target="_blank" rel="noopener">Adam Dymitruk</a>. I learned it in Adam’s and <a href="https://www.linkedin.com/in/martindilger" target="_blank" rel="noopener">Martin Dilger</a>’s workshops.<br>
         For modeling together, try Martin’s <a href="https://app.eventmodelers.ai/" target="_blank" rel="noopener">app.eventmodelers.ai</a>.</p>
       <button class="sheet-btn" onclick="window.EventPad.hideSheets()">Close</button>
     </div>

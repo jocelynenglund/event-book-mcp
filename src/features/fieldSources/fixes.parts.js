@@ -12,9 +12,10 @@ function fixButton(f, row, sliceId) {
   const here = `data-el="${row.elementId}" data-slice="${sliceId}" data-field="${escapeHtml(row.field ?? '')}"`;
   const action = f.kind === 'system' ? `data-board-action="fx-system" ${here}`
     : f.kind === 'map' ? `data-board-action="fx-map" ${here}`
+    : f.kind === 'trace' ? `data-board-action="fg-trace" ${here}`
     : f.kind === 'tidy' ? `data-board-action="fx-tidy-open" data-el="${row.elementId}"`
     : `data-board-action="fx-apply" data-fix="${escapeHtml(f.id)}"`;
-  return `<button class="bd-chip fx-fix fx-${f.kind}" ${action}>${escapeHtml(f.label)}</button>`;
+  return `<button class="bd-chip fx-fix fx-${f.kind}${f.suggested ? ' fx-suggested' : ''}" ${action}>${escapeHtml(f.label)}</button>`;
 }
 
 // A name that goes there: the slice's page opens on that sticky (a button, so Enter and a tap both work)
@@ -43,10 +44,11 @@ export function fixListSheetBody(view) {
   return `
     <div class="fg-sheet fx-sheet" data-component="Fix list sheet" data-key="${escapeHtml(`${view.scope}:${view.id}`)}">
       <div class="fg-kicker">Information completeness</div>
-      <div class="sheet-title">${escapeHtml(view.title)}${view.total ? ` <span class="bd-sheet-sub">${plural(view.total, 'gap', 'gaps')}</span>` : ''}</div>
+      <div class="sheet-title">${escapeHtml(view.title)}${view.total ? ` <span class="bd-sheet-sub">${plural(view.total, 'open question', 'open questions')}</span>` : ''}</div>
+      <p class="fg-hint fg-guide">A planning guide: answer what helps, leave the rest.</p>
       ${view.total ? view.groups.map(g => `
       <div class="fx-group">${heading ? `<div class="fx-slice"><button type="button" class="fx-link fx-slice-link" data-board-action="fx-go-slice" data-slice="${g.sliceId}" data-chapter="${g.chapterId || ''}">${escapeHtml(g.slice)}</button></div>` : ''}${g.rows.map(r => fixRow(r, g.sliceId, g.chapterId)).join('')}
-      </div>`).join('') : '<p class="fg-why">Nothing left to fix.</p>'}
+      </div>`).join('') : '<p class="fg-why">No open questions.</p>'}
       <div class="fg-actions">${view.total ? `<button class="sheet-btn secondary fx-copy" data-board-action="fx-copy" data-scope="${view.scope}" data-id="${escapeHtml(view.id)}">Copy for an agent</button>` : ''}<button class="sheet-btn secondary" data-board-action="close">Close</button></div>
     </div>`;
 }

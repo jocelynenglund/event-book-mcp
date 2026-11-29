@@ -72,7 +72,7 @@ function applyOne(fix) {
   if (why) { showToast(why); return; }
   render();
   backOrClose();
-  toastWithUndo({ add: 'Field added', draw: 'Event drawn in', remove: 'Field removed', tidy: 'Fields tidied' }[fix.split('|')[0]] || 'Fixed');
+  toastWithUndo({ add: 'Field added', screenfield: 'Field added to the screen', screenhidden: 'Field hidden on the screen', generated: 'Marked generated', draw: 'Event drawn in', remove: 'Field removed', tidy: 'Fields tidied' }[fix.split('|')[0]] || 'Fixed');
 }
 
 // A slice or sticky named in the list: the sheet closes and the screen goes there. The Outline scrolls to the slice's row and flashes it

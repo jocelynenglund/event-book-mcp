@@ -14,6 +14,7 @@
 
 import { EventTypes, commentEventTypes } from './constants.js';
 import { isFrozen, retiredOf } from '../features/editions/rules.js';
+import { rejectedOf } from '../features/rejectPlan/rejectedOf.js'; // feature: reject-plan
 
 // Re-export for convenience
 export { EventTypes };
@@ -432,7 +433,7 @@ export function canArrangeCurrent() {
 export function canEditCurrent() {
   if (previewing) return false;   // a look at a shared copy (linkLoading/shareBrowse): read only
   if (typeGuard(currentModelId, null) === false) return false;
-  return (!editGuard || editGuard(currentModelId)) && !isFrozen(eventStream);
+  return (!editGuard || editGuard(currentModelId)) && !isFrozen(eventStream) && !rejectedOf(eventStream); // feature: reject-plan
 }
 
 // A book opened for someone else's review: only some kinds of change may go onto it.
@@ -455,6 +456,10 @@ function reviewBlocked() {
   import('../ui/toast.js').then(t => t.showToast('Here only comments (and scenarios or edits, if you are allowed) can change')).catch(() => {});
 }
 
+function rejectedBlocked() { // feature: reject-plan
+  import('../ui/toast.js').then(t => t.showToast('Rejected plans are read only: reopen it to change it')).catch(() => {}); // feature: reject-plan
+} // feature: reject-plan
+
 function frozenBlocked() {
   const message = retiredOf(eventStream) ? 'Retired plans are read only' : 'Published: start the next draft to change it';
   import('../ui/toast.js').then(t => t.showToast(message)).catch(() => {});
@@ -473,9 +478,18 @@ export function setAppendRule(fn) { appendRule = fn; }
 // A newer build that changes nothing moves the latest edition (ModelSourceSet + EditionPublished, buildVersions/rules.js);
 // a person publishing twice is refused by Publish Edition itself (editions/rules.js)
 const ON_PUBLISHED = new Set([EventTypes.NextDraftStarted, EventTypes.UsageImported, EventTypes.ModelDescribed, EventTypes.BookPrefaceWritten, EventTypes.BookTagged,
-  EventTypes.ModelSourceSet, EventTypes.EditionPublished,
+  EventTypes.ModelSourceSet, EventTypes.EditionPublished, EventTypes.BuildBookSuperseded, // feature: supersede
+  'ImprintStamped', // feature: imprint: a press's mark is metadata, so it can go onto a published book too
   // How the chapters are laid out is the reader's, on a published book too
   EventTypes.ChaptersArranged, EventTypes.PartStarted, EventTypes.PartRenamed, EventTypes.PartRemoved]);
+
+// A guard that may refuse an event before it is recorded: fn(event, streamBefore) → why not, or null. Set once, by the
+// built-slice rule (features/buildVersions: a plan started from a build keeps its shipped slices as shipped). A refusal is
+// toasted, and kept for whoever ran the command (the agent's tools report it as an error).
+let eventGuard = null;
+export function setEventGuard(fn) { eventGuard = fn; }
+let refusals = [];
+export function takeRefusals() { const r = refusals; refusals = []; return r; }
 
 export function appendEvent(type, data) {
   if (previewing) {   // a look at a shared book: nothing is written to it (not even a comment), and it says so
@@ -490,6 +504,16 @@ export function appendEvent(type, data) {
   // Frozen: only the event that starts the next draft (and what changes no model: an app's usage, the
   // book's description, preface and tags) goes onto a published book's history. Its name stays: build books are found by it
   if (!talk && !ON_PUBLISHED.has(type) && isFrozen(eventStream)) { frozenBlocked(); return null; }
+  // A rejected plan is read only (comments still go on it): only reopening it, and what changes no model, goes onto it
+  if (!talk && !ON_PUBLISHED.has(type) && type !== EventTypes.PlanReopened && rejectedOf(eventStream)) { refusals.push('Rejected plans are read only: reopen it to change it'); rejectedBlocked(); return null; } // feature: reject-plan
+  if (!talk && eventGuard) {
+    const why = eventGuard({ type, data }, eventStream);
+    if (why) {
+      refusals.push(why);
+      import('../ui/toast.js').then(t => t.showToast(why)).catch(() => {});
+      return null;
+    }
+  }
   // A change made while scrubbing goes onto now, not the past
   replayLimit = null;
   const event = {

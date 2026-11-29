@@ -63,7 +63,7 @@ const src = new URL('../../src/', import.meta.url);
 const es = await import(new URL('core/eventStore.js', src));
 const pr = await import(new URL('core/projections.js', src));
 const c = await import(new URL('features/board/command.js', src));
-const { automationReads, processorTriggers } = await import(new URL('features/board/processorReads.js', src));
+const { automationReads, processorTriggers, shownStickies } = await import(new URL('features/board/processorReads.js', src));
 const arr = await import(new URL('features/arrange/command.js', src));
 const sc = await import(new URL('features/scenarios/command.js', src));
 const ol = await import(new URL('features/outline/command.js', src));
@@ -73,6 +73,9 @@ const cloneMcp = await import(new URL('features/cloneSlice/cloneSlice.mcp.js', s
 const flowsMcp = await import(new URL('features/alternateFlows/alternateFlows.mcp.js', src)); // feature: alternate-flows
 const splitMcp = await import(new URL('features/splitEndings/splitEndings.mcp.js', src)); // feature: split-endings
 const { modelMdTools } = await import(new URL('features/modelMd/modelMd.mcp.js', src)); // feature: model-md
+const modelJson = await import(new URL('features/modelJson/modelJson.command.js', src)); // feature: model-json
+const publicMcp = await import(new URL('features/publicLibrary/publicLibrary.mcp.js', src)); // feature: public-library
+const eventbookFile = await import(new URL('features/eventbookFile/eventbookFile.rules.js', src)); // feature: eventbook-file
 // What other features say beside a sticky in the outline: (sticky) → words or ''
 const outlineNotes = [
   (await import(new URL('features/pages/pages.mcp.js', src))).outlineNote, // feature: pages
@@ -92,8 +95,11 @@ const { commentEventTypes } = await import(new URL('core/constants.js', src));
 const { snapshotEvents } = await import(new URL('features/snapshot/command.js', src));
 const gen = await import(new URL('features/specs/generate.js', src));
 const ps = await import(new URL('features/press/command.js', src));
-const rt = await import(new URL('features/retire/rules.js', src));
 const rtc = await import(new URL('features/retire/command.js', src));
+const rta = await import(new URL('features/retire/retireAcross.rules.js', src));
+const supc = await import(new URL('features/supersede/supersede.command.js', src)); // feature: supersede
+const rj = await import(new URL('features/rejectPlan/rejectPlan.command.js', src)); // feature: reject-plan
+const { pressQueueRows } = await import(new URL('features/rejectPlan/pressQueueRows.read.js', src)); // feature: reject-plan
 const pbv = await import(new URL('features/buildVersions/rules.js', src));
 const bp = await import(new URL('features/buildProgress/command.js', src));
 const { sliceProgress } = await import(new URL('features/buildProgress/sliceProgress.read.js', src));
@@ -303,7 +309,7 @@ function outline({ chapter, scenarios = false } = {}) {
     lines.push('', `## ${g.chapter ? g.chapter.name : 'Not in a chapter'}${g.slices.length ? ` · ${pr.refinedLabel(refined, g.slices.length)}` : ''}`);
     if (g.chapter) lines.push(...og.chapterGoalsLines(st, g.chapter.id)); // feature: outline-goals
     g.slices.forEach(s => {
-      const els = s.elements.map(id => st.elements[id]).filter(Boolean);
+      const els = shownStickies(st, s);
       const of = t => els.filter(e => e.type === t);
       const kind = c.sliceActor(s, st) === 'processor' ? 'Auto' : kindLabel[s.type] || s.type;
       const parts = [
@@ -337,12 +343,12 @@ function outline({ chapter, scenarios = false } = {}) {
 const gapLines = (st, sliceId) => {
   const { gaps, tidy } = fsrc.fieldSources(st);
   const mine = gaps.filter(g => g.sliceId === sliceId), prose = tidy.filter(t => t.sliceId === sliceId);
-  return mine.length || prose.length ? ['   Information completeness:',
-    ...mine.map(g => `   ⚠ no source: ${g.sticky}${g.field === '(the event)' ? '' : `.${g.field}`}: ${g.why} (fix: ${g.fix})`),
-    ...prose.map(t => `   ⚠ tidy: ${t.sticky}: fields written as prose (${t.fields.map(f => `"${f}"`).join(', ')}) (fix: tidy|${t.elementId})`)] : [];
+  return mine.length || prose.length ? ['   Open questions (information completeness: a planning guide, not a block):',
+    ...mine.map(g => `   ? no source: ${g.sticky}${g.field === '(the event)' ? '' : `.${g.field}`}: ${g.why} (fix: ${g.fix})`),
+    ...prose.map(t => `   ? tidy: ${t.sticky}: fields written as prose (${t.fields.map(f => `"${f}"`).join(', ')}) (fix: tidy|${t.elementId})`)] : [];
 };
-// "⚠ 2 fields with no source", for the reply to an edit: what the slices it touched are missing (empty when nothing is)
-const gapNote = (st, sliceIds) => { const text = fsrc.completenessText(fsrc.gapCount(st, sliceIds), fsrc.tidyCount(st, sliceIds)); return text ? `\n⚠ Information completeness: ${text} (the outline lists them, fix_gaps offers the fixes: a hint, not a block)` : ''; };
+// "2 open questions", for the reply to an edit: what the slices it touched are missing (empty when nothing is)
+const gapNote = (st, sliceIds) => { const text = fsrc.completenessText(fsrc.gapCount(st, sliceIds), fsrc.tidyCount(st, sliceIds)); return text ? `\n${text} (a planning guide, not a block: the outline lists them, fix_gaps offers the fixes)` : ''; };
 
 // Where a builder says the slice has got to (nothing once it is Done)
 const progressText = (st, sliceId) => { const v = sliceProgress(st, sliceId); return v ? ` · ${v.icon} ${v.label}${v.ago ? ` (${v.ago})` : ''}` : ''; };
@@ -406,13 +412,16 @@ async function shareLink({ name } = {}) {
   return shares.created(await res.json());   // feature: share-links
 }
 
-function exportFile(file, history = false) {
+// format "eventbook" (default): the whole book to move or back up, "‹Book name›.eventbook" (without history unless history: true);
+// "model": the clean model JSON (what a person sees on the board: for reading, diffing or another tool)
+function exportFile(file, history = false, format = 'eventbook') {
+  if (!['eventbook', 'model'].includes(format)) throw new Error('format is "eventbook" (the whole book, to move or back up) or "model" (the clean model JSON)');
   const events = es.getEventStream();
   const st = pr.projectState(events);
-  const name = (st.modelName || 'event-model').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'event-model';
-  const out = path.resolve(file || path.join(home, 'exports', `${name}.json`));
+  const name = (st.modelName || 'event-model').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'event-model';   // feature: eventbook-file
+  const out = path.resolve(file || path.join(home, 'exports', format === 'model' ? `${name}.model.json` : `${name}.eventbook`));
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, JSON.stringify(history ? events : snapshotEvents(events)));
+  fs.writeFileSync(out, format === 'model' ? JSON.stringify(modelJson.exportModelJson(), null, 2) + '\n' : eventbookFile.eventbookText(events, { history }));   // feature: model-json
   return out;
 }
 
@@ -596,8 +605,13 @@ function importFile({ path: p }) {
   if (!real.startsWith(home + path.sep)) throw new Error('Only files under the home folder can be imported');
   let json;
   try { json = JSON.parse(fs.readFileSync(real, 'utf8')); } catch (e) { throw new Error('not an Event Book model or test export (not JSON)'); }
-  const kind = kindOf(json);
   const file = path.basename(real);
+  if (modelJson.looksLikeModelJson(json)) {   // feature: model-json
+    const r = modelJson.importModelJson({ json, fileName: file });
+    if (r.refused) throw new Error(r.refused);
+    return `Imported a clean model JSON as a new model: ${r.name} (id=${es.getCurrentModelId()}), ${count(r.counts.chapters, 'chapter')} · ${count(r.counts.slices, 'slice')} · ${count(r.counts.scenarios, 'scenario')}.${r.skippedLines.length ? `\nKept out (${r.skippedLines.length}):\n${r.skippedLines.slice(0, 25).map(k => `  ${k.slice || k.chapter}: ${k.kept}`).join('\n')}` : ''}${r.refined ? `\n${count(r.refined, 'slice')} marked refined in the file: not carried over (only the person ticks Refined).` : ''}\nkeep_model puts it in the library; outline shows it.`;
+  }
+  const kind = kindOf(json);
   if (kind === 'unknown') throw new Error('not an Event Book model or test export');
   if (kind === 'eventbook-plan') { const why = checkPlan(json); if (why) throw new Error(why); buildPlan(json); }
   else if (kind === 'events') es.createModel(json);
@@ -636,7 +650,7 @@ async function pressQueueTool() {
     try { r = await api('GET', `${modelPath(row.modelId)}/events?after=0`); } catch { continue; }
     const st = pr.projectState(lib.dropUndone(r.events, r.undone));
     const p = st.press;
-    if (!p || p.stage === 'built') continue;
+    if (!pressQueueRows([{ state: st }]).length) continue;   // a rejected plan isn't offered; nor one that is built and back // feature: reject-plan
     const line = `${st.modelName || row.name} (${p.app || '?'}, ${count((p.slices || []).length, 'slice')}${p.sentBy ? `, sent by ${p.sentBy}` : ''})`;
     (p.stage === 'press' ? waiting : building).push(p.stage === 'press' ? line : `${line}: being built by ${p.builder}`);
   }
@@ -802,6 +816,13 @@ async function finishBuildingTool({ as }) {
 // The built books on offer, local and in the library: { name, events, source }. One book per app, named "<app> · built".
 // `want`: one of them by id or name (against); else the ones whose app is the plan's (press, follow, name, repo).
 async function builtBookFor(plan, against) {
+  // against: several books (an app split in two): each is looked up on its own; the plan is retired against all of them
+  if (Array.isArray(against)) {
+    if (!against.length) throw new Error('against takes one build book, or a list of them');
+    const found = [];
+    for (const a of against) found.push(await builtBookFor(plan, a));
+    return found.filter((b, i) => found.findIndex(x => x.name === b.name) === i);
+  }
   const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   const books = [];
   for (const m of es.listModels()) {
@@ -854,7 +875,9 @@ async function retirePlanTool({ model, against, map, evidence }) {
     const name = state().modelName || 'Untitled model';
     if (state().retired) result = `${name} is already retired: nothing changed.`;
     else result = await writeBack(async () => {
-      const built = await builtBookFor(plan, against);
+      const found = await builtBookFor(plan, against);
+      const builds = Array.isArray(found) ? found : [found];
+      const built = builds[0];
       const st = state();
       if (st.press?.stage === 'building') throw new Error(`${name} is being built by ${st.press.builder}: nothing was changed (stop_press is theirs to do)`);
       const pairs = (map || []).map(m => {
@@ -865,7 +888,7 @@ async function retirePlanTool({ model, against, map, evidence }) {
         if (!e || !e.slice || !String(e.evidence || '').trim()) throw new Error('evidence takes {slice, evidence: what shows it is built, e.g. "PR #78, store tests"}');
         return { sliceId: findSlice(e.slice).id, text: String(e.evidence).trim() };
       });
-      const r = rt.retireShipped(es.getEventStream(), built.state, { modelId: es.getCurrentModelId(), commit: built.commit, edition: built.edition, map: pairs });
+      const r = rta.retireAcross(es.getEventStream(), builds, { modelId: es.getCurrentModelId(), map: pairs });
       if (r.already) return `${name} is already retired: nothing changed.`;
       if (r.refused && notes.length && r.unmatched) {
         // Not for an agent to retire: the evidence goes onto the plan for the owner's Retire anyway
@@ -878,11 +901,60 @@ async function retirePlanTool({ model, against, map, evidence }) {
       // Still waiting at the press: it is shipped, so it leaves the queue (the phone's Take back does the same)
       if (st.press?.stage === 'press') { const why = ps.stopPress(); if (why) throw new Error(why); }
       for (const e of r.events) if (!es.appendEvent(e.type, e.data)) throw new Error('Read only: nothing was changed');
-      return `Retired ${name}: ${count(r.confirmed, 'slice')} confirmed against ${built.name} @ ${built.commit}, on the Retired shelf${r.mapped?.length ? `\nMatched by your map: ${r.mapped.map(x => `${x.title} → ${x.built}`).join('; ')}` : ''}${notes.length ? '\n(evidence not needed: every slice matched)' : ''}`;
+      return `Retired ${name}: ${count(r.confirmed, 'slice')} confirmed against ${builds.length > 1 ? builds.map(b => `${b.name} @ ${b.commit}`).join(' + ') : `${built.name} @ ${built.commit}`}, on the Retired shelf${r.mapped?.length ? `\nMatched by your map: ${r.mapped.map(x => `${x.title} → ${x.built}`).join('; ')}` : ''}${notes.length ? '\n(evidence not needed: every slice matched)' : ''}`;
     });
   } catch (e) { await closeModel().catch(() => {}); throw e; }
   return `${result.split('\n').filter(l => !l.startsWith('☁ Sent')).join('\n')}${linked ? `\n${await closeModel()}` : ''}`;
 }
+
+// supersede_build: a build book replaced by newer ones goes to the Retired shelf, pointing to them // feature: supersede
+async function supersedeBuildTool({ book, by, reason, as }) { // feature: supersede
+  const names = [].concat(by || []).filter(Boolean); // feature: supersede
+  if (!names.length) throw new Error('by takes the build books that replaced it (at least one)'); // feature: supersede
+  // Each successor is looked up (this machine's store, then the library) so a typo is caught; its real name is what is recorded // feature: supersede
+  const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); // feature: supersede
+  const known = es.listModels().map(m => ({ id: m.id, name: pr.projectState(es.readModelEvents(m.id)).modelName || '' })); // feature: supersede
+  const [cloud] = await cloudShelves(); // feature: supersede
+  for (const row of cloud || []) known.push({ id: `cloud:${row.modelId}`, serverId: row.modelId, name: row.name || '' }); // feature: supersede
+  const successors = names.map(n => { // feature: supersede
+    const sid = lib.parseCloudId(n); // feature: supersede
+    const hit = known.find(b => b.id === n || b.serverId === sid || norm(b.name) === norm(n)); // feature: supersede
+    if (!hit) throw new Error(`No build book "${n}" to point to`); // feature: supersede
+    return hit.name; // feature: supersede
+  }); // feature: supersede
+  const opened = tools.find(t => t.name === 'open_model'); // feature: supersede
+  await opened.run({ model: book }); // feature: supersede
+  let result, linked = false; // feature: supersede
+  try { // feature: supersede
+    linked = !!links()[es.getCurrentModelId()]; // feature: supersede
+    const name = state().modelName || 'Untitled model'; // feature: supersede
+    if (!pbv.isBuildBook(es.getEventStream())) throw new Error(`${name} isn't a build book`); // feature: supersede
+    result = await writeBack(() => { // feature: supersede
+      const why = supc.markSuperseded({ bookId: es.getCurrentModelId(), successors, reason, by: lib.agentName(as, process.env) }); // feature: supersede
+      if (why) throw new Error(`${name}: ${why}`); // feature: supersede
+      return `Superseded ${name}: it is on the Retired shelf, pointing to ${successors.join(', ')}`; // feature: supersede
+    }, { talk: true }); // feature: supersede
+  } catch (e) { await closeModel().catch(() => {}); throw e; } // feature: supersede
+  return `${result.split('\n').filter(l => !l.startsWith('☁ Sent')).join('\n')}${linked ? `\n${await closeModel()}` : ''}`; // feature: supersede
+} // feature: supersede
+
+// reject_plan / reopen_plan: turn a plan down (it stays on the shelf, read only) or back into a plan // feature: reject-plan
+async function rejectToolRun(model, what, { reason, as }) { // feature: reject-plan
+  const opened = tools.find(t => t.name === 'open_model'); // feature: reject-plan
+  await opened.run({ model, edit: true }); // feature: reject-plan
+  let result, linked = false; // feature: reject-plan
+  try { // feature: reject-plan
+    linked = !!links()[es.getCurrentModelId()]; // feature: reject-plan
+    const name = state().modelName || 'Untitled model'; // feature: reject-plan
+    const by = lib.agentName(as, process.env); // feature: reject-plan
+    result = await writeBack(() => { // feature: reject-plan
+      const why = what === 'reject' ? rj.rejectPlan({ reason, by }) : rj.reopenPlan({ by }); // feature: reject-plan
+      if (why) throw new Error(`${name}: ${why}`); // feature: reject-plan
+      return what === 'reject' ? `Rejected ${name}${reason ? `: ${reason}` : ''}. It stays on the shelf, read only; reopen_plan brings it back.` : `Reopened ${name}: a plan again.`; // feature: reject-plan
+    }); // feature: reject-plan
+  } catch (e) { await closeModel().catch(() => {}); throw e; } // feature: reject-plan
+  return `${result.split('\n').filter(l => !l.startsWith('☁ Sent')).join('\n')}${linked ? `\n${await closeModel()}` : ''}`; // feature: reject-plan
+} // feature: reject-plan
 
 // report_progress: the builder says where a slice has got to; each refusal is one line
 function reportProgressTool({ slice, step, note, pr: prIn, tests, as }) {
@@ -985,6 +1057,10 @@ async function keepModel() {
   return `Kept ${name} in the library (${events.length} events), checked in: it's on the bookshelves now. Send the person this link (the book itself, not a copy): ${bookLink(serverId)}\nopen_model {edit:true} to change it.`;
 }
 
+// The books kept in the library, [{serverId, name}], and one of them as the server holds it (what the public library snapshots)
+async function keptBooks() { return ((await api('GET', '/library')) || []).map(r => ({ serverId: r.modelId, name: r.name || '' })); } // feature: public-library
+async function serverStateOf(serverId) { const r = await api('GET', `${modelPath(serverId)}/events?after=0`); return pr.projectState(lib.dropUndone(r.events, r.undone)); } // feature: public-library
+
 // An edit to the open model; when it's a pulled shelf, the new events go back up (or nothing changes)
 async function writeBack(edit, { talk = false } = {}) {
   const id = es.getCurrentModelId();
@@ -1025,7 +1101,7 @@ async function talkBack(id, link, edit) {
   const text = await edit();
   const fresh = es.getEventStream().slice(before.length);
   if (!fresh.length) return text;
-  if (!fresh.every(e => commentEventTypes.has(e.type))) { es.replaceModelEvents(id, before); throw new Error(lib.READ_ONLY); }
+  if (!fresh.every(e => commentEventTypes.has(e.type) || e.type === es.EventTypes.BuildBookSuperseded)) { es.replaceModelEvents(id, before); throw new Error(lib.READ_ONLY); } // feature: supersede
   try {
     const r = await api('POST', `${modelPath(link.serverId)}/events`, { after: link.position, events: fresh });
     const got = (r.events || []);
@@ -1317,7 +1393,7 @@ const tools = [
       if (refined === true) { const refused = c.markSliceRefined(s.id); if (refused) throw new Error(`${pr.sliceTitle(s, state())} can't be marked refined: ${refused}`); }
       return `Updated ${nameOf(state().slices[s.id])}.${scenariosNow(state().slices[s.id])}${readsNote}`;
     } },
-  { name: 'fix_gaps', description: 'The information completeness gaps of the open model (a slice, a chapter, or the whole book), each with its why and its one-tap fixes, every fix named by an id for apply_fix: add a field to the sticky it comes from, draw an event into a slice, read an existing view (an automation: readview|<processor>|<read model>, instead of waking on its trigger event), set it by the system, remove it, map a field from another sticky\'s field (map|<sticky>|<field>: say which with map|<sticky>|<field>|<from sticky>|<from field>, or use map_field), or tidy fields written as prose (pages[] (pageId, finishedAt) split on its commas), or split a slice that shows alternate outcomes ("A and B look like alternate outcomes": splitendings|<slice>, "Split into endings", the same as split_endings). The same list the person sees when they tap the count in the app. Slices that are ☑ Refined are listed but apply_fix will not change them.',
+  { name: 'fix_gaps', description: 'The information completeness gaps of the open model (a slice, a chapter, or the whole book), each with its why and its one-tap fixes, every fix named by an id for apply_fix: add a field to the sticky it comes from, put a command\'s field on its screen (screenfield|<screen>|<field>), hide it there (screenhidden|<screen>|<field>: the page carries it) or mark it generated by the system (generated|<command>|<field>; the likeliest of the three is listed first), draw an event into a slice, read an existing view (an automation: readview|<processor>|<read model>, instead of waking on its trigger event), set it by the system, remove it, map a field from another sticky\'s field (map|<sticky>|<field>: say which with map|<sticky>|<field>|<from sticky>|<from field>, or use map_field), or tidy fields written as prose (pages[] (pageId, finishedAt) split on its commas), or split a slice that shows alternate outcomes ("A and B look like alternate outcomes": splitendings|<slice>, "Split into endings", the same as split_endings), or merge two stickies of one type and one name ("Two stickies are both called X": merge|<keeper>|<twin>, "Merge them": the keeper takes the place of the twin everywhere, gains its fields, and the twin goes; one undo). The same list the person sees when they tap the count in the app. Slices that are ☑ Refined are listed but apply_fix will not change them.',
     inputSchema: { type: 'object', properties: { slice: S, chapter: S }, required: [] },
     run: ({ slice, chapter } = {}) => {
       const st = state();
@@ -1329,26 +1405,26 @@ const tools = [
         scope = { chapterId: ch.id };
       }
       const view = fixl.fixList(st, scope);
-      if (!view.total) return `Nothing left to fix${scope.all ? '' : ` in ${view.title}`}.`;
+      if (!view.total) return `No open questions${scope.all ? '' : ` in ${view.title}`}.`;
       const refs = new Map(sliceRefs(st).map(x => [x.slice.id, x.ref]));
-      const lines = [`${view.total} ${view.total === 1 ? 'gap' : 'gaps'} (apply_fix {fix} applies one fix; ☑ refined slices are left to the person)`];
+      const lines = [`${view.total} ${view.total === 1 ? 'open question' : 'open questions'} (a planning guide, not a block; apply_fix {fix} applies one fix; ☑ refined slices are left to the person)`];
       view.groups.forEach(g => {
         lines.push('', `${refs.get(g.sliceId)} ${g.slice}${st.slices[g.sliceId].refined ? ' · ☑ refined: apply_fix will refuse' : ''}`);
         g.rows.forEach(r => {
           lines.push(`- ${r.field && r.field !== '(the event)' ? `${r.sticky}.${r.field}` : r.sticky}: ${r.why}`);
-          r.fixes.forEach(f => lines.push(`    ${f.id}  ${f.label}`));
+          r.fixes.filter(f => f.kind !== 'trace').forEach(f => lines.push(`    ${f.id}  ${f.label}`));
         });
       });
       return lines.join('\n');
     } },
-  { name: 'apply_fix', edits: true, description: 'Do one fix from fix_gaps (its id as the list gives it): add the field to the sticky it comes from, draw the event into the slice, set the field by the system (how: new id, the clock, computed from…), remove the field, or tidy fields written as prose. One undo-able step, the same code the buttons in the app run. Never changes a slice that is ☑ Refined (only the person does) and says so.',
+  { name: 'apply_fix', edits: true, description: 'Do one fix from fix_gaps (its id as the list gives it): add the field to the sticky it comes from, put it on the screen, hide it on the screen, mark it generated, draw the event into the slice, set the field by the system (how: new id, the clock, computed from…), remove the field, or tidy fields written as prose. One undo-able step, the same code the buttons in the app run. Never changes a slice that is ☑ Refined (only the person does) and says so.',
     inputSchema: { type: 'object', properties: { fix: S, how: S }, required: ['fix'] },
     run: ({ fix, how }) => {
       const label = fixl.fixList(state(), { all: true }).groups.flatMap(g => g.rows).flatMap(r => r.fixes).find(f => f.id === fix)?.label || fix;
       const why = fixc.applyFix(fix, { how, agent: true });
       if (why) throw new Error(`Not done: ${why}`);
       const st = state();
-      return `Done: ${label.replace(/…$/, '')}${how && fix.startsWith('system|') ? ` (${how})` : ''}${gapNote(st, st.sliceOrder) || '\nNothing left to fix.'}`;
+      return `Done: ${label.replace(/…$/, '')}${how && fix.startsWith('system|') ? ` (${how})` : ''}${gapNote(st, st.sliceOrder) || '\nNo open questions left.'}`;
     } },
   { name: 'map_field', edits: true, description: 'Say a field comes from another sticky\'s field ("Payment requested.orderRef ← Order placed.orderId"): it has a source, so it is no longer an information completeness gap, and trace_field follows it. sticky + field is the field (slice narrows it down when two stickies share a name), from is "Sticky.field" of a sticky already in the book, or just an event\'s name ("ProductConfigured") for the whole event: "products[] ← each ProductConfigured" (items: true also gives a list the event\'s fields as item fields, each mapped to its event field). A field can come from several sources: add: true makes this one an extra source (the others stay), remove: true takes exactly this one away, neither replaces the first as before. unmap: true takes every mapping back. Refused: a field that is not there, a field from itself, a loop; never changes a slice that is ☑ Refined (only the person does). The same code the app\'s Comes from… runs; one undo-able step.',
     inputSchema: { type: 'object', properties: { sticky: S, field: S, from: S, items: { type: 'boolean' }, unmap: { type: 'boolean' }, add: { type: 'boolean' }, remove: { type: 'boolean' }, slice: S }, required: ['sticky', 'field'] },
@@ -1416,6 +1492,8 @@ const tools = [
       if (!to) throw new Error('Give the new name');
       const el = hits[0];
       if (to === el.name) return `${el.name} is called that already (unchanged).`;
+      const taken = ol.findByName(el.type, to, st);
+      if (taken && taken.id !== el.id) throw new Error(`There is already ${el.type === 'event' ? 'an' : 'a'} ${el.type === 'readModel' ? 'read model' : el.type} called "${taken.name}" (two stickies never share a name: merge them with fix_gaps / apply_fix, or pick another name).`);
       es.appendEvent(es.EventTypes.ElementRenamed, { elementId: el.id, name: to });
       const on = Object.values(state().slices).filter(x => x.elements.includes(el.id)).length;
       return `Renamed the ${el.type === 'readModel' ? 'read model' : el.type} ${el.name} → ${to} (on ${on} ${on === 1 ? 'slice' : 'slices'}).`;
@@ -1431,6 +1509,7 @@ const tools = [
       return `Deleted "${hit.name}" from ${nameOf(s, st)}.${scenariosNow(s)}`;
     } },
   cloneMcp.cloneSliceTool({ findSlice, nameOf, S }), // feature: clone-slice
+  ...publicMcp.publicLibraryTools({ api, connected: () => !!token(), app: APP, kept: keptBooks, stateOf: serverStateOf }), // feature: public-library
   splitMcp.splitEndingsTool({ findSlice, nameOf, S }), // feature: split-endings
   flowsMcp.alternateFlowsTool(), // feature: alternate-flows
   flowsMcp.renameFlowTool(), // feature: alternate-flows
@@ -1462,9 +1541,9 @@ const tools = [
       halves.forEach(h => { placeAfter(h.id, prev); prev = h.id; });
       return `Moved ${pr.sliceTitle(s, st)} after ${pr.sliceTitle(a, st)}.`;
     } },
-  { name: 'edit_chapter', edits: true, description: 'Rename a chapter, move it to a position (1 = first), or delete it (only when it has no slices left).',
-    inputSchema: { type: 'object', properties: { chapter: S, name: S, position: { type: 'number' }, delete: { type: 'boolean' } }, required: ['chapter'] },
-    run: ({ chapter, name, position, delete: del }) => {
+  { name: 'edit_chapter', edits: true, description: 'Rename a chapter, move it to a position (1 = first), set its one-line goal (goal: what the Outline shows under its heading; "" clears it), or delete it (only when it has no slices left).',
+    inputSchema: { type: 'object', properties: { chapter: S, name: S, position: { type: 'number' }, goal: S, delete: { type: 'boolean' } }, required: ['chapter'] },
+    run: ({ chapter, name, position, goal, delete: del }) => {
       const st = state();
       const ch = Object.values(st.chapters).find(x => x.name.trim().toLowerCase() === chapter.trim().toLowerCase());
       if (!ch) throw new Error(`No chapter "${chapter}" (chapters: ${st.chapterOrder.map(id => st.chapters[id]?.name).join('; ')})`);
@@ -1475,6 +1554,7 @@ const tools = [
         return `Deleted chapter ${ch.name}.`;
       }
       if (name) c.renameChapter(ch.id, name.trim());
+      if (goal !== undefined) og.setChapterGoal(ch.id, goal); // feature: outline-goals
       if (position !== undefined) {
         const to = Math.round(position) - 1;
         if (to < 0 || to >= st.chapterOrder.length) throw new Error(`position is 1 to ${st.chapterOrder.length}`);
@@ -1486,6 +1566,7 @@ const tools = [
       const now = state();
       return `Chapters: ${now.chapterOrder.map((id, i) => `${i + 1}. ${now.chapters[id].name}`).join(', ')}`;
     } },
+  og.editGoalsTool({ S }), // feature: outline-goals
   { name: 'arrange_chapters', edits: true, description: 'Lay the chapters out: order lists every chapter once, by name (the shelf and the Outline follow it; one undo puts it back). parts (optional) groups them: each { name, starts: the chapter it starts at } starts a part there, or moves the part of that name; a part runs up to the next part\'s first chapter, and chapters before the first part are in no part. Parts not listed stay as they are.',
     inputSchema: { type: 'object', properties: { order: { type: 'array', items: S }, parts: { type: 'array', items: { type: 'object', properties: { name: S, starts: S }, required: ['name', 'starts'] } } }, required: ['order'] },
     run: ({ order, parts = [] }) => {
@@ -1576,18 +1657,27 @@ const tools = [
   { name: 'finish_building', description: 'The open plan you are building, back with its build: the newest edition of the app\'s build book (published by the deploy) is attached, the slices it sent to press that the build has go Done, and it is checked back in with a build summary for the person. Slices not Done yet keep their last reported step (report_progress) until the build has them. Post the build first (systemctl --user start eventpad-models.service): a build made before building started, or at the commit you started from, is refused. On a plan already checked in (open_model {edit:true} first), it attaches a newer build of its app if the library has one.',
     inputSchema: { type: 'object', properties: { as: S } },
     run: finishBuildingTool },
-  { name: 'retire_plan', description: 'Put away a plan that has shipped: every slice is looked up in the app\'s built book (matched as Compare matches: a change by its command, a view by its read model; differing details count), each not yet Done is marked built at that build\'s commit, and the plan is retired (PlanRetired, onto the Retired shelf, read only from then on). Refined is not needed (the build is the confirmation) and never set. The built book: against {a model id or name}, else the newest "<app> · built" book (this machine\'s store or the library) for the plan\'s app; one book only. map: [{slice: ref, S-number or title of the plan slice, built: the name of the slice in the built book}] pairs a slice the build holds under another name: it counts as matched when that built slice exists (a name-matching aid, never an override; the reply says what it matched). Any slice the build still lacks: refused, naming it and the "maybe renamed" suggestion, nothing changed. Slices tested outside Given/When/Then (HTTP or store tests) stay unmatched: only the owner retires such a plan ("Retire anyway" in the app, on her word). evidence: [{slice, evidence: "PR #78, store tests"}] retires nothing: it is recorded on the plan and shown on her Retire anyway prompt beside each unmatched slice, and the reply says it is waiting for her. Already retired: nothing changed. A plan waiting at the press leaves the queue; one being built is refused. A ☁ plan is checked out to you for it (refused while another device holds it) and checked back in. Needs connect_library only for ☁ books.',
-    inputSchema: { type: 'object', properties: { model: S, against: S,
+  { name: 'retire_plan', description: 'Put away a plan that has shipped: every slice is looked up in the app\'s built book (matched as Compare matches: a change by its command, a view by its read model; differing details count), each not yet Done is marked built at that build\'s commit, and the plan is retired (PlanRetired, onto the Retired shelf, read only from then on). Refined is not needed (the build is the confirmation) and never set. The built book: against {a model id or name}, else the newest "<app> · built" book (this machine\'s store or the library) for the plan\'s app; one book, or a list (against: ["a · built", "b · built"]) for an app split over several: a slice counts as built when any of them has it, each is marked at the commit of the build that has it, the plan is retired (PlanRetired lists them as `against`), and a slice none of them has is refused by name. map: [{slice: ref, S-number or title of the plan slice, built: the name of the slice in the built book}] pairs a slice the build holds under another name: it counts as matched when that built slice exists (a name-matching aid, never an override; the reply says what it matched). Any slice the build still lacks: refused, naming it and the "maybe renamed" suggestion, nothing changed. Slices tested outside Given/When/Then (HTTP or store tests) stay unmatched: only the owner retires such a plan ("Retire anyway" in the app, on her word). evidence: [{slice, evidence: "PR #78, store tests"}] retires nothing: it is recorded on the plan and shown on her Retire anyway prompt beside each unmatched slice, and the reply says it is waiting for her. Already retired: nothing changed. A plan waiting at the press leaves the queue; one being built is refused. A ☁ plan is checked out to you for it (refused while another device holds it) and checked back in. Needs connect_library only for ☁ books.',
+    inputSchema: { type: 'object', properties: { model: S, against: { description: 'The build book (id or name), or a list of them when the app was split: a slice counts as built when any of them has it', anyOf: [S, { type: 'array', items: S }] },
       map: { type: 'array', description: 'Name pairs: a plan slice the build holds under another name', items: { type: 'object', properties: { slice: S, built: S }, required: ['slice', 'built'] } },
       evidence: { type: 'array', description: 'Why unmatched slices are built anyway; recorded for the owner, never retires', items: { type: 'object', properties: { slice: S, evidence: S }, required: ['slice', 'evidence'] } } }, required: ['model'] },
     run: retirePlanTool },
+  { name: 'supersede_build', description: 'Put away a build book that newer ones replaced (an app split per module or episode): it moves to the Retired shelf, pointing to its successors (BuildBookSuperseded). book: the build book (id or name, e.g. "hello-world · built"); by: the build books that replaced it (names or ids, at least one, each a "<app> · built" book that exists); reason optional. Refused: the book isn\'t a build book, a successor isn\'t one, or it is superseded already. A build book is never checked out: this is the one write it takes besides its builds (it goes up to the library without a checkout). Builds again later (a newer edition): it is live again.', // feature: supersede
+    inputSchema: { type: 'object', properties: { book: S, by: { type: 'array', items: S, description: 'The build books that replaced it' }, reason: S, as: S }, required: ['book', 'by'] }, // feature: supersede
+    run: supersedeBuildTool }, // feature: supersede
+  { name: 'reject_plan', description: 'Turn a plan down without deleting it: it stays on the shelf with its reason (a quiet "Rejected" on its spine), read only, and can be reopened. A plan waiting at the press leaves it; one a builder has is refused ("Being built by <builder>: it has to come back first"); one already rejected is refused. reason is optional. The model is the plan (id or name); a ☁ plan is checked out to you for it and checked back in. Not for a plan that shipped: that is retire_plan.', // feature: reject-plan
+    inputSchema: { type: 'object', properties: { model: S, reason: S, as: S }, required: ['model'] },
+    run: ({ model, reason, as }) => rejectToolRun(model, 'reject', { reason, as }) }, // feature: reject-plan
+  { name: 'reopen_plan', description: 'A rejected plan is a plan again (editable, and it can be sent to press once more). Refused when it is not rejected. The model is the plan (id or name); a ☁ plan is checked out to you for it and checked back in.', // feature: reject-plan
+    inputSchema: { type: 'object', properties: { model: S, as: S }, required: ['model'] },
+    run: ({ model, as }) => rejectToolRun(model, 'reopen', { as }) }, // feature: reject-plan
   { name: 'report_progress', edits: true, description: 'While you build a plan you took with start_building: say where a slice (S-number or title) has got to, so the person sees it live on the slice and on the plan\'s spine, before any build book exists. step: started (you begin it), red (its spec fails for the right reason), green (its scenarios pass; tests {passing, total}), pr (a pull request is open; pr: its number, url or {number, url}) or stuck (say what is in the way in note). Report each slice at each step, as you go. Refused, each in one line: the plan is not checked out to you (start_building first); no such slice; stuck without a note; pr without a number or url; tests passing more than total; a step back after green (or pr): only stuck, or started (a new round), may. A Done slice shows no progress (Done wins). Signed with your name (as: the name of this session, as in start_building).',
     inputSchema: { type: 'object', properties: { slice: S, step: { type: 'string', enum: ['started', 'red', 'green', 'pr', 'stuck'] }, note: S, pr: { type: ['number', 'string', 'object'] }, tests: { type: 'object', properties: { passing: { type: 'number' }, total: { type: 'number' } } }, as: S }, required: ['slice', 'step'] },
     run: reportProgressTool },
   { name: 'generate_specs', edits: true, description: 'Board to failing specs: write the open board\'s refined slices (not built yet) into an app\'s repo as Given/When/Then spec files, one per slice (chapter = feature, When = the exact command name, Then = the planned outcome), each beside a stub that throws NotBuiltYet. While a stub throws, its scenarios are pending ("not built yet"): CI and deploys aren\'t blocked, GWT_RUN_PENDING=1 runs them red. Spec files are generated-only: run it again after refined slices change and they are rewritten. A stub is written once: the builder writes the real slice there, and it is never overwritten. Recorded on the board, with the spec file of each slice (SpecsGenerated specs: {sliceId, file, language}, repo-relative) and its header says "Event Book slice <id> · plan <modelId>": Compare, retire_plan and the build book then pair the slice with the built code exactly, by the scenarios that sit in that spec file, whatever the names (a slice with no generated spec still pairs by name). Then report each slice\'s step as you go with report_progress (started when you begin it, red once its spec fails for the right reason). language: js (itsybit-gwt), found from the repo when left out; dir: where the specs go (default tests/gwt).',
     inputSchema: { type: 'object', properties: { repo: S, app: S, language: S, dir: S }, required: ['repo'] },
     run: a => { notLiterature('specs'); return generateSpecsTool(a); } },
-  { name: 'import_file', description: 'Bring a file in as a new local model and open it: a combined test export (-built.json, latest-built.json: built as ☰ → Import does, a snapshot with repo, commit and build), raw .test.json scenarios, an Event Book export with or without history (-plan.json, a board export), or a plan (docs/slices.json). Only files under the home folder. keep_model then puts it in the library.',
+  { name: 'import_file', description: 'Bring a file in as a new local model and open it: an .eventbook (or an older .json export; with or without history, found by what is inside), a clean model JSON (export_file format "model": built as add_steps builds; Refined is never set), a combined test export (-built.json, latest-built.json: built as ☰ → Import does, a snapshot with repo, commit and build), raw .test.json scenarios, a board export (-plan.json), or a plan (docs/slices.json). Only files under the home folder. keep_model then puts it in the library.',
     inputSchema: { type: 'object', properties: { path: S }, required: ['path'] }, run: importFile },
   { name: 'keep_model', description: 'Keep the open model in the library on the server (like Keep on server on the phone), checked in so the person can open it, and get its book link (?book=): how to hand over a plan, since Refined ticks and comments then reach the library. Needs connect_library.',
     inputSchema: { type: 'object', properties: {} }, run: keepModel },
@@ -1601,9 +1691,9 @@ const tools = [
     inputSchema: { type: 'object', properties: {} }, run: () => shares.list() },
   { name: 'remove_share', description: 'Remove a share link (a ?m= link or its id): opening it then says it was removed by the person who shared it. Only the one who shared it can.',
     inputSchema: { type: 'object', properties: { link: S, id: S } }, run: args => shares.remove(args) },
-  { name: 'export_file', description: 'Save the open model as a file to import in Event Book (☰ → Import). Without history unless history:true.',
-    inputSchema: { type: 'object', properties: { path: S, history: { type: 'boolean' } } },
-    run: ({ path: p, history }) => `Saved ${exportFile(p, history)}` },
+  { name: 'export_file', description: 'Save the open model as a file. format "eventbook" (default): the whole book, to move it or keep a backup, "<Book name>.eventbook" (JSON inside) to import in Event Book (☰ → Import) or with import_file; without history unless history:true (history: false keeps everything but the past changes). format "model": the clean model JSON, only what a person sees on the board (names, kinds, fields and their marks, scenarios; no ids, Pad or field sources), for reading, diffing or another tool; import_file reads it back as a new book.',
+    inputSchema: { type: 'object', properties: { path: S, history: { type: 'boolean' }, format: { type: 'string', enum: ['eventbook', 'model'] } } },
+    run: ({ path: p, history, format }) => `Saved ${exportFile(p, history, format)}` },
   { name: 'connect_library', description: 'Connect to the Event Book library on the server, as one of the devices on the account. First {email} (and {invite} the first time they join): a code goes to that email. Then {code} (the person reads it to you). The device token is kept in ~/.secrets/eventpad.env and never shown.',
     inputSchema: { type: 'object', properties: { email: S, code: S, invite: S, as: S } }, run: connectLibrary },
   { name: 'disconnect_library', description: 'Sign this machine out of the library (the device is removed on the server and its token from ~/.secrets/eventpad.env).',
@@ -1618,37 +1708,48 @@ const tools = [
 const send = msg => process.stdout.write(JSON.stringify(msg) + '\n');
 const reply = (id, result) => send({ jsonrpc: '2.0', id, result });
 
+let callQueue = Promise.resolve();
+async function callTool(id, params) {
+  const tool = tools.find(t => t.name === params?.name);
+  if (!tool) return send({ jsonrpc: '2.0', id, error: { code: -32602, message: `Unknown tool ${params?.name}` } });
+  // The device token never goes out, in a reply or an error
+  const clean = text => lib.scrub(text, token(), ...tokensSeen);
+  const args = params.arguments || {};
+  const wrong = lib.checkArgs(tool, args);
+  if (wrong) return reply(id, { content: [{ type: 'text', text: wrong }], isError: true });
+  clearTimeout(idleTimer);   // busy: not idle while a tool runs
+  // The first reply of a session says when the checkout is behind origin (once, quietly)
+  const note = tool.name === 'update_mcp' ? '' : await upd.updateNote({ dir: checkoutDir, version: SERVER_VERSION });
+  try {
+    editing = !!tool.edits;
+    const before = tool.edits ? numberingBefore() : null;
+    // A plan started from a build keeps its shipped slices as shipped: an edit the store refused is an error, not a silent no-op
+    const run = async () => { es.takeRefusals(); const out = await tool.run(args); const refused = es.takeRefusals(); if (refused.length) throw new Error(refused[0]); return out; };
+    let text = String(await (tool.edits ? writeBack(run, { talk: !!tool.talk }) : tool.run(args)));
+    if (before) text += numberingNote(before);
+    persist();
+    return reply(id, { content: [{ type: 'text', text: clean(note ? `${text}\n${note}` : text) }] });
+  } catch (e) {
+    persist();
+    return reply(id, { content: [{ type: 'text', text: clean(e.message) }], isError: true });
+  } finally { touch(); }
+}
+
 async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.18.0' },
+      serverInfo: { name: 'eventpad', version: '0.25.0' },
       instructions: 'Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
   }
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: tools.map(({ run, edits, ...t }) => t) });
   if (method === 'tools/call') {
-    const tool = tools.find(t => t.name === params?.name);
-    if (!tool) return send({ jsonrpc: '2.0', id, error: { code: -32602, message: `Unknown tool ${params?.name}` } });
-    // The device token never goes out, in a reply or an error
-    const clean = text => lib.scrub(text, token(), ...tokensSeen);
-    const args = params.arguments || {};
-    const wrong = lib.checkArgs(tool, args);
-    if (wrong) return reply(id, { content: [{ type: 'text', text: wrong }], isError: true });
-    clearTimeout(idleTimer);   // busy: not idle while a tool runs
-    // The first reply of a session says when the checkout is behind origin (once, quietly)
-    const note = tool.name === 'update_mcp' ? '' : await upd.updateNote({ dir: checkoutDir, version: SERVER_VERSION });
-    try {
-      editing = !!tool.edits;
-      const before = tool.edits ? numberingBefore() : null;
-      let text = String(await (tool.edits ? writeBack(() => tool.run(args), { talk: !!tool.talk }) : tool.run(args)));
-      if (before) text += numberingNote(before);
-      persist();
-      return reply(id, { content: [{ type: 'text', text: clean(note ? `${text}\n${note}` : text) }] });
-    } catch (e) {
-      persist();
-      return reply(id, { content: [{ type: 'text', text: clean(e.message) }], isError: true });
-    } finally { touch(); }
+    // One tool at a time, in the order they came: a burst (open_model {edit:true} then map_field…) must not run its later calls
+    // against the book as it was before the earlier one finished opening
+    const turn = callQueue.then(() => callTool(id, params));
+    callQueue = turn.catch(() => {});
+    return turn;
   }
   if (id !== undefined && !method?.startsWith('notifications/')) send({ jsonrpc: '2.0', id, error: { code: -32601, message: `No method ${method}` } });
 }

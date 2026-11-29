@@ -32,7 +32,7 @@ export function bookCounts(view) {
   return `<div class="od-counts" data-component="Outline book counts" data-key="counts">
     <span class="od-pill">${esc(view.slices)}</span>
     <span class="od-pill">${esc(view.scenarios)}</span>
-    ${view.hasGaps ? `<button class="od-pill warn" data-od="book-gaps">${esc(view.gaps)}</button>` : `<span class="od-pill">${esc(view.gaps)}</span>`}
+    ${view.hasGaps ? `<button class="od-pill" data-od="book-gaps">${esc(view.gaps)}</button>` : `<span class="od-pill">${esc(view.gaps)}</span>`}
   </div>`;
 }
 
@@ -46,7 +46,7 @@ export function deskRow(view, slots = {}) {
       <span class="od-ref">${esc(view.ref)}</span>
       <span class="od-n">${esc(view.title)}</span>
       <span class="od-s">${esc(view.summary)}</span>
-      ${view.gaps ? `<span class="od-pill warn">${esc(view.gaps)}</span>` : ''}
+      ${view.gaps ? `<span class="od-pill">${esc(view.gaps)}</span>` : ''}
       <span class="od-pill">${esc(view.scenarios)}</span>
       ${view.comments ? `<span class="od-mk">💬 ${view.comments}</span>` : ''}
     </button>

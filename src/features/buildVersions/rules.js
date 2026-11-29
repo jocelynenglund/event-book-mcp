@@ -14,7 +14,9 @@
 
 import { projectState, getScenariosForSlice, getOrderedSlices, sliceTitle } from '../../core/projections.js';
 import { compareModels, contractChanges, fieldsOf, sliceKey } from '../compare/diff.js';
+import { titleCase } from '../pad/padNote.rules.js';
 import { snapshotEvents } from '../snapshot/command.js';
+import { isSliceEdit, editedSlices, elementEdits } from '../../core/sliceEdits.js';
 
 const PUBLISHED = 'EditionPublished', BUILT_LOG = 'SlicesBuilt', NEXT = 'NextDraftStarted', SNAPSHOT = 'ModelSnapshot';
 export const KEEP_EDITIONS = 10;
@@ -225,16 +227,49 @@ export function planName(app, names) {
 }
 
 // SC: Start Plan From Build — a new plan whose start is the build's current model (not the
-// editions or the usage), named "<app> · plan" and following the app's build. Returns
-// { name, events: [{ type, data }] } or { refused }. names: the shelves' names, to keep the plan's free.
+// editions or the usage), named "<app> · plan" and following the app's build. The build's slices come as they
+// are, in their chapters, every one Done at the build's commit and edition (SliceMarkedBuilt, as a followed build
+// would mark them) and kept as shipped (PlanStartedFromBuild), then an empty chapter "New" last: where new slices go.
+// Returns { name, events: [{ type, data }] } or { refused }. names: the shelves' names, to keep the plan's free.
+export const NEW_CHAPTER = 'chapter_new';
 export function planFromBuild(events, names = []) {
   const build = isBuildBook(events) && buildAt(events);
   if (!build) return { refused: 'This book is no build' };
   const app = build.app;
   const name = planName(app, names);
   const { state } = snapshotEvents(events.slice(0, build.at))[0].data;
+  const shipped = Object.keys(state.slices || {});
+  const commit = short(build.commit);
+  const chapterId = state.chapters?.[NEW_CHAPTER] ? `${NEW_CHAPTER}_${build.edition}` : NEW_CHAPTER;
   return { name, events: [
-    { type: SNAPSHOT, data: { state: { ...state, modelName: name, follow: null }, events: 1 } },
+    { type: SNAPSHOT, data: { state: { ...state, modelName: name, follow: null, shipped: null }, events: 1 } },
+    { type: 'ChapterCreated', data: { chapterId, name: 'New' } },
+    ...shipped.map(sliceId => ({ type: 'SliceMarkedBuilt', data: { sliceId, commit, edition: build.edition } })),
+    { type: 'PlanStartedFromBuild', data: { app, edition: build.edition, commit, defaultChapterId: chapterId, slices: shipped } },
     { type: 'BuildFollowed', data: { app, followedBy: null } }
   ] };
+}
+
+// ---------- A plan started from a build keeps what shipped (the lock is this plan's: other books edit a Done slice as before) ----------
+
+export const shippedMessage = 'Built: this is what shipped. Add a new slice that uses its events';
+export const isShipped = (state, sliceId) => !!(sliceId && state.shipped?.slices?.[sliceId]);
+
+// Why this event may not be recorded in the plan, or null. A shipped slice may not be renamed, described, given a scenario or
+// have its scenarios edited, nor leave its chapter; a comment, and changes to a sticky it shares, are fine (those clear Done as ever).
+// state: the plan as it was before the event.
+export function shippedRefusal(event, state) {
+  if (!state.shipped) return null;
+  const d = event.data || {};
+  if (event.type === 'SliceChapterSet') return isShipped(state, d.sliceId) && (state.slices[d.sliceId]?.chapterId || null) !== (d.chapterId || null) ? shippedMessage : null;
+  if (!isSliceEdit(event) || elementEdits.has(event.type)) return null;
+  return editedSlices(event, state).some(id => isShipped(state, id)) ? shippedMessage : null;
+}
+
+// The shipped events, offered first when naming an event: the picker's lead (state, chapterId) → [{ name, label }]
+export function shippedLead(state) {
+  const names = new Map();
+  Object.values(state.slices || {}).filter(s => isShipped(state, s.id)).forEach(s => s.elements.map(id => state.elements[id]).filter(e => e?.type === 'event' && e.name.trim())
+    .forEach(e => names.set(e.name.trim().toLowerCase(), titleCase(e.name.trim()))));
+  return [...names.values()].sort((a, b) => a.localeCompare(b)).map(name => ({ name, label: 'shipped' }));
 }

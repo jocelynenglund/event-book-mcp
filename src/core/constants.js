@@ -91,8 +91,12 @@ export const EventTypes = {
   BookReplacedFromImport: 'BookReplacedFromImport', // an import of the same book took its place; the snapshot before it holds the import, the history the old content { fileName, from, matchedBy }
   UsageImported: 'UsageImported',             // a build book gets an app's usage for a window (features/usage); the book stays published { app, at, since, days, total, counts, unmatched }
   BuildFollowed:'BuildFollowed',             // a plan follows an app's build book: its newest edition marks Done { app, followedBy }
+  PlanRejected: 'PlanRejected',               // a plan turned down: it stays on the shelf with its reason, read only { reason, rejectedBy, wasAtPress } (features/rejectPlan) // feature: reject-plan
+  PlanReopened: 'PlanReopened',               // a rejected plan is a plan again { reopenedBy } (features/rejectPlan) // feature: reject-plan
   PlanRetired: 'PlanRetired',                 // a plan whose every slice is built is put away: read only, on the Retired shelf { modelId, app, edition, retiredAt }
+  BuildBookSuperseded: 'BuildBookSuperseded', // a build book replaced by newer ones (an app split in two): it goes to the Retired shelf, pointing to them { bookId, successors: [build book names], reason, by } (features/supersede) // feature: supersede
   RetireEvidenceNoted: 'RetireEvidenceNoted', // an agent's evidence that slices not matched in the built book are built (PR, store tests), kept for the owner's Retire anyway { entries: [{ sliceId, text }], by }
+  PlanStartedFromBuild: 'PlanStartedFromBuild', // a plan started from an app's build: its slices are shipped (kept as shipped), and where new slices go { app, edition, commit, defaultChapterId, slices: [sliceId] }
   BuildUnfollowed: 'BuildUnfollowed',         // it stops; Done stays { app }
   CompareSettled: 'CompareSettled',           // a compare confirmed or rejected: the draft goes up { draft }
   SliceAdopted: 'SliceAdopted',               // compare: the built slice took the planned one's place { sliceId, commit }

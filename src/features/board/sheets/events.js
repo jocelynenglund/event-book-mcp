@@ -83,6 +83,7 @@ export function onSheetAction(a, t) {
     setTimeout(() => { showElementOnBoard(t.dataset.el, t.dataset.slice); requestAnimationFrame(() => flashSlice(t.dataset.slice)); }, 150);
     return true;
   }
+  if (a === 'event-places') { hideAllSheets(); openPlacesSheet(t.dataset.el, t.dataset.slice); return true; }
   if (a === 'event-all') { openEventsSheet(t.dataset.slice); return true; }
   if (a === 'event-add') { openCellSheet(t.dataset.slice, 'event'); return true; }
   if (a === 'event-several') { openSeveralEventsSheet(t.dataset.slice); return true; }

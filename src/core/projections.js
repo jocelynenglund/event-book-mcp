@@ -9,6 +9,7 @@ import { outlineGoalsProject } from '../features/outlineGoals/projection.js'; //
 import { editionOf } from '../features/editions/rules.js';
 import { padFold } from '../features/pad/sketch.js';
 import { projectPages } from '../features/pages/pages.projection.js'; // feature: pages
+import { projectComponentSnapshots } from '../features/componentSnapshots/componentSnapshots.projection.js'; // feature: component-snapshots
 import { projectCloneSlice } from '../features/cloneSlice/cloneSlice.projection.js'; // feature: clone-slice
 import { projectScreenSelect } from '../features/screenSelect/screenSelect.projection.js'; // feature: screen-select
 import { projectStoredElsewhere } from '../features/storedElsewhere/storedElsewhere.projection.js'; // feature: stored-elsewhere
@@ -100,7 +101,9 @@ export function projectState(eventStream = getEventStream()) {
     modelSource: null, // built from code: { repo, commit, createdAt, build } (a test export)
     sliceDecisions: [], // compare: { sliceId, otherShelf, otherSliceName, same } (possible renames answered)
     edition: null,     // { published, edition, draft, commit, lastBuild } (features/editions/rules.js)
+    rejected: null,    // { reason, by, at }: the plan was turned down and sits read only on the shelf until reopened (features/rejectPlan) // feature: reject-plan
     retired: null,     // { app, edition, retiredAt }: the plan was built and put away (features/retire)
+    shipped: null,     // { app, edition, commit, defaultChapterId, slices: { sliceId: true } }: a plan started from a build: its shipped slices stay as shipped (features/buildVersions)
     follow: null,      // { app, followedBy }: the app whose build book this plan follows (features/buildVersions)
     specs: {},         // sliceId → { app, at }: its refined scenarios written as pending specs (features/specs)
     progress: {},      // sliceId → { step, note, pr, tests, by, at, history: [{ step, note, pr, tests, by, at }] }: a builder's reports on a slice, newest last (features/buildProgress)
@@ -125,12 +128,16 @@ export function projectState(eventStream = getEventStream()) {
   // deleted shouldn't come back as an inferred automation column
   const everSliced = new Set();
 
+  // Only a book that has had a refined slice (or a snapshot, which may carry some) needs the edit check below: a build's
+  // book never does, and the check's per-sticky scan of every slice made replaying it quadratic (the nightly poster spun)
+  let mayHaveRefined = false;
   for (const event of eventStream) {
+    if (!mayHaveRefined && (event.type === EventTypes.ModelSnapshot || event.type === EventTypes.SliceMarkedRefined || event.type === EventTypes.SliceMarkedReady)) mayHaveRefined = true;
     outlineGoalsProject(state, event); // feature: outline-goals
     // A change to the chapters or slices takes back the structure's approval (round one)
     if (state.structure?.approved && STRUCTURAL.has(event.type)) state.structure = { ...state.structure, approved: false, changed: true };
     // An edit to a refined slice makes it not refined (derived: no event is recorded for it)
-    if (isSliceEdit(event)) {
+    if (mayHaveRefined && isSliceEdit(event)) {
       for (const id of editedSlices(event, state)) if (id && state.slices[id]?.refined) state.slices[id].refined = false;
     }
     switch (event.type) {
@@ -141,6 +148,12 @@ export function projectState(eventStream = getEventStream()) {
         Object.keys(state).forEach(k => { if (k in snap) state[k] = snap[k]; });
         // A build's snapshot (no layout of its own) comes onto the chapters as laid out, matched by name
         if (layout && !snap.arranged) layoutOnSnapshot(state, layout);
+        // A mapping remembers its legacy source without listing it (the next FieldMapped replaces it)
+        Object.values(state.elements).forEach(el => Object.values(el.mappings || {}).forEach(m => {
+          const legacy = m.legacy ?? null;
+          delete m.legacy;
+          Object.defineProperty(m, 'legacy', { value: legacy && (m.sources.find(x => x.elementId === legacy.elementId && x.field === legacy.field) || legacy), writable: true, enumerable: false });
+        }));
         state.pendingSlice = null;
         Object.values(state.slices).forEach(s => s.elements.forEach(id => everSliced.add(id)));
         break;
@@ -555,12 +568,23 @@ export function projectState(eventStream = getEventStream()) {
       case EventTypes.BuildUnfollowed:
         state.follow = null;
         break;
+      case EventTypes.PlanStartedFromBuild:
+        state.shipped = { app: event.data.app, edition: event.data.edition ?? null, commit: event.data.commit || null, defaultChapterId: event.data.defaultChapterId || null,
+          slices: Object.fromEntries((event.data.slices || []).map(id => [id, true])) };
+        break;
       case EventTypes.RetireEvidenceNoted:
         for (const e of event.data.entries || []) {
           const notes = ((state.retireEvidence ||= {})[e.sliceId] ||= []);
           if (e.text && !notes.some(n => n.text === e.text)) notes.push({ text: e.text, by: event.data.by || null });
         }
         break;
+      case EventTypes.PlanRejected: // feature: reject-plan
+        state.rejected = { reason: event.data.reason || '', by: event.data.rejectedBy || null, at: event.timestamp || null }; // feature: reject-plan
+        if (state.press?.stage === 'press') state.press = null;   // a plan at the press leaves it // feature: reject-plan
+        break; // feature: reject-plan
+      case EventTypes.PlanReopened: // feature: reject-plan
+        state.rejected = null; // feature: reject-plan
+        break; // feature: reject-plan
       case EventTypes.PlanRetired:
         state.retired = { app: event.data.app || null, edition: event.data.edition ?? null, retiredAt: event.data.retiredAt || event.timestamp || null,
           ...(event.data.byOwner ? { byOwner: true, unconfirmed: event.data.unconfirmed || [] } : {}) };
@@ -796,6 +820,7 @@ export function projectState(eventStream = getEventStream()) {
         break;
     }
     projectPages(state, event); // feature: pages
+    projectComponentSnapshots(state, event); // feature: component-snapshots
     projectCloneSlice(state, event); // feature: clone-slice
     projectStoredElsewhere(state, event); // feature: stored-elsewhere
     projectScreenSelect(state, event); // feature: screen-select

@@ -4,15 +4,17 @@
 
 import { getEventStream, loadEventStream, saveEventStream, createModel, StorageFullError, getCurrentModelId } from '../../core/eventStore.js';
 import { offerMatch } from '../testImport/matchSheet.js';
-import { snapshotEvents } from '../snapshot/command.js';
 import { projectState } from '../../core/projections.js';
 import { importFiles } from '../testImport/import.js';
 import { kindOf } from '../testImport/spec.js';
 import { showToast } from '../../ui/toast.js';
 import { render } from '../../ui/feed.js';
 import { copyText } from '../../ui/clipboard.js';
+import { stampNewBook } from '../imprint/imprint.command.js'; // feature: imprint
 import { importDraftFile } from '../literature/draftFile.js';
 import { modelMdFile } from '../modelMd/sheet.js'; // feature: model-md
+import { looksLikeModelJson, importModelJsonFile } from '../modelJson/sheet.js'; // feature: model-json
+import { eventbookFileName, eventbookText, EVENTBOOK_MIME } from '../eventbookFile/eventbookFile.rules.js'; // feature: eventbook-file
 
 export function toggleEventLog() {
   document.getElementById('eventLog').classList.toggle('open');
@@ -70,19 +72,18 @@ export function exportFileName(events, date = new Date().toISOString().slice(0, 
   return `${date}-${app}-${String(src.commit).slice(0, 7)}-${untouched ? 'built' : 'plan'}.json`;
 }
 
+// ☰ → Export… → Move or back up: the whole book as "‹Book name›.eventbook" (JSON inside). history: false is the book as it is now, with
+// everything the model means (one snapshot), just not every past change.
 export function exportModel({ history = true } = {}) {
   if (getEventStream().length === 0) {
     showToast('Nothing to export yet');
     return;
   }
-  const eventStream = history ? getEventStream() : snapshotEvents(getEventStream());
-
-  const json = JSON.stringify(eventStream, null, history ? 2 : 0);
-  const blob = new Blob([json], { type: 'application/json' });
+  const blob = new Blob([eventbookText(getEventStream(), { history })], { type: EVENTBOOK_MIME });   // feature: eventbook-file
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = exportFileName(getEventStream());
+  a.download = eventbookFileName(getEventStream());   // feature: eventbook-file
   a.click();
   URL.revokeObjectURL(url);
   showToast('Model exported!');
@@ -98,7 +99,7 @@ export function importModel(input) {
     return;
   }
   // Several files, or ones that aren't an eventPAD model (test exports, a plan): Import Test Export
-  if (input.files.length > 1 || !/\.json$/i.test(file.name) || /\.test\.json$|latest(-built)?\.json$|-built\.json$|slices\.json$/i.test(file.name)) {
+  if (input.files.length > 1 || !/\.(json|eventbook)$/i.test(file.name) || /\.test\.json$|latest(-built)?\.json$|-built\.json$|slices\.json$/i.test(file.name)) {
     importFiles(input.files).finally(() => { input.value = ''; });
     return;
   }
@@ -108,6 +109,7 @@ export function importModel(input) {
     let events;
     try {
       events = JSON.parse(e.target.result);
+      if (looksLikeModelJson(events)) { importModelJsonFile(events, file.name); input.value = ''; return; }   // feature: model-json
       // A test export or a plan under another name
       if (kindOf(events) !== 'events') { importFiles(input.files).finally(() => { input.value = ''; }); return; }
     } catch (err) {
@@ -118,6 +120,7 @@ export function importModel(input) {
     try {
       // Imports land on their own shelf instead of replacing the open model
       createModel(events);
+      stampNewBook(); // feature: imprint: an imported book carries this device's press too
       render();
       // A book you already have: ask (Compare / Replace / Keep both)
       if (offerMatch(getCurrentModelId(), file.name)) { input.value = ''; return; }

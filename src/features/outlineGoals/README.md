@@ -19,7 +19,7 @@ A book that has them but not the feature opens fine: the projection has no case 
 `command.js` (the commands), `rules.js` (shared pure rules), `*.read.js` (one view per part: Outline Goal, Outline Summary, Criteria Proven,
 Acceptance Criteria, Criterion Editor, Chapter Brief, Chapter Draft Events, Chapter Ladder, Make Slice Sheet), `outlineGoals.parts.js` (the components),
 `view.js` (the Outline's slot: what goes on top and under each chapter), `wire.js` (taps and keys), `uiState.js`, `styles.js` (the CSS,
-added to the page once), `mcp.js` (what the MCP `outline` tool prints).
+added to the page once), `mcp.js` (what the MCP `outline` tool prints, and the agent tools: `edit_goals {goal?, description?, criteria?: [{text, chapters?}], replaceCriteria?}` and the `goal` of `edit_chapter`, which reuse the commands above).
 
 ## Hooks outside this folder
 
@@ -30,7 +30,7 @@ Every one is a single line marked `feature: outline-goals` (`grep -rn "feature: 
 ## To remove
 
 1. Delete this folder.
-2. Delete `tests/gwt/outline-goals.test.mjs`, `tests/gwt/outline-goals-parts.test.mjs`, `tests/outline-goals.test.js`, `tests/outline-goals-drafts.test.js` and `tests/feature-outline-goals-boundary.test.js`.
+2. Delete `tests/gwt/outline-goals.test.mjs`, `tests/gwt/outline-goals-parts.test.mjs`, `tests/outline-goals.test.js`, `tests/outline-goals-drafts.test.js`, `tests/mcp-edit-goals.test.js` and `tests/feature-outline-goals-boundary.test.js`.
 3. Delete every line marked `feature: outline-goals` (the Outline keeps an empty slot, `extras`, that draws nothing).
 4. Old books that hold these events still open: they are ignored.
 

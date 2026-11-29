@@ -4,6 +4,7 @@
 
 import { getEventCount, markOpened, getCurrentModelId } from '../core/eventStore.js';
 import { projectState, getOrderedSlices } from '../core/projections.js';
+import { doneChapterIds } from '../features/buildVersions/builtChapter.read.js';
 import { isChapterFolded, toggleChapterFolded, setModelSize } from '../features/board/view.js';
 
 // Import feature views
@@ -228,7 +229,7 @@ export function render() {
   try { localStorage.setItem(IN_LIBRARY_KEY, view === 'library' ? '1' : '0'); } catch (e) { /* just this time */ }
   const state = projectState();
   // A big model opens with its chapters folded (unless you opened them)
-  setModelSize(Object.keys(state.slices).length);
+  setModelSize(Object.keys(state.slices).length, doneChapterIds(state));
   const eventCount = getEventCount();
   
   // Update event count
