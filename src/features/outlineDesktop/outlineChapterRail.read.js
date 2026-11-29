@@ -22,7 +22,7 @@ export function outlineChapterRail(state, layout, { current = null } = {}) {
         refined, total,
         text: total ? refinedLabel(refined, total) : 'no slices',
         percent: total ? Math.round(100 * refined / total) : 0,
-        gaps, note: gaps ? plural(gaps, 'gap', 'gaps') : total && !scenarios ? 'no scenarios' : '',
+        gaps, note: gaps ? plural(gaps, 'open question', 'open questions') : total && !scenarios ? 'no scenarios' : '',
         on: (ch.id || '') === (current || '')
       };
     })

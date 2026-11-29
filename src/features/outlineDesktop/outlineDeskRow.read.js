@@ -25,7 +25,7 @@ export function outlineDeskRow(state, slice, { open = false, trace = null } = {}
     refined: !!refinedState(state, slice.id)?.refined,
     summary: must ? `${plural(must, 'must have', 'must haves')}${nice ? ` · ${nice} nice` : ''}` : '',
     scenarios: scenarios.length ? plural(scenarios.length, 'scenario', 'scenarios') : 'no scenarios',
-    gaps: gaps ? `${plural(gaps, 'field', 'fields')} no source` : '',
+    gaps: gaps ? plural(gaps, 'open question', 'open questions') : '',
     comments: sliceComments(state, slice.id).open
   };
 }

@@ -4,6 +4,7 @@
 // ===========================================
 
 import { librarySection } from '../library/rowView.js';
+import { supersededNoteLine } from '../supersede/supersede.parts.js'; // feature: supersede
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -21,8 +22,9 @@ export function retireBox(v) {
 // The folded shelf at the bottom of the Bookshelves. v: a Retired Shelf view; ui: as librarySection's. Nothing when none.
 export function retiredShelfBox(v, ui = {}) {
   if (!v.count) return '';
+  const under = r => r.note ? supersededNoteLine(r.note) : ''; // feature: supersede
   const rows = `<ul class="rt-rows">${v.rows.map(r => `
-      <li><button class="rt-row" data-library-action="open" data-model="${escapeHtml(r.id)}">${escapeHtml(r.text)}</button></li>`).join('')}
+      <li><button class="rt-row" data-library-action="open" data-model="${escapeHtml(r.id)}">${escapeHtml(r.text)}</button>${under(r)}</li>`).join('')}
     </ul>`;
   return `<div data-component="Retired shelf" data-key="retired">${librarySection({ key: 'retired', title: 'Retired', count: v.count, countText: String(v.count), noun: 'plan' }, ui, rows)}
     </div>`;

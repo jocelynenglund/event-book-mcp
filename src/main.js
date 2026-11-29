@@ -22,7 +22,6 @@ import { initLiterature } from './features/literature/view.js';
 import { initWaiting } from './features/literature/waiting.js';
 import { initVotes } from './features/literature/votesView.js';
 import { initDraftFile, exportDraft } from './features/literature/draftFile.js';
-import { isLiterature } from './features/literature/rules.js';
 import { initComments } from './features/comments/sheet.js';
 import { initReviewClient } from './features/review/client.js';
 import { initReviewView, updateReviewChip } from './features/review/view.js';
@@ -32,7 +31,8 @@ import { initUsageStats } from './features/usage/view.js';
 import { initSettings, settingsHtml } from './ui/settings.js';
 import { initProductUsage } from './features/productUsage/view.js';
 import { exportNotation } from './features/export/notation.js';
-import { modelMdActions, modelMdExportOptions } from './features/modelMd/sheet.js'; // feature: model-md
+import { openExportSheet, exportSheetTap } from './features/exportSheet/index.js';
+import { modelMdActions } from './features/modelMd/sheet.js'; // feature: model-md
 import { reviewOf, canAddScenariosHere } from './features/review/client.js';
 import { readyToChange } from './features/sync/client.js';
 import { openModelNameSheet } from './features/board/sheets.js';
@@ -131,6 +131,7 @@ import { initLive } from './features/live/live.js';
 import { initCompare, openComparePicker } from './features/compare/view.js';
 import { initPreface } from './features/preface/view.js';
 import { initSync } from './features/sync/client.js';
+import { openWelcome } from './features/publicLibrary/index.js'; // feature: public-library
 import { initSyncView, updateCheckoutBanner, updateSaveChip } from './features/sync/view.js';
 import { initLiveBooks } from './features/liveBooks/view.js'; // feature: live-books
 import { openBoardSheet } from './features/board/sheets/shared.js';
@@ -246,42 +247,14 @@ window.EventPad = {
   exportDraft,
   // burger
   openSettings: () => openBoardSheet(settingsHtml()),
+  showWelcome: openWelcome, // feature: public-library: ☰ → About → Welcome page
   showAbout: () => {
     showSheet('aboutSheet');
     const el = document.getElementById('aboutUsage');
     if (el) storageUsage().then(n => { el.textContent = `Using ${formatBytes(n)} on this device.`; }).catch(() => {});
   },
-  // ☰ → Export…: the three ways, each saying what it's for
-  openExport: () => openBoardSheet(`
-    <div class="sheet-title">Export</div>
-    <div class="sheet-options">
-      ${!isLiterature(projectState()) ? '' : `<div class="sheet-option" onclick="window.EventPad.hideSheets(); window.EventPad.exportDraft()">
-        <div class="sheet-option-icon" style="background: var(--surface-hover);">✎</div>
-        <div class="sheet-option-text"><div class="sheet-option-title">Markdown</div>
-          <div class="sheet-option-desc">The post in reading order, paragraphs joined from their sentences, Parked left out</div></div>
-      </div>`}
-      <div class="sheet-option" onclick="window.EventPad.hideSheets(); window.EventPad.exportModel()">
-        <div class="sheet-option-icon" style="background: var(--surface-hover);">⬇</div>
-        <div class="sheet-option-text"><div class="sheet-option-title">Model</div>
-          <div class="sheet-option-desc">Everything, with its history: a backup, or to move it to another device</div></div>
-      </div>
-      <div class="sheet-option" onclick="window.EventPad.hideSheets(); window.EventPad.exportModel({ history: false })">
-        <div class="sheet-option-icon" style="background: var(--surface-hover);">⬇</div>
-        <div class="sheet-option-text"><div class="sheet-option-title">Without history</div>
-          <div class="sheet-option-desc">The model as it stands: a lighter file to share</div></div>
-      </div>
-      <div class="sheet-option" onclick="window.EventPad.hideSheets(); window.EventPad.exportNotation()">
-        <div class="sheet-option-icon" style="background: var(--surface-hover);">✎</div>
-        <div class="sheet-option-text"><div class="sheet-option-title">As text</div>
-          <div class="sheet-option-desc">Event-model notation (S,C: / E: / R: / test), one line a sticky: to read, diff or paste</div></div>
-      </div>
-      ${modelMdExportOptions() /* feature: model-md */}
-      <div class="sheet-option" onclick="window.EventPad.hideSheets(); window.EventPad.exportForEventmodelers()">
-        <div class="sheet-option-icon" style="background: var(--surface-hover);">⬇</div>
-        <div class="sheet-option-text"><div class="sheet-option-title">For eventmodelers.ai</div>
-          <div class="sheet-option-desc">A board file (…-emstudio.json) to import at app.eventmodelers.ai</div></div>
-      </div>
-    </div>`),
+  // ☰ → Export…: the model in a format, the whole book, files for other tools (src/features/exportSheet/)
+  openExport: openExportSheet,
   hideSheets: hideAllSheets,
   toggleBurger: () => {
     const dd = document.getElementById('burgerDropdown');
@@ -388,7 +361,7 @@ async function init() {
   if (leaveOldAddress()) return;
   tidyMovedMark();
   // Read before the link features take their parameter out of the address
-  const openedByLink = /[?&](m=|book=|review=|live\b)/.test(location.search);
+  const openedByLink = /[?&](m=|pub=|book=|review=|live\b)/.test(location.search);
   const newVisit = isNewVisit();
   // Models live in IndexedDB: load them all before the first render. Only a slow
   // load says anything.
@@ -495,6 +468,7 @@ async function init() {
     homeBtn.hidden = document.body.classList.contains('library-mode') || !document.querySelector('.header h1')?.hidden;
   });
   titleMore.addEventListener('click', openTitleMenu);
+  document.getElementById('boardSheetContent').addEventListener('click', exportSheetTap);
   initSync();
   initLiveBooks(); // feature: live-books
   
@@ -511,6 +485,7 @@ async function init() {
   // Initial render: a new visit starts on the bookshelves (a link opens its book instead);
   // a reload keeps your place
   if (openedByLink) renderFeed(); else if (newVisit || wasInLibrary()) showLibrary(); else renderFeed();
+  if (!openedByLink && /[?&]welcome\b/.test(location.search)) openWelcome(); // feature: public-library: ?welcome opens the welcome page
 
   // Installable as an app, and opens offline (see sw.js)
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* not fatal */ });

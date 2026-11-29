@@ -6,6 +6,7 @@
 // 1100 px it draws nothing and leaves the phone's single column alone. What is open is a device's own setting, not events.
 // ===========================================
 
+import { imprintSealOfOpenBook } from '../imprint/index.js'; // feature: imprint
 import { outlineChapterRail } from './outlineChapterRail.read.js';
 import { outlineBookCounts } from './outlineBookCounts.read.js';
 import { outlineDeskRow } from './outlineDeskRow.read.js';
@@ -21,7 +22,8 @@ import { chapterRail, bookCounts, deskRow, openSlice, sliceFieldChips, scenarioC
 import { ensureOutlineDesktopStyles } from './outlineDesktop.styles.js';
 import { addScenarioInline, editScenarioValue } from './outlineDesktop.command.js';
 import { outlineChapterHeading } from '../outline/outlineChapterHeading.read.js';
-import { outlineChapterHead, outlineAddButtons, outlineNewChapterButton, outlineChapterStart, outlineSearchBox, outlineToolbar } from '../outline/outline.parts.js';
+import { builtChapter } from '../buildVersions/builtChapter.read.js';
+import { outlineChapterHead, outlineAddButtons, outlineNewChapterButton, outlineChapterStart, outlineSearchBox, outlineToolbar, builtChapterMark } from '../outline/outline.parts.js';
 import { outlineAddKinds } from '../outline/outlineAddKinds.read.js';
 import { outlineCanAddChapter } from '../outline/outlineCanAddChapter.read.js';
 import { outlineChapterFirst } from '../outline/outlineChapterFirst.read.js';
@@ -77,7 +79,7 @@ function chapterSection(state, layout, chapter, ui) {
     : chapter.rows.length ? chapter.rows.map(r => sliceItem(state, r, ui)).join('\n')
     : '<div class="ol-empty">No slices yet — add the first step below, or move some here</div>';
   const add = chapter.folded || layout.filtering || !ui.editable ? '' : outlineAddButtons(outlineAddKinds(state, { chapterId: chapter.id || '' }));
-  return `<section class="od-sec ol-section" id="${anchorOf(chapter.id)}" data-chapter="${chapter.id || ''}">${head}${ui.extras.chapter(chapter)}${body}${add}</section>`;
+  return `<section class="od-sec ol-section" id="${anchorOf(chapter.id)}" data-chapter="${chapter.id || ''}">${head}${builtChapterMark(builtChapter(state, chapter.id))}${ui.extras.chapter(chapter)}${body}${add}</section>`;
 }
 
 // The document's middle column
@@ -93,7 +95,9 @@ const railHtml = (state, layout) => `${chapterRail(outlineChapterRail(state, lay
   <div class="od-lbl sec">Show</div>
   ${statusChips(layout.stageSlices)}
   <div class="od-lbl sec">Book</div>
-  ${bookCounts(outlineBookCounts(state))}`;
+  ${bookCounts(outlineBookCounts(state))}
+  ${imprintSealOfOpenBook('rail')}<!-- feature: imprint -->
+`;
 
 function commentsHtml(state) {
   const view = bookComments(state, { showing, me: commentDeviceId(), replying, highlight: jumped?.commentId || null });

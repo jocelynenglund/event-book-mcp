@@ -15,9 +15,10 @@ export function stickyPlaces(book, elementId, fromSliceId) {
   const isCommand = id => book.elements[id]?.type === 'command';
   const makes = s => el.type === 'event' && s.type !== 'SV' && s.elements.some(isCommand);
   const makers = holding.filter(makes);
+  const ordered = [...makers, ...holding.filter(s => !makes(s))];   // where it is made first, then where it is read or used
   return {
     elementId, name: el.name, count: holding.length,
     warning: makers.length > 1 ? `⚠ made by ${makers.length} commands` : null,
-    rows: holding.map(s => ({ sliceId: s.id, ref: sliceRef(book, s.id), title: sliceTitle(s, book), here: s.id === fromSliceId, made: makes(s) }))
+    rows: ordered.map(s => ({ sliceId: s.id, ref: sliceRef(book, s.id), title: sliceTitle(s, book), here: s.id === fromSliceId, made: makes(s) }))
   };
 }

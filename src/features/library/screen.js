@@ -20,9 +20,13 @@ import { velocityLine } from '../velocity/rules.js';
 import { byName } from '../../ui/byName.js';
 import { bookshelfSections } from './sections.js';
 import { shelfOrder } from './propUp.js';
+import { shelfSize } from './bookcaseLayout.js';
 import { tagCounts } from './tags.js';
 import { ordinal } from '../editions/rules.js';
 import { retiredShelf } from '../retire/retiredShelf.read.js';
+import { rejectedOnShelf } from '../rejectPlan/rejectedOnShelf.read.js'; // feature: reject-plan
+import { projectKey } from '../home/home.rules.js'; // feature: home
+import { spineImprint } from '../imprint/spineImprint.read.js'; // feature: imprint
 
 // Cloth for the published editions: deep colours with gold rules
 const CLOTHS = ['#2f5d8a', '#7a2f3a', '#2f6a4f', '#5a3f7a', '#8a5a2a'];
@@ -72,8 +76,10 @@ function bookOf({ id, updatedAt, events, state }, loan) {
     thickness: spineThickness(slices),
     size: { count: slices, text: `${slices} ${story ? 'paragraph' : 'slice'}${slices === 1 ? '' : 's'}` },
     build,
-    // 📈: a build book with usage data (the nightly usage import)
+    // The in-use mark: a build book with usage data (the nightly usage import). It sits at the foot, beside the cloud
     usage: build != null && !!latestUsage(events),
+    rejected: rejectedOnShelf(state), // feature: reject-plan
+    imprint: spineImprint(events), // feature: imprint
     edited: editedOn(updatedAt),
     updatedAt: updatedAt || null,
     status: loan.status, device: loan.device || null,
@@ -85,8 +91,8 @@ function bookOf({ id, updatedAt, events, state }, loan) {
   };
 }
 
-// The small print up a spine (thin spaces round the dots): slices · scenarios (or ¶ for a story) · build · 📈 · edited date
-export const spineMeta = b => [b.slices, ...(b.story ? ['¶'] : [b.scenarios]), ...(b.build != null ? [`b${b.build}`] : []), ...(b.usage ? ['📈'] : []), ...(b.edited ? [b.edited] : [])].join(' · ');
+// The small print up a spine (thin spaces round the dots): slices · scenarios (or ¶ for a story) · build · edited date (the in-use mark is at the foot, not here)
+export const spineMeta = b => [b.slices, ...(b.story ? ['¶'] : [b.scenarios]), ...(b.build != null ? [`b${b.build}`] : []), ...(b.edited ? [b.edited] : [])].join(' · ');
 
 // The velocity line's part of the screen: hidden (null) until some build has a second edition; pending while
 // a book's summary is still being worked out (summaries undefined)
@@ -102,7 +108,8 @@ export function velocityOf(summaries, { open = false, today } = {}) {
 //   velocity (the books' summaries; undefined while they're worked out) and its open window.
 export function libraryScreen(books, {
   kept = {}, signedIn = false, shared = [], notHere = [], opened = {}, propped = [], tag: chosen = null,
-  references = [], velocity, velocityOpen = false, today
+  references = [], velocity, velocityOpen = false, today,
+  project = null // feature: home: the shelves narrowed to one project (a print run's)
 } = {}) {
   const loans = Object.fromEntries(bookshelfSections(books, signedIn ? kept : {}).library.map(b => [b.id, b]));
   const all = books.map(b => bookOf(b, loans[b.id] || { status: 'private' }));
@@ -114,7 +121,7 @@ export function libraryScreen(books, {
   // Tag chips filter the shelves; a tag nobody wears any more is dropped
   const tags = tagCounts(all);
   const tag = tags.some(x => x.tag === chosen) ? chosen : null;
-  const wears = id => !tag || byId[id].tags.includes(tag);
+  const wears = id => (!tag || byId[id].tags.includes(tag)) && (!project || projectKey(byId[id].title) === project); // feature: home
   // A retired plan has left Drafts and Published (and every other shelf): it has the Retired shelf
   const retired = retiredShelf(books);
   const retiredIds = new Set(retired.rows.map(r => r.id));
@@ -136,10 +143,12 @@ export function libraryScreen(books, {
       note: key === 'published' ? 'An edition is a book whose every slice is done: open a draft, compare a build, then Publish.' : null,
       propped: order.proppedUp.map(id => ({ ...byId[id], layout: 'propped' })),
       recent: order.stack.map((id, i) => ({ ...byId[id], layout: 'flat', slot: i })),
-      standing: order.inLine.map(id => ({ ...byId[id], layout: 'standing' }))
+      standing: order.inLine.map(id => ({ ...byId[id], layout: 'standing' })),
+      size: shelfSize({ standing: order.inLine.map(id => (byId[id].thickness ?? 49) + 17), propped: order.proppedUp.length, flat: order.stack.length })
     };
   };
-  const sections = [shelf('published', 'Published'), shelf('drafts', 'Drafts'),
+  // A shelf with nothing on it is not drawn: Published appears with its first edition
+  const sections = [...(ids.published.length ? [shelf('published', 'Published')] : []), shelf('drafts', 'Drafts'),
     ...(ids.onloan.length ? [shelf('onloan', 'On loan', false)] : []),
     ...(ids.shared.length ? [shelf('shared', 'Shared with me')] : [])];
 
@@ -155,12 +164,12 @@ export function libraryScreen(books, {
     sections,
     // The chips at the top, one per section (Not here is filled in as the library answers)
     chips: [
-      { section: 'published', label: 'Published', count: ids.published.length },
+      ...(ids.published.length ? [{ section: 'published', label: 'Published', count: ids.published.length }] : []),
       { section: 'drafts', label: 'Drafts', count: ids.drafts.length },
       ...(ids.onloan.length ? [{ section: 'onloan', label: 'On loan', count: ids.onloan.length }] : []),
       ...(ids.shared.length ? [{ section: 'shared', label: 'Shared with me', count: ids.shared.length }] : []),
       ...(signedIn ? [{ section: 'missing', label: 'Not here', count: notHere.length }] : []),
-      { section: 'reference', label: 'Reference', count: refs.length }],
+      ...(refs.length ? [{ section: 'reference', label: 'Reference', count: refs.length }] : [])],
     tags: tags.map(x => ({ ...x, on: x.tag === tag })),
     tag,
     // Which shelf each book is on, for the catalog

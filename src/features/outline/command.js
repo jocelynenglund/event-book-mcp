@@ -10,6 +10,7 @@
 
 import { appendEvent, EventTypes } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
+import { findSticky } from '../../core/stickyNames.js';
 import { parsePropertyText } from '../../core/constants.js';
 import { setQueryFields } from '../viewQueries/command.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
@@ -21,9 +22,9 @@ const carriers = ['command', 'event', 'readModel'];
 const newPropertyId = i => `prop_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`;
 
 // An element of this type with this name (any case), if the model has one
+// (an event also matches the one that differs only by an "(external)" marker: core/stickyNames.js)
 export function findByName(type, name, state) {
-  const key = name.trim().toLowerCase();
-  return key ? Object.values(state.elements).find(e => e.type === type && e.name.trim().toLowerCase() === key) : null;
+  return findSticky(type, name, state);
 }
 
 // A view's fields are its read model's: the events feeding it keep their own

@@ -16,15 +16,15 @@ export function fieldGapMark(field, where = 'board') {
   return `<span class="fg-mark" role="button" tabindex="0" aria-label="${escapeHtml(field.name)} ${field.tidy ? 'needs tidying' : 'has no source'}: ${escapeHtml(field.why)}" title="${escapeHtml(field.why)}" data-component="Field gap mark" data-key="${escapeHtml(`${field.elementId}:${field.name}`)}" ${tap} data-el="${field.elementId}" data-slice="${field.sliceId}" data-field="${escapeHtml(field.name)}">⚠</span>`;
 }
 
-// "⚠ 3 fields with no source · 1 sticky to tidy", under a chapter's name or a slice's row (nothing when there are
-// none). A button: it opens the fix list of its slice or chapter. long: the Outline's "⚠ Information completeness: …";
+// "3 open questions · 1 sticky to tidy" (a neutral chip: a planning guide, not a warning), under a chapter's name or a slice's row (nothing when there are
+// none). A button: it opens the fix list of its slice or chapter. long: kept for callers, the chip reads the same;
 // where: the screen that owns the tap (data-action on the board, data-outline-action in the Outline)
 export function noSourceMark(n, { long = false, tidy = 0, where = 'board', slice = '', chapter = '' } = {}) {
   const label = completenessText(n, tidy);
   if (!label) return '';
   const tap = where === 'outline' ? 'data-outline-action="fix-list"' : 'data-action="fix-list"';
   const at = `${slice ? ` data-slice="${slice}"` : ''}${chapter ? ` data-chapter="${chapter}"` : ''}`;
-  return `<span class="fg-count" role="button" tabindex="0" ${tap}${at} data-no-source="${n}" title="See what is missing, and fix it">⚠ ${long ? 'Information completeness: ' : ''}${label}</span>`;
+  return `<span class="fg-count" role="button" tabindex="0" ${tap}${at} data-no-source="${n}" title="A planning guide: see what is open, answer what helps">${label}</span>`;
 }
 
 // The sheet a ⚠ opens: why, the fix, and (where she may change the book) Set by the system…, which asks how
@@ -45,10 +45,12 @@ export function fieldGapSheetBody(form) {
   return `
     <div class="fg-sheet" data-component="Field gap sheet" data-key="${key}">
       <div class="fg-kicker">Information completeness</div>
-      <div class="sheet-title">⚠ ${escapeHtml(form.field)} <span class="bd-sheet-sub">on ${escapeHtml(form.sticky)}</span></div>
+      <div class="sheet-title">Where does this come from?</div>
+      <p class="fg-hint fg-guide">A planning guide: answer what helps, leave the rest.</p>
+      <p class="fg-where"><b>⚠ ${escapeHtml(form.field)}</b> <span class="bd-sheet-sub">on ${escapeHtml(form.sticky)}</span></p>
       <p class="fg-why">${escapeHtml(form.why)}.</p>
-      <p class="fg-fix"><b>Fix:</b> ${escapeHtml(form.fix)}.</p>
-      <p class="fg-hint">A hint while you plan, never a block: the slice can still be refined.</p>${more}
+      <p class="fg-fix"><b>To answer it:</b> ${escapeHtml(form.fix)}.</p>
+      ${more}
       ${action}
       ${form.canMark ? '' : '<div class="fg-actions"><button class="sheet-btn secondary" data-board-action="close">Close</button></div>'}
     </div>`;

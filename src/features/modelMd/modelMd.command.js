@@ -6,6 +6,7 @@
 // ===========================================
 
 import * as es from '../../core/eventStore.js';
+import { stampNewBook } from '../imprint/imprint.command.js'; // feature: imprint
 import * as pr from '../../core/projections.js';
 import * as c from '../board/command.js';
 import * as ol from '../outline/command.js';
@@ -45,6 +46,7 @@ export function importModelMd({ markdown, fileName } = {}) {
   const { plan, skipped } = toPlan(parsed, nameOfFile(fileName));
   const before = es.getCurrentModelId();
   const id = es.createModel();
+  stampNewBook(); // feature: imprint
   const counts = { chapters: 0, slices: 0, scenarios: 0 };
   const problems = [];
   try {

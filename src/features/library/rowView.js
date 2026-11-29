@@ -10,34 +10,16 @@ import { fitSpine, bookSpecOf } from './books.js';
 import { sectionHead, sectionBody, isFolded } from './folds.js';
 import { spineMeta } from './screen.js';
 import { noteTilt } from '../board/board.parts.js';
+import { rejectedMark } from '../rejectPlan/rejectPlan.parts.js'; // feature: reject-plan
+import { imprintSpinePart } from '../imprint/imprint.parts.js'; // feature: imprint
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// The little computer (in the header, so folding a shelf never hides it): beige case, a green
-// screen with a blinking cursor, a keyboard in front
-const terminal = `<button class="lb-terminal" data-library-action="catalog" aria-label="Look up a book (card catalog)" title="Look up a book (/)">
-  <svg viewBox="0 0 64 60" width="40" height="38" aria-hidden="true">
-    <rect x="6" y="2" width="52" height="40" rx="5" fill="#e3d6b8" stroke="#8a7550" stroke-width="1.5"/>
-    <rect x="12" y="7" width="40" height="27" rx="3" fill="#13261a" stroke="#5b4a2c" stroke-width="1"/>
-    <text x="16" y="19" font-family="monospace" font-size="7" font-weight="700" fill="#5cff8a">CATALOG</text>
-    <text x="16" y="29" font-family="monospace" font-size="8" font-weight="700" fill="#5cff8a">&gt;<tspan class="lb-term-cursor">_</tspan></text>
-    <rect x="22" y="42" width="20" height="5" fill="#cdbf9e" stroke="#8a7550" stroke-width="1"/>
-    <rect x="4" y="47" width="56" height="11" rx="2.5" fill="#e3d6b8" stroke="#8a7550" stroke-width="1.5"/>
-    <path d="M9 51h46M9 54.5h46" stroke="#a8946c" stroke-width="1" stroke-dasharray="3 1.5"/>
-  </svg>
-</button>`;
-
-// The header: the title and its buttons. screen: { signedIn }. ui.reviewer: a reviewer can't start books.
-export function libraryHeader(screen, ui = {}) {
+// The header: the page's title. The buttons (＋ New, the sync, the share, the catalog) are in the app's header and ☰ (feature: home).
+export function libraryHeader() {
   return `
     <div class="lb-head" data-component="Library header" data-key="header">
       <span class="lb-title">Bookshelves</span>
-      <span class="lb-head-actions">
-        ${terminal}
-        ${screen.signedIn ? '<button class="lb-sharebtn lb-syncbtn" data-sync-action="sync" aria-label="Sync with your library" title="Sync with your library"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : ''}
-        <button class="lb-sharebtn" data-library-action="share-bookcase" aria-label="Share the bookshelves" title="Share the bookshelves"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        ${ui.reviewer ? '' : '<button class="lb-compare lb-newbtn" data-library-action="new">＋ New</button>'}
-      </span>
     </div>`;
 }
 
@@ -66,12 +48,6 @@ export function libraryVelocity(v) {
   </div>`;
 }
 
-// The chips at the top: hop to a section (and open it)
-export function libraryChips(chips) {
-  return `<nav class="lb-jump" aria-label="Sections" data-component="Library chips" data-key="sections">${chips.map(s =>
-    `<button class="lb-jump-chip${s.count ? '' : ' empty'}" data-library-action="jump" data-section="${s.section}" ${s.count ? '' : 'disabled'}>${s.label} <span data-jump-count="${s.section}">${s.count}</span></button>`).join('')}</nav>`;
-}
-
 // The tag chips: filter the shelves by a tag
 export function libraryTags(tags) {
   if (!tags.length) return '';
@@ -95,17 +71,21 @@ export function librarySpine(book, ui = {}) {
   const label = escapeHtml(book.title), editionLabel = escapeHtml(book.edition.text);
   const hover = `title="${label} · ${escapeHtml(book.size?.text ?? '')}${book.size ? ' · ' : ''}${editionLabel}"`;
   const kind = book.published ? 'cloth' : 'kraft';
-  const footSpan = `<span class="ed-foot" data-sync-shelf="${book.id}">${foot}</span>`;
+  // The foot: the sync's mark (☁ / ✏️ / 🔒, redrawn by the sync in its own span) and, beside it, the in-use mark
+  const rejectedHtml = rejectedMark(book.rejected, book.id); // feature: reject-plan
+  const setAside = rejectedHtml ? ' rejected' : ''; // feature: reject-plan
+  const footSpan = rejectedHtml + `<span class="ed-foot"><span data-sync-shelf="${book.id}">${foot}</span>${book.usage ? '<span class="ed-foot-mark ed-foot-used" title="Has usage data" aria-label="Has usage data">📈</span>' : ''}</span>`;
   if (book.layout === 'propped') {
     return `
     <span class="ed-book propped" ${mark}>
-    <button class="ed-cover ${kind}"${loan} data-library-action="open" data-model="${book.id}" ${hover}
+    <button class="ed-cover ${kind}${setAside}"${loan} data-library-action="open" data-model="${book.id}" ${hover}
       style="--cloth:${book.cloth}" aria-label="${label}, ${editionLabel}, propped up">
       ${sheetsOf(book)}
       <span class="ed-title">${label}</span>
       <span class="ed-m" aria-hidden="true">${spineMeta(book)}</span>
       ${planBuildProgressLine(book.progress)}
       ${footSpan}
+      ${imprintSpinePart(book.imprint)}<!-- feature: imprint -->
     </button>
     ${detailsButton(book)}
     </span>`;
@@ -113,12 +93,13 @@ export function librarySpine(book, ui = {}) {
   if (book.layout === 'flat') {
     return `
     <span class="ed-book flat" ${mark} style="--shift:${[0, 10, 4][(book.slot || 0) % 3]}px">
-    <button class="ed-spine flat ${kind}"${loan} data-library-action="open" data-model="${book.id}" ${hover}
+    <button class="ed-spine flat ${kind}${setAside}"${loan} data-library-action="open" data-model="${book.id}" ${hover}
       style="--cloth:${book.cloth}" aria-label="${label}, ${editionLabel}, opened recently">
       ${sheetsOf(book)}
       <span class="ed-title">${label}</span>
       ${planBuildProgressLine(book.progress)}
       ${footSpan}
+      ${imprintSpinePart(book.imprint)}<!-- feature: imprint -->
     </button>
     ${detailsButton(book)}
     </span>`;
@@ -126,7 +107,7 @@ export function librarySpine(book, ui = {}) {
   const fit = (ui.fit || fitSpine)(book.title, (book.thickness ?? 49) - 13, book.height - 84, 17, true);
   return `
     <span class="ed-book" ${mark} style="--w:${fit.width + 13}px">
-    <button class="ed-spine ${kind}"${loan} data-library-action="open" data-model="${book.id}" ${hover}
+    <button class="ed-spine ${kind}${setAside}"${loan} data-library-action="open" data-model="${book.id}" ${hover}
       style="--h:${book.height}px; --cloth:${book.cloth}" aria-label="${label}, ${editionLabel}">
       <span class="ed-pg" aria-hidden="true"></span>
       ${sheetsOf(book)}
@@ -134,6 +115,7 @@ export function librarySpine(book, ui = {}) {
       <span class="ed-m" aria-hidden="true">${spineMeta(book)}</span>
       ${planBuildProgressLine(book.progress)}
       ${footSpan}
+      ${imprintSpinePart(book.imprint)}<!-- feature: imprint -->
     </button>
     ${detailsButton(book)}
     </span>`;
@@ -143,7 +125,14 @@ export function librarySpine(book, ui = {}) {
 export function libraryShelf(section, ui = {}) {
   const stack = section.recent.length ? `<span class="ed-stack" aria-label="Opened recently">${section.recent.map(b => librarySpine(b, ui)).join('')}</span>` : '';
   const books = [...section.propped, ...section.standing].map(b => librarySpine(b, ui));
-  return `<div class="ed-case ed-${section.key}" data-component="Library shelf" data-key="${section.key}">${stack ? `<div class="ed-top">${stack}</div>` : ''}<div class="ed-shelf">${books.join('')}</div><div class="ed-plank"><span class="ed-plate" aria-hidden="true"><b>${section.title}</b><i>${section.count}</i></span></div></div>`;
+  const size = section.size || { kind: 'wall', width: null };
+  const frame = `class="ed-case ed-${section.key} ed-${size.kind}" data-component="Library shelf" data-key="${section.key}"${size.width ? ` style="--shelf-w:${size.width}px"` : ''}`;
+  const plank = `<div class="ed-plank"><span class="ed-plate" aria-hidden="true"><b>${section.title}</b><i>${section.count}</i></span></div>`;
+  // No book standing: a low coffee table with the flat books left on it (or a note that there are none)
+  if (size.kind === 'table') {
+    return `<div ${frame}>${stack ? `<div class="ed-top">${stack}</div>` : '<p class="ed-none">No books here yet</p>'}${plank}<span class="ed-legs" aria-hidden="true"><i></i><i></i></span></div>`;
+  }
+  return `<div ${frame}>${stack ? `<div class="ed-top">${stack}</div>` : ''}<div class="ed-shelf">${books.join('')}</div>${plank}</div>`;
 }
 
 // A section's header (tap to fold; an empty one is a greyed header only, with its note if it has one) and
@@ -154,7 +143,9 @@ export function librarySection(section, ui = {}, body = null) {
   const attrs = `data-component="Library section" data-key="${section.key}"`;
   const head = sectionHead(section.key, section.title, section.countText ?? String(section.count), section.count, folded, attrs);
   const note = !section.count && section.note ? `<p class="lb-section-note">${section.note}</p>` : '';
-  return `${head}
+  // A narrow bookcase has "Show all →" (or the public library's "Browse →") beside its header (feature: home)
+  const more = section.count && section.moreLabel ? `<button class="lb-show-all" ${attrs} data-library-action="show-all" data-section="${section.key}" aria-expanded="false" data-more="${escapeHtml(section.moreLabel)}">${escapeHtml(section.moreLabel)}</button>` : ''; // feature: home
+  return `${more ? `<div class="lb-section-bar">${head}${more}</div>` : head}
     ${note}${section.count ? sectionBody(section.key, section.count, body ?? libraryShelf(section, ui), section.noun || 'book', folded, attrs) : ''}`;
 }
 

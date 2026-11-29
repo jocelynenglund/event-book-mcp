@@ -15,7 +15,7 @@ import { scenarioTesters } from '../verify/scenarioTesters.read.js';
 import { sliceVerdict } from '../verify/sliceVerdict.read.js';
 import { nickname } from '../comments/command.js';
 import { sliceActor } from '../board/command.js';
-import { automationReads } from '../board/processorReads.js';
+import { automationReads, shownStickies } from '../board/processorReads.js';
 import { sliceComments } from '../comments/read.js';
 import { usageBadge } from '../usage/view.js';
 import { sliceProgress } from '../buildProgress/sliceProgress.read.js';
@@ -40,7 +40,7 @@ const laneOf = { screen: 0, processor: 0, command: 1, readModel: 1, event: 2 };
 
 // command → event → view, in read order
 function chainOf(slice, state) {
-  const els = slice.elements.map(id => state.elements[id]).filter(Boolean);
+  const els = shownStickies(state, slice);
   return (laneFlow[slice.type] || [0, 1, 2]).flatMap(l => els.filter(e => laneOf[e.type] === l)).map(e => e.name);
 }
 

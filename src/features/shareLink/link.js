@@ -7,6 +7,7 @@
 import { beginBrowse, endBrowse, isBrowsing } from '../linkLoading/shareBrowse.js';
 import { getEventStream, createModel, openModel, listModels, getCurrentModelId, setModelStartIn, previewEvents, endPreview } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
+import { nameModel } from '../board/command.js'; // feature: public-library
 import { snapshotOf } from '../snapshot/command.js';
 import { shareLinkSnapshot } from './read.js';
 import { showSheet, hideAllSheets } from '../../ui/sheets.js';
@@ -15,7 +16,10 @@ import { escapeHtml } from '../board/view.js';
 import { drawLinkLoader, closeLinkLoader, initLinkLoader } from '../linkLoading/loader.js';
 import { linkProblem } from '../linkLoading/linkLoadingState.read.js';
 import { shareSourceEvents, shareSourceId, shareScopeNow, shareOpenOnPad } from '../shareImage/sheet.js';
-import { initShareLinksSheet, shareLinkNameNow, shareHeaders, rememberKey, answerOf, openedShare } from '../shareLinks/index.js'; // feature: share-links
+import { markPublicPreview, takeCopyLabel, publicCopyName, fetchPublicBook, donorStamp, stampHtml } from '../publicLibrary/index.js'; // feature: public-library
+import { initShareLinksSheet, shareLinkNameNow, shareHeaders, rememberKey, answerOf, openedShare, TAKEN_DOWN_MESSAGE } from '../shareLinks/index.js'; // feature: share-links
+import { markNewBook } from '../openQuestions/openQuestions.js'; // feature: open-questions
+import { stampNewBook } from '../imprint/imprint.command.js'; // feature: imprint
 
 // The eventpad module is live on the shared host (event-store-api PR #201);
 // flip to false to hide Copy link if it ever has to come down
@@ -151,22 +155,48 @@ export async function copyShareLink(button) {
   }
 }
 
+// feature: public-library: a public id to the snapshot that is newest now: { shareId }, or why not: { message } (taken down), { problem }
+async function resolvePublic(publicId) {
+  const entry = await fetchPublicBook(publicId);
+  if (!entry) return { problem: linkProblem('share', {}) };
+  if (entry.gone) return { message: TAKEN_DOWN_MESSAGE };
+  return { shareId: entry.shareId, stamp: donorStamp({ text: entry.credit, seal: entry.seal }) };
+}
+
+// The look is over (or never began): the address stops naming the book, so a reload doesn't open it again
+function dropLinkAddress() {
+  const params = new URLSearchParams(location.search);
+  for (const k of ['m', 'pub', 'view', 'from']) params.delete(k);   // feature: public-library (pub, from)
+  history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
+}
+
 let pending = null; // { id, name, description, events } of the link being opened
 
 // ?m=<id> in the address: while it loads, a book turning its pages covers the screen (index.html draws it on the
 // first paint); then the shared book itself shows behind a card offering to add it to the bookshelves
 export async function openSharedLinkFromUrl() {
   const params = new URLSearchParams(location.search);
-  const id = params.get('m');
-  if (!id) return;
-  // view=pad: the link lands on the Pad. Drop the parameters so a reload doesn't ask again
+  let id = params.get('m');
+  const pub = params.get('pub');   // feature: public-library: a public book's one address: it opens the newest version
+  if (!id && !pub) return;
+  // view=pad: the link lands on the Pad. The address keeps naming the book while it is only a look (a reload reopens it);
+  // it is dropped when the look ends (dropLinkAddress)
   const onPad = params.get('view') === 'pad', land = () => (onPad ? window.EventPad.showPad() : window.EventPad.showOutline());
-  params.delete('m');
-  params.delete('view');
-  history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
+  let fromPublic = !!pub || params.get('from') === 'public';   // feature: public-library: a book from the public library opens read only; Take a copy makes your own
+  let stamp = null;   // feature: public-library: who donated it (the credit the donor chose)
+
+  // feature: public-library: the public id says which snapshot is the newest
+  if (pub) {
+    const resolved = await resolvePublic(pub);
+    if (resolved.message) { drawLinkLoader({ kind: 'share', removed: resolved.message }); return; }
+    if (resolved.problem) { drawLinkLoader({ kind: 'share', problem: resolved.problem }); return; }
+    id = resolved.shareId;
+    stamp = resolved.stamp;   // feature: public-library
+  }
 
   const known = readImports()[id];
-  if (known && listModels().some(m => m.id === known)) {
+  if (!fromPublic && known && listModels().some(m => m.id === known)) {   // feature: public-library: a public book is never linked to a copy
+    dropLinkAddress();
     openModel(known);
     land();
     closeLinkLoader();
@@ -176,8 +206,18 @@ export async function openSharedLinkFromUrl() {
 
   let shared;
   try {
-    const res = await fetch(`${API_BASE}/shares/${encodeURIComponent(id)}`);
-    const opened = openedShare(id, await answerOf(res));   // feature: share-links: a removed link says so
+    let res = await fetch(`${API_BASE}/shares/${encodeURIComponent(id)}`);
+    let opened = openedShare(id, await answerOf(res));   // feature: share-links: a removed link says so
+    if (opened.state === 'moved') {   // feature: public-library: an old link of a book published again follows it to its newest version
+      const resolved = await resolvePublic(opened.publicId);
+      if (resolved.message) { drawLinkLoader({ kind: 'share', removed: resolved.message }); return; }
+      if (resolved.problem) { drawLinkLoader({ kind: 'share', problem: resolved.problem }); return; }
+      fromPublic = true;   // feature: public-library
+      stamp = resolved.stamp;   // feature: public-library
+      id = resolved.shareId;
+      res = await fetch(`${API_BASE}/shares/${encodeURIComponent(id)}`);
+      opened = openedShare(id, await answerOf(res));
+    }
     if (opened.state === 'removed') { drawLinkLoader({ kind: 'share', removed: opened.message }); return; }   // feature: share-links
     if (!res.ok) throw Object.assign(new Error(String(res.status)), { status: res.status });
     shared = await res.json();
@@ -187,7 +227,8 @@ export async function openSharedLinkFromUrl() {
     drawLinkLoader({ kind: 'share', problem: linkProblem('share', shared ? { unreadable: true } : e) });
     return;
   }
-  pending = { ...shared, onPad };
+  pending = { ...shared, onPad, fromPublic, stamp };   // feature: public-library
+  markPublicPreview(fromPublic);   // feature: public-library
   // The shared book itself is what shows behind the card: a look, read only, nothing of it saved, none of yours shown
   previewEvents(shared.events);
   land();
@@ -196,7 +237,8 @@ export async function openSharedLinkFromUrl() {
   content.innerHTML = `
     <div class="sheet-title">${escapeHtml(shared.name || 'Shared model')} <span class="bd-sheet-sub sl-sub">shared with you</span></div>
     ${shared.description ? `<p class="sl-desc">${escapeHtml(shared.description)}</p>` : ''}
-    <button class="sheet-btn" data-shared-action="add">Add to my bookshelves</button>
+    ${stamp ? `<p class="sl-stamp">${stampHtml(stamp)}</p>` : ''}<!-- feature: public-library -->
+    <button class="sheet-btn" data-shared-action="add">${takeCopyLabel()}</button><!-- feature: public-library -->
     <button class="sheet-btn secondary" data-shared-action="dismiss">Not now</button>`;
   showSheet('boardSheet');
 }
@@ -206,7 +248,7 @@ export async function openSharedLinkFromUrl() {
 function dismissPending() {
   if (!pending || isBrowsing()) return;
   hideAllSheets();
-  beginBrowse({ name: pending.name, onAdd: addPending, onClose: closeBrowse, onLeave: () => { pending = null; endPreview(); } });
+  beginBrowse({ name: pending.name, onAdd: addPending, onClose: closeBrowse, publicBook: !!pending.fromPublic, stamp: pending.stamp, onLeave: () => { pending = null; endPreview(); dropLinkAddress(); } });   // feature: public-library
 }
 
 // ✕ on the banner: the look ends, and your own books are as they were
@@ -215,6 +257,7 @@ function closeBrowse() {
   pending = null;
   hideAllSheets();
   endPreview();
+  dropLinkAddress();
   window.EventPad.showLibrary();
 }
 
@@ -222,13 +265,19 @@ function addPending() {
   if (!pending) return;
   endBrowse();
   endPreview();
+  dropLinkAddress();
   const modelId = createModel(pending.events || []);
+  markNewBook(modelId);   // feature: open-questions: a shared or public book starts without the questions
+  stampNewBook();   // feature: imprint: a copy taken or a link added carries this device's press
   // A shared book opens as its outline (the board is a tap away), and starts there next time too
   setModelStartIn(modelId, 'outline');
   const onPad = pending.onPad;
-  const imports = readImports();
-  imports[pending.id] = modelId;
-  localStorage.setItem(IMPORTS_KEY, JSON.stringify(imports));
+  if (pending.fromPublic) nameModel(publicCopyName(pending.name, pending.sharedAt));   // feature: public-library: a copy of your own, named for where it came from
+  else {
+    const imports = readImports();
+    imports[pending.id] = modelId;
+    localStorage.setItem(IMPORTS_KEY, JSON.stringify(imports));
+  }
   pending = null;
   hideAllSheets();
   onPad ? window.EventPad.showPad() : window.EventPad.showOutline();
@@ -236,7 +285,7 @@ function addPending() {
 }
 
 export function initShareLink() {
-  initLinkLoader({ toBookshelves: () => window.EventPad.showLibrary() });
+  initLinkLoader({ toBookshelves: () => { dropLinkAddress(); window.EventPad.showLibrary(); } });
   initShareLinksSheet();   // feature: share-links
   document.getElementById('boardSheetContent')?.addEventListener('click', e => {
     const t = e.target.closest('[data-shared-action]');

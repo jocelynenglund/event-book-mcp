@@ -30,7 +30,7 @@ import { outlineFoldAllState } from './outlineFoldAllState.read.js';
 import { outlineOpenCommentsCount } from './outlineOpenCommentsCount.read.js';
 import { outlineMoveTargets } from './outlineMoveTargets.read.js';
 import { outlineRow, outlineChapterHead, outlinePartHeading, outlineSearchBox, outlineToolbar, outlineAddButtons, outlineNewChapterButton, outlineChapterStart, outlineBookTitle,
-  outlineFoldAll, outlineBarComments, outlineMoveBar, outlineAddSheet, outlineEditSheet, outlineVerdictSheet, scenarioTestersSheet } from './outline.parts.js';
+  outlineFoldAll, outlineBarComments, outlineMoveBar, outlineAddSheet, outlineEditSheet, outlineVerdictSheet, scenarioTestersSheet, builtChapterMark } from './outline.parts.js';
 import { outlineStepPlan } from './outlineStepPlan.read.js';
 import { outlineMovePlan } from './outlineMovePlan.read.js';
 import { outlineAddForm } from './outlineAddForm.read.js';
@@ -67,8 +67,11 @@ import { usageButton } from '../usage/view.js';
 import { renderLiteratureOutline } from '../literature/view.js';
 import { outlineGoalsFor, outlineGoalsClick, outlineGoalsKey } from '../outlineGoals/view.js'; // feature: outline-goals
 import { openDrafts } from '../outlineGoals/rules.js'; // feature: outline-goals
+import { shippedLead } from '../buildVersions/rules.js';
+import { builtChapter } from '../buildVersions/builtChapter.read.js';
 import { suggestShow, suggestClear, suggestKey, initSuggest } from '../pad/suggestInput.js';
 import { drawOutlineDesktop, initOutlineDesktop } from '../outlineDesktop/outlineDesktop.screen.js'; // feature: outline-desktop
+import { imprintSealOfOpenBook } from '../imprint/index.js'; // feature: imprint
 
 let selecting = false;
 let query = '';            // the search box: filters slices (and opens folded chapters while it does)
@@ -125,7 +128,7 @@ function openAddSheet() {
 
 // Other features' names to put first in a kind of box: (state, chapterId) → [names]
 const leadNames = {};
-leadNames.event = openDrafts; // feature: outline-goals: the chapter's draft events
+leadNames.event = (state, chapterId) => [...shippedLead(state), ...openDrafts(state, chapterId)]; // the shipped events of a plan from a build, then feature: outline-goals: the chapter's draft events
 
 // A name box of the add form: names of its kind as you type (the Pad's list and keys); an event box offers the chapter's draft events first
 function suggestNames(e) {
@@ -269,7 +272,7 @@ export function renderOutline() {
         : `<div class="ol-empty">No slices yet — add the first step below, or move some here</div>`;
     const add = chapter.folded || selecting || layout.filtering ? '' : outlineAddButtons(outlineAddKinds(state, { chapterId: chapter.id || '' }));
     const part = chapter.partHeading ? outlinePartHeading(partHeadingView(state, chapter.partHeading), { editable: !isReadOnly() }) : '';
-    return `${part}<section class="ol-section">${head}${extras.chapter(chapter)}${body}${add}</section>`;
+    return `${part}<section class="ol-section">${head}${builtChapterMark(builtChapter(state, chapter.id))}${extras.chapter(chapter)}${body}${add}</section>`;
   }).join('');
 
   const moveBar = selecting ? outlineMoveBar({ ...outlineMoveTargets(state), selected: selected.size }) : '';
@@ -286,6 +289,7 @@ export function renderOutline() {
     ${first.chapterFirst ? outlineChapterStart(first) : sections || (layout.searching ? `<div class="ol-empty">Nothing matches "${escapeHtml(query)}"</div>` : !layout.sliceCount && staged() ? `<div class="ol-empty">No slices yet: start with the goal above, or add a chapter</div>` : staged() ? `<div class="ol-empty">${emptyText()}</div>` : '')}
     ${first.chapterFirst ? '' : outlineNewChapterButton(outlineCanAddChapter(state, layout))}
     ${moveBar}
+    ${imprintSealOfOpenBook('outline')}<!-- feature: imprint -->
     ${bottomBar(state, layout)}`;
   container.classList.toggle('tracing', !!trace);
   drawTraceStrip(trace);

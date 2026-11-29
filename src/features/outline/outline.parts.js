@@ -34,9 +34,9 @@ const chainText = row => row.chain.length ? row.chain.map(escapeHtml).join(' →
 
 // One field of a slice. A gap (no source, or a piece of prose) is a button with a ⚠: it opens that field's sheet. Any
 // other is a button too: it opens the field's editor (Comes from…, Trace), or, in a book that can't be changed here, traces it.
-// A ← after the name says it comes from another sticky's field; on-trace: it is on the traced path.
+// A • after the name says it comes from another sticky's field; on-trace: it is on the traced path.
 export const fieldChip = sliceId => ({ prop, marks, gap, from, onTrace, query, at }) => {
-  const arrow = from ? ` <span class="fm-chip-mark" title="comes from ${escapeHtml(from)}">←</span>` : '';
+  const arrow = from ? ` <span class="fm-chip-mark" title="Comes from ${escapeHtml(from)}">•</span>` : '';
   const label = `${marks.map(t => fieldMark[t]).join('')}${marks.length ? ' ' : ''}${query ? '?' : ''}${escapeHtml(propLabel(prop))}${prop.type && prop.type !== 'string' ? ` <i>${escapeHtml(prop.type)}</i>` : ''}${arrow}`;
   const on = `${from ? ' mapped' : ''}${onTrace ? ' on-trace' : ''}`;
   return gap
@@ -235,6 +235,11 @@ export function outlineChapterHead(chapter, ui = {}) {
           <button aria-label="Chapter later" data-outline-action="chapter-down" data-chapter="${chapter.id}" ${chapter.last ? 'disabled' : ''}>↓</button>
         </div>
       </div>`;
+}
+
+// A chapter of shipped slices (a plan started from a build): Done at the build's edition and commit. view: Built Chapter
+export function builtChapterMark(view) {
+  return view.done ? `<div class="ol-shipped" data-component="Built chapter mark" data-key="${view.id}">✓ ${escapeHtml(view.label)}</div>` : '';
 }
 
 // ---------- The controls around the rows: each drawn from its own view ----------

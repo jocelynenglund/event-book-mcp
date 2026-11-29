@@ -30,7 +30,7 @@ function cardOf(el, slice, state, { showProps, first, trigger }) {
   return { ...base, slim: false, list: el.type === 'readModel' && !!el.list && !todo, trigger: !!trigger, fields: props, tags: cardTags(el, slice, state) };
 }
 
-const scenarioOf = (scn, state, showValues) => ({ name: scn.name || 'Scenario', lines: gwtLines(scn, state, showValues) });
+const scenarioOf = (scn, state, showValues) => ({ name: scn.name || 'Scenario', mustHave: !!scn.mustHave, lines: gwtLines(scn, state, showValues) });
 
 // scope: see scopeOf. options: the share sheet's (theme and the like are the renderer's own):
 //   showProps, showDescription, showScenarios, showValues, showSliceNotes, showUsage, foldChapters, slides, outline
@@ -90,8 +90,16 @@ export function modelDetailShareShot(state, { scope = null, options = {}, folded
 function lanesOf(slice, state, { showProps, first, processor }) {
   // Another flow's outcome (e.g. Capture failed on the main line) stays out of the picture
   const els = slice.elements.map(id => state.elements[id]).filter(el => el && !(el.type === 'event' && otherFlowOutcome(el, slice, state)));
-  return [0, 1, 2].map(l => els.filter(e => laneOf[e.type] === l).map(el =>
-    cardOf(el, slice, state, { showProps, first: first[el.id] === slice.id, trigger: el.type === 'event' && processor && isLabelledTrigger(el.id, processor.id, state) })));
+  return [0, 1, 2].map(l => {
+    const inLane = els.filter(e => laneOf[e.type] === l);
+    // A view's events lane is one card, as on the board: "N EVENTS IT READS" with their names
+    if (l === 2 && slice.type === 'SV' && inLane.length) {
+      return [{ id: slice.id + 'pile', kind: 'event', label: `${inLane.length} ${inLane.length === 1 ? 'event' : 'events'} it reads`, name: inLane.map(e => e.name).join(', '),
+        external: false, stored: false, published: false, to: '', todo: false, slim: false, list: false, trigger: false, fields: [], tags: [] }];
+    }
+    return inLane.map(el =>
+      cardOf(el, slice, state, { showProps, first: first[el.id] === slice.id, trigger: el.type === 'event' && processor && isLabelledTrigger(el.id, processor.id, state) }));
+  });
 }
 
 const outlineLane = { screen: 0, processor: 0, command: 1, readModel: 1, event: 2 };

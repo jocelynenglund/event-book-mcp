@@ -12,9 +12,10 @@
 // MCP server), and the clear lands in the same batch as the edit: one undo takes all back.
 // ===========================================
 
-import { appendEvent, setAppendRule, EventTypes } from '../../core/eventStore.js';
+import { appendEvent, setAppendRule, setEventGuard, EventTypes } from '../../core/eventStore.js';
 import { projectState, getScenariosForSlice } from '../../core/projections.js';
 import { isSliceEdit, editedSlices } from '../../core/sliceEdits.js';
+import { shippedRefusal } from '../buildVersions/rules.js';
 import { isLiterature, sentencesOf } from '../literature/rules.js';
 
 // Returns why it was refused ('No such slice', no scenarios or paragraphs and not waived), or null
@@ -68,4 +69,12 @@ setAppendRule((event, before) => {
   if (gained && state.slices[event.data.sliceId]?.waived) {
     appendEvent(T.ScenarioWaiverLifted, { sliceId: event.data.sliceId, liftedBy: null, why: event.type === T.ScenarioMoved ? 'scenario moved here' : 'scenario added' });
   }
+});
+
+// A plan started from a build keeps its shipped slices as shipped: a rename, a scenario or a move out is refused
+// (the guard looks at the plan only when it was started from a build)
+setEventGuard((event, stream) => {
+  if (event.type !== T.SliceChapterSet && !isSliceEdit(event)) return null;
+  if (!stream.some(e => e.type === T.PlanStartedFromBuild)) return null;
+  return shippedRefusal(event, projectState(stream));
 });

@@ -11,12 +11,12 @@ import { openBoardSheet } from '../board/sheets/shared.js';
 import { hideAllSheets } from '../../ui/sheets.js';
 import { importModelMd, looksLikeModelMd } from './modelMd.command.js';
 import { importReportNow } from './importReport.read.js';
-import { pasteForm, exportOptions, exportDownload } from './modelMdForms.read.js';
-import { importReportSheet, pasteSheet, exportOptionLines } from './modelMd.parts.js';
+import { pasteForm, exportFormat, exportDownload } from './modelMdForms.read.js';
+import { importReportSheet, pasteSheet } from './modelMd.parts.js';
 import { ensureModelMdStyles } from './modelMd.styles.js';
 
-// The ☰ → Export… lines (in the sheet's template)
-export function modelMdExportOptions() { ensureModelMdStyles(); return exportOptionLines(exportOptions()); }
+// The format ☰ → Export… offers (the Export sheet draws it and calls run({ plain }))
+export function modelMdExportFormat() { return { ...exportFormat(), run: ({ plain } = {}) => exportModelMd(plain ? 'v1' : 'v1.1') }; }
 
 // Read it, build it as a new book, show what was found. Returns true when a book was made
 export function runImport({ markdown, fileName }) {

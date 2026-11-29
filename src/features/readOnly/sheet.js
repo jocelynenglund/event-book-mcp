@@ -16,6 +16,7 @@ import { openPropertySheet } from '../properties/sheet.js';
 import { elementReadSheet } from './elementReadSheet.read.js';
 import { readOnlyFooter } from './readOnlyFooter.read.js';
 import { elementRead, readOnlyFooterBar } from './readOnly.parts.js';
+import { looksSection, wireLooks } from '../componentSnapshots/componentSnapshots.sheet.js'; // feature: component-snapshots
 
 // True when the open model can't be changed on this device
 export const isReadOnly = () => !canEditCurrent();
@@ -77,6 +78,8 @@ export function openElementReadSheet(elementId, sliceId = null) {
   openBoardSheet(`
     <div class="ro-sheet">
       ${elementRead(v)}
+      ${looksSection(v.id)}<!-- feature: component-snapshots -->
       ${readOnlyFooterBar(footer)}
     </div>`);
+  wireLooks(document.getElementById('boardSheetContent')); // feature: component-snapshots
 }

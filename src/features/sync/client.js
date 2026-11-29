@@ -560,9 +560,10 @@ export function initSync() {
   // A build book is never checked out, yet its reader may lay its chapters out: arranging goes onto it wherever it is kept
   const arranging = new Set([EventTypes.ChaptersArranged, EventTypes.PartStarted, EventTypes.PartRenamed, EventTypes.PartRemoved]);
   setTypeGuard((id, type) => arranging.has(type) && isKept(id) && isBuildShelf(id) ? true : null);
+  setTypeGuard((id, type) => type === EventTypes.BuildBookSuperseded && isBuildShelf(id) ? true : null); // feature: supersede
   onAppend(event => {
     const id = getCurrentModelId();
-    if (!isKept(id) || !account() || (!canEdit(id) && !commentEventTypes.has(event?.type))) return;
+    if (!isKept(id) || !account() || (!canEdit(id) && !commentEventTypes.has(event?.type) && event?.type !== EventTypes.BuildBookSuperseded)) return; // feature: supersede
     clearTimeout(timer);
     timer = setTimeout(() => { timer = null; syncModel(id).catch(() => {}); }, 3000);
   });

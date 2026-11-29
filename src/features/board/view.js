@@ -53,12 +53,17 @@ try { opened = new Set(JSON.parse(localStorage.getItem(OPEN_KEY) || '[]')); } ca
 let foldByDefault = false;
 
 // Called with the open model's slice count before the board or outline draws
-export function setModelSize(sliceCount) { foldByDefault = sliceCount > BIG_MODEL; }
+export function setModelSize(sliceCount, builtChapters = []) {
+  foldByDefault = sliceCount > BIG_MODEL;
+  shippedChapters = new Set(builtChapters);
+}
+let shippedChapters = new Set();
 
 export function isChapterFolded(chapterId) {
   if (folded.has(chapterId)) return true;
   if (opened.has(chapterId)) return false;
-  return foldByDefault;
+  // A chapter of shipped slices (a plan started from a build) starts folded, marked Done
+  return foldByDefault || shippedChapters.has(chapterId);
 }
 
 // Which flow each chapter shows (none: all its slices). Per device, like folds.

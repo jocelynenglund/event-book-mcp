@@ -6,6 +6,7 @@
 
 import { createModel, deleteModel, openModel, getCurrentModelId } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
+import { stampNewBook } from '../imprint/imprint.command.js'; // feature: imprint
 import { nickname } from '../comments/command.js';
 import { showToast } from '../../ui/toast.js';
 import { showBoard } from '../../ui/feed.js';
@@ -26,6 +27,7 @@ export async function importDraftFile(file) {
   const id = createModel();
   const why = importDraft({ markdown, fallbackTitle: nameOf(file), author: nickname() });
   if (why) { deleteModel(id); openModel(before); showToast(why); return; }
+  stampNewBook(); // feature: imprint
   showBoard();
   imported();
 }

@@ -1,5 +1,5 @@
 // ===========================================
-// MODEL.MD - Parts: the report after an import, the paste sheet, the two Export options
+// MODEL.MD - Parts: the report after an import, the paste sheet
 // Each draws from the one view it is handed and nothing else (no book, no store). A root carries data-component and data-key.
 // ===========================================
 
@@ -35,14 +35,4 @@ export function pasteSheet(v) {
       <textarea class="sheet-input cm-box" id="mmText" rows="9" placeholder="${escapeHtml(v.placeholder)}"></textarea>
       <button class="sheet-btn" data-board-action="mm-import">Import</button>
     </div>`;
-}
-
-// Export Options → the two lines of ☰ → Export…
-export function exportOptionLines(v) {
-  return v.options.map(o => `
-      <div class="sheet-option" data-component="Model md export option" data-key="${escapeHtml(o.notation)}" onclick="window.EventPad.hideSheets(); window.EventPad.exportModelMd('${escapeHtml(o.notation)}')">
-        <div class="sheet-option-icon" style="background: var(--surface-hover);">✎</div>
-        <div class="sheet-option-text"><div class="sheet-option-title">${escapeHtml(o.title)}</div>
-          <div class="sheet-option-desc">${escapeHtml(o.desc)}</div></div>
-      </div>`).join('');
 }

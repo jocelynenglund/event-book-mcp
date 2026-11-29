@@ -14,6 +14,6 @@ export function outlineBookCounts(state) {
   return {
     slices: plural(ids.length, 'slice', 'slices'),
     scenarios: plural(Object.keys(state.scenarios).length, 'scenario', 'scenarios'),
-    gaps: gaps ? plural(gaps, 'gap', 'gaps') : 'no gaps', hasGaps: gaps > 0
+    gaps: gaps ? plural(gaps, 'open question', 'open questions') : 'no open questions', hasGaps: gaps > 0
   };
 }

@@ -27,6 +27,8 @@ export function filterFor(state) {
   verify = edition == null ? null : { state, edition };
 }
 export const stages = () => verify ? VERIFY : PLAN;
+// The book being drawn (for the open questions switch beside the chips)
+export const bookDrawn = () => book;
 // A choice made in the other mode reads as All here
 export const active = () => stages().some(([k]) => k === current) ? current : 'all';
 

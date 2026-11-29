@@ -27,8 +27,10 @@ import { mappingOf, itemField } from '../fieldMapping/mappings.js';
 import { screenGaps } from './screenGaps.js';
 import { selectGaps } from '../screenSelect/screenSelect.gaps.js'; // feature: screen-select
 import { endingsGap } from '../splitEndings/splitEndings.rules.js'; // feature: split-endings
-import { processorTriggers } from '../board/processorReads.js';
+import { twinsGap } from '../twinStickies/twinStickies.rules.js'; // feature: twin-stickies
+import { processorTriggers, wakesSliceProcessor } from '../board/processorReads.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
+import { openQuestionsOn } from '../openQuestions/openQuestions.js'; // feature: open-questions
 
 const seen = new WeakMap();   // state → { gaps, checked }
 
@@ -73,9 +75,10 @@ function check(state, slice, out) {
   const { els, events, commands, readModels, screens, automated, reads } = partsOf(state, slice);
   const mark = (el, kind) => { (out.checked[slice.id] ||= {})[el.id] = kind; };
   // from: the stickies the field could be added to (where the rule knows its source); holder: an event elsewhere that carries it
-  const gap = (el, field, why, fix, kind, { from = [], holder = null, fixes = null } = {}) => {
+  const gap = (el, field, why, fix, kind, { from = [], holder = null, fixes = null, refs = null, source = null } = {}) => {
     const g = { sliceId: slice.id, slice: title, elementId: el.id, sticky: el.name, field, why, fix, kind,
-      from: from.map(e => ({ id: e.id, name: e.name })), holder: holder ? { id: holder.id, name: holder.name } : null, ...(fixes ? { fixes } : {}) };
+      from: from.map(e => ({ id: e.id, name: e.name })), holder: holder ? { id: holder.id, name: holder.name } : null, ...(fixes ? { fixes } : {}),
+      ...(refs ? { refs: refs.map(e => ({ id: e.id, name: e.name })) } : {}), ...(source ? { source } : {}) };
     out.gaps.push(g);
     out.at.set(`${slice.id}|${el.id}|${field}`, g);
   };
@@ -93,10 +96,12 @@ function check(state, slice, out) {
   // (a slice with a command is a change: its read model, if any, is what an automation reads)
   if (!commands.length) readModels.forEach(el => {
     mark(el, 'readModel');
-    fieldsOf(el).filter(p => !systemSet(state, el, p) && !events.some(e => carries(e, p.name))).forEach(p => {
-      const holder = holderOf(state, p.name, events);
+    // an event that wakes the slice's automation is already on it, whether or not it was drawn in
+    const here = [...events, ...els.filter(e => e.type === 'processor').flatMap(pr => processorTriggers(state, pr.id)).map(t => state.elements[t.id]).filter(Boolean)];
+    fieldsOf(el).filter(p => !systemSet(state, el, p) && !here.some(e => carries(e, p.name))).forEach(p => {
+      const holder = holderOf(state, p.name, here);
       gap(el, p.name, `no event drawn into this view carries ${p.name}`,
-        holder ? `draw in an event that carries ${p.name} (e.g. ${holder.name}), or mark it set by the system` : `add ${p.name} to an event drawn into this view, or mark it set by the system`, 'readModel', { holder });
+        holder ? `draw in an event that carries ${p.name} (e.g. ${holder.name}), or mark it set by the system` : `add ${p.name} to an event drawn into this view, or mark it set by the system`, 'readModel', { holder, from: events.length === 1 ? events : [] });
     });
   });
 
@@ -106,13 +111,14 @@ function check(state, slice, out) {
   if (source?.from.length) commands.forEach(el => {
     mark(el, 'command');
     fieldsOf(el).filter(p => !systemSet(state, el, p) && !source.from.some(s => carries(s, p.name))).forEach(p =>
-      gap(el, p.name, source.why(p.name), source.fix(p.name), 'command', { from: source.from }));
+      gap(el, p.name, source.why(p.name), source.fix(p.name), 'command', { from: source.from, source: automated ? 'reads' : 'screen' }));
   });
 
   // A screen made from a Pad sketch: its inputs go to the command, its read models carry the fields it shows, its buttons send commands
   screenGaps(state, slice, screens, commands, gap);
   selectGaps(state, slice, screens, gap); // feature: screen-select
   if (commands.length) endingsGap(state, slice, commands, gap); // feature: split-endings
+  twinsGap(state, slice, gap, out.twins); // feature: twin-stickies
   // An automation reads a view: an input is always a read model, fed by events. One made the older way (an event
   // that wakes the processor, no read model) says so, once, on the first slice it sits in
   els.filter(el => el.type === 'processor' && !out.automations.has(el.id)).forEach(proc => {
@@ -128,7 +134,7 @@ function check(state, slice, out) {
     const used = new Set();
     getScenariosForSlice(slice.id, state).forEach(scn => (scn.given || []).forEach(g => {
       const el = state.elements[g.elementId];
-      if (!el || drawn.has(el.id) || used.has(el.id)) return;
+      if (!el || drawn.has(el.id) || used.has(el.id) || wakesSliceProcessor(state, slice, el)) return;   // its trigger counts as drawn
       used.add(el.id);
       gap(el, '(the event)', `a scenario's Given uses ${el.name}, which this slice doesn't draw in`, `draw ${el.name} into the slice`, 'given', { holder: el });
     }));
@@ -161,9 +167,11 @@ function check(state, slice, out) {
 //   tidy: [{ sliceId, slice, elementId, sticky, fields }]: the stickies with fields written as prose (one each, per slice),
 //   checked: sliceId → elementId → the rule that applies to that sticky there,
 //   at: 'sliceId|elementId|field' → its gap (a piece of prose too, with kind 'tidy') }
+const NONE = Object.freeze({ gaps: [], tidy: [], checked: {}, at: new Map(), automations: new Set(), twins: new Set() });
 export function fieldSources(state) {
+  if (!openQuestionsOn()) return NONE;   // feature: open-questions: put away for this book on this device (the agent tools always see them)
   if (seen.has(state)) return seen.get(state);
-  const out = { gaps: [], tidy: [], checked: {}, at: new Map(), automations: new Set() };
+  const out = { gaps: [], tidy: [], checked: {}, at: new Map(), automations: new Set(), twins: new Set() };
   if (state.kind !== 'literature' && !state.modelSource) state.sliceOrder.map(id => state.slices[id]).filter(s => s && !s.built).forEach(slice => check(state, slice, out));
   seen.set(state, out);
   return out;

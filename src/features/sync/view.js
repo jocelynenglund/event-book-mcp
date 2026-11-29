@@ -6,7 +6,6 @@ import { account, kept, isKept, shelfStatus, startSignIn, verifySignIn, signOut,
   serverLibrary, keepOnServer, download, onSyncChange, onPulled, syncAll, serverIds,
   holderOf, agentDeviceName, checkOut, checkIn, takeOver, onEditBlocked, isBuildShelf, syncModel, saveFacts } from './client.js';
 import { getCurrentModelId, isPreviewing, isFrozenCurrent, canEditCurrent, canArrangeCurrent, openModel } from '../../core/eventStore.js';
-import { sectionHead, sectionBody } from '../library/folds.js';
 import { openBoardSheet } from '../board/sheets/shared.js';
 import { hideAllSheets } from '../../ui/sheets.js';
 import { escapeHtml } from '../board/view.js';
@@ -17,7 +16,11 @@ import { isAgent } from '../library/sections.js';
 import { itsybitMark } from '../../ui/itsybitMark.js';
 import { byName } from '../../ui/byName.js';
 import { librarySignIn } from './librarySignIn.read.js';
-import { libraryAccountBar, saveChipButton, checkoutChipButton } from './sync.parts.js';
+import { librarySignInPill, saveChipButton, checkoutChipButton, missingBookFilterBar, missingBookList as missingBookListPart, missingBooksRowPart, missingBooksSheetPart } from './sync.parts.js';
+import { missingBookFilter } from './missingBookFilter.read.js';
+import { missingBooksRow } from './missingBooksRow.read.js';
+import { missingBooksSheet } from './missingBooksSheet.read.js';
+import { missingBookList } from './missingBookList.read.js';
 import { saveChip } from './saveChip.read.js';
 import { checkoutChip } from './checkoutChip.read.js';
 import { reviewOf } from '../review/client.js';
@@ -27,8 +30,9 @@ import { linkProblem } from '../linkLoading/linkLoadingState.read.js';
 
 const APP_URL = 'https://eventbook.itsybit.se/';
 
-// The line under "Bookshelves": sign in, or who's signed in
-export const accountBar = () => libraryAccountBar(librarySignIn());
+// The pill beside the ☰ menu: sign in, or who's signed in. Drawn into #syAccount (index.html) and again when the account changes
+export const accountPill = () => librarySignInPill(librarySignIn());
+export function drawAccountPill() { const el = document.getElementById('syAccount'); if (el) el.outerHTML = accountPill(); }
 
 // Where a kept shelf is checked out: here (✏️), on another device (🔒), to an agent
 // (the itsyBIT mark), or nowhere (☁). icon is HTML.
@@ -167,6 +171,7 @@ export function updateCheckoutBanner() {
 // The ☁ chip beside Share in an open book's top bar (Board, Outline, Pad): ☁ Save to library for a book only on this device,
 // then ✓ Saved / Saving… / ⚠ Not saved. Drawn from Save Chip; redrawn when a screen is and when the sync's status changes.
 export function updateSaveChip() {
+  drawAccountPill(); // the sign-in pill beside ☰ is drawn with the chips beside it
   updateLiveChip(); // feature: live-books: the Live / Polling chip beside it
   const id = getCurrentModelId();
   const inBook = !document.body.classList.contains('library-mode');
@@ -205,28 +210,50 @@ function agentBanner(h, modelId) {
     <button class="sy-agent-back" data-sync-action="takeover" data-model="${escapeHtml(modelId)}">Take back</button>`;
 }
 
+// The books not on this device, as the server listed them, and what is picked to narrow them (this visit only)
+let missingRows = [];
+let missingPick = { q: '', tags: [] };
+// The filter bar (search, tag chips) and the list under it, each drawn from its own view
+function drawMissingFilter() {
+  const slot = document.getElementById('syMissingFilterSlot');
+  if (slot) slot.innerHTML = missingBookFilterBar(missingBookFilter(missingRows, missingPick));
+}
+function drawMissingList() {
+  const slot = document.getElementById('syMissingListSlot');
+  if (slot) slot.innerHTML = missingBookListPart(missingBookList(missingRows, missingPick));
+}
+function pickMissingTag(tag) {
+  const on = missingPick.tags.includes(tag);
+  missingPick = { ...missingPick, tags: on ? missingPick.tags.filter(t => t !== tag) : [...missingPick.tags, tag] };
+  drawMissingFilter(); drawMissingList();
+}
+
 // After the library is drawn: the shelves on the server that this device doesn't have
 async function fillServerOnly() {
-  const slot = document.getElementById('syServerOnly');
-  if (!slot || !account()) return;
+  if (!document.getElementById('syMissing') || !account()) return;
   try {
     // On this device already: kept here, by their server id. A private book that happens to
     // have the same id (an old import) isn't it: downloading gives the shelf a book of its own
     const here = new Set(serverIds());
     const missing = (await serverLibrary()).filter(m => !here.has(m.modelId)).sort(byName);
-    const builds = missing.filter(m => m.app).length;
+    missingRows = missing;
+    // A tag that no book wears any more can't be picked: leave it out
+    const wearing = new Set(missing.flatMap(m => m.tags || []));
+    missingPick = { ...missingPick, tags: missingPick.tags.filter(t => wearing.has(t)) };
     const box = document.getElementById('syMissing');
-    if (box) box.innerHTML = sectionHead('missing', 'In your library, not on this device', String(missing.length), missing.length)
-      + sectionBody('missing', missing.length, (missing.length > 1 ? `<button class="sy-download-all" data-sync-action="download-all">⬇ Download all ${missing.length}</button>` : '')
-        // Only the build books (Jocelyn, 2026-11-07): the library says which (app, its published build's app)
-        + (builds && builds < missing.length ? `<button class="sy-download-all sy-download-builds" data-sync-action="download-builds">⬇ Download build books ${builds}</button>` : '')
-        + missing.map(m => `<button class="sy-missing" data-sync-action="download" data-model="${escapeHtml(m.modelId)}"${m.app ? ` data-build="${escapeHtml(m.app)}"` : ''} title="${escapeHtml(m.name || 'Untitled model')} · ${m.count} events${m.updatedAt ? ` · changed ${escapeHtml(new Date(m.updatedAt).toLocaleString())}` : ''}">⬇ ${escapeHtml(m.name || 'Untitled model')}${m.used ? ' <span class="sy-used" title="Has usage data">📈</span>' : ''} <span>${m.count} events</span></button>`).join(''));
-    // The "Not here" chip at the top
-    const chip = document.querySelector('[data-jump-count="missing"]');
-    if (chip) { chip.textContent = missing.length; chip.parentElement.disabled = !missing.length; chip.parentElement.classList.toggle('empty', !missing.length); }
+    if (box) {
+      // One dashed row on the home page; the list itself (search, tags, Download all) opens on its own sheet
+      box.innerHTML = missingBooksRowPart(missingBooksRow(missing));
+      drawMissingFilter(); drawMissingList();
+    }
   } catch (e) { /* offline: the bar still works */ }
 }
-export function afterLibraryRender() { fillServerOnly(); }
+// The home page's dashed row opens the list of the books not on this device on its own sheet
+export function openMissingBooks() {
+  openBoardSheet(missingBooksSheetPart(missingBooksSheet(missingRows)));
+  drawMissingFilter(); drawMissingList();
+}
+export function afterLibraryRender() { drawAccountPill(); fillServerOnly(); }
 
 // ---------- Sheets ----------
 
@@ -322,6 +349,8 @@ async function handle(t) {
       showToast('In step with your library');
       if (document.body.classList.contains('library-mode')) window.EventPad.showLibrary();
     }
+    else if (a === 'missing-tag') pickMissingTag(t.dataset.tag);
+    else if (a === 'missing-clear') { missingPick = { q: '', tags: [] }; drawMissingFilter(); drawMissingList(); }
     else if (a === 'download-all' || a === 'download-builds') {
       // Every book in the library that isn't here yet (or only its build books), one after another
       const builds = a === 'download-builds';
@@ -373,6 +402,12 @@ export function initSyncView() {
     const t = e.target.closest('[data-sync-action]');
     if (t) handle(t);
   });
+  // The search above the books not on this device: the list narrows as it is typed in (the box itself stays)
+  document.addEventListener('input', e => {
+    if (e.target?.dataset?.syncInput !== 'missing-q') return;
+    missingPick = { ...missingPick, q: e.target.value };
+    drawMissingList();
+  });
   onEditBlocked(id => openBlocked(id));
   // Which section each book is in (private or library) and who has it: a change
   // redraws the bookshelves; otherwise the badges update in place
@@ -381,7 +416,9 @@ export function initSyncView() {
   // The board's grips are drawn only where chapters can be arranged: checking a book out (or in) redraws it
   // (unknown until the first change, and per open book: the start-up sync used to settle it, now a quiet start-up doesn't)
   let lastArrangeable = null, lastBook = null;
+  drawAccountPill();
   onSyncChange(() => {
+    drawAccountPill();
     updateCheckoutBanner();
     updateSaveChip();
     const arrangeable = canArrangeCurrent(), book = getCurrentModelId();
@@ -393,8 +430,6 @@ export function initSyncView() {
     if (document.body.classList.contains('library-mode')) {
       if (moved) { window.EventPad.showLibrary(); return; }
       document.querySelectorAll('[data-sync-shelf]').forEach(el => { el.innerHTML = footMark(el.dataset.syncShelf); });
-      const bar = document.getElementById('syBar');
-      if (bar) bar.outerHTML = accountBar();
     }
   });
   // Events came down for the open book (another device wrote while it was open here): draw it again

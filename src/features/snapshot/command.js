@@ -7,18 +7,19 @@
 
 import { EventTypes } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
+import { SNAPSHOT_KEYS } from './keys.js';
 
-// What a snapshot keeps: the projected state, less what's worked out again on load
-const KEEP = ['elements', 'slices', 'connections', 'scenarios', 'sliceOrder', 'chapters', 'chapterOrder',
-  'parts', 'arranged', 'flows', 'modelName', 'modelDescription', 'preface', 'tags', 'updateRoles', 'modelSource', 'sliceDecisions', 'follow', 'pad'];
-
-KEEP.push('outlineGoals'); // feature: outline-goals
+const KEEP = SNAPSHOT_KEYS;
 
 export function snapshotEvents(events) {
   const state = projectState(events);
   const kept = Object.fromEntries(KEEP.map(k => [k, state[k]]));
   // Automations inferred from older models are inferred again; don't freeze them in
   kept.slices = Object.fromEntries(Object.entries(state.slices).filter(([id]) => !id.startsWith('au_inferred_')));
+  // A published edition's freezing is its own life; the draft number and the latest build come along
+  kept.edition = { draft: state.edition?.draft ?? 1, lastBuild: state.edition?.lastBuild ?? null };
+  // A field's mapping remembers which source a legacy FieldMapped wrote (the next one replaces it): not enumerable in the state, so said here
+  kept.elements = Object.fromEntries(Object.entries(state.elements).map(([id, el]) => [id, !el.mappings ? el : { ...el, mappings: Object.fromEntries(Object.entries(el.mappings).map(([k, m]) => [k, { ...m, legacy: m.legacy ?? null }])) }]));
   return snapshotOf(kept, events.length);
 }
 

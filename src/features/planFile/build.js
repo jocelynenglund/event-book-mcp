@@ -12,10 +12,12 @@ import * as c from '../board/command.js';
 import * as sc from '../scenarios/command.js';
 import * as ol from '../outline/command.js';
 import { parseFieldList } from '../fieldMapping/fieldText.js';
+import { stampNewBook } from '../imprint/imprint.command.js'; // feature: imprint
 import { addFieldSource } from '../fieldMapping/command.js';
 import { propOf } from '../fieldMapping/mappings.js';
 import { parseRows } from '../viewQueries/query.js';
 import { fieldKey, parsePropertyText } from '../../core/constants.js';
+import { hasExternalMark, withoutExternalMark } from '../../core/stickyNames.js';
 import { setScreenFieldsFromText } from '../screenSelect/screenSelect.command.js'; // feature: screen-select
 import { storageError, storageFromSpec } from '../storedElsewhere/storedElsewhere.rules.js'; // feature: stored-elsewhere
 
@@ -241,7 +243,10 @@ export function elementByName(type, name) {
   const hit = ol.findByName(type, name, state());
   if (hit) return hit.id;
   const id = c.newId('el');
-  es.appendEvent(es.EventTypes.ElementCreated, { elementId: id, elementType: type, name: name.trim() });
+  // An event written with its "(external)" marker is another system's: made once, under its own name
+  const external = type === 'event' && hasExternalMark(name);
+  es.appendEvent(es.EventTypes.ElementCreated, { elementId: id, elementType: type, name: external ? withoutExternalMark(name) : name.trim() });
+  if (external) es.appendEvent(es.EventTypes.ElementExternalSet, { elementId: id, external: true });
   return id;
 }
 
@@ -378,6 +383,7 @@ export function checkPlan(plan) {
 // The plan as a new book, opened. Returns { chapters, slices, scenarios }. Check it with checkPlan first.
 export function buildPlan(plan) {
   es.createModel();
+  stampNewBook(); // feature: imprint
   const counts = { chapters: 0, slices: 0, scenarios: 0 };
   es.withoutSaving(() => {
     c.nameModel(plan.name.trim());
