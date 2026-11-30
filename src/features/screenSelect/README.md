@@ -25,7 +25,7 @@ when the text no longer says it.
 
 ## Where it shows
 
-- **Wireframe** (Pad note, board sticky, slice page, screen editor preview): a checkbox list or a radio list with "from ‹View›" (small), a hidden field greyed and
+- **Wireframe** (Pad note, board sticky, slice page, screen editor preview): a pick-one dropdown (the view name muted, ▾) or a pick-many checkbox list ("from ‹View›" caption, 3 placeholder rows), a hidden field greyed and
   dashed with a "hidden" tag, `*` after a required input, "optional" after an optional one (`screenSelect.draw.js`, called by `screenWire.parts.js`).
 - **Fields lists** (outline, details, cards): `propLabel` wears the mark: `guests ☑ from Guest List`, `size ◉ from Sizes`, `‹requestId› hidden`, `email *`, `note (optional)`.
 - **Completeness**: a select whose view is not a read model in the book is a gap `‹Screen›.‹field›: options from ‹View›, which isn't in the book` (kind `screenSelect`, in the first

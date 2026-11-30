@@ -13,6 +13,7 @@
 // ===========================================
 
 import { titleCase, camelCase } from './padNote.rules.js';
+import { fieldKey } from '../../core/constants.js';
 import { readOn, pagesNote } from '../pages/screenOn.rules.js'; // feature: pages
 import { inputPart, selectPart, hiddenPart, fieldLine, inputExtras } from '../screenSelect/screenSelect.rules.js'; // feature: screen-select
 
@@ -109,7 +110,49 @@ export const relabelButton = (text, label, to) => String(text ?? '').replace(/\(
 // candidates? } by name, `candidates` being the commands a button may mean, the slice's own by default) what the slice is about is lit and
 // the rest dim: in a command slice its inputs and the button that sends its command (the read models dim), in a view slice that read model
 // (the inputs, buttons and other read models dim). Plain text is never dim. With no focus, or a slice with neither, nothing is.
-export function wireframe(text, focus = null) {
+//
+// `book` (liveViews(state, screenId)): the read models the screen sits with. A { View } box naming one of them draws THAT view's real name and current fields, whatever
+// field list the text has (the screen shows the view, so the two cannot drift apart); a box naming none draws the text's fields, a sketch of a view to come.
+// With a screen's id, only the read models of the slices that screen sits on (a screen can sit on several view slices: its boxes follow those views); a box naming a
+// view the screen is not with stays as typed, a view to come.
+export function liveViews(state, screenId = null) {
+  const with_ = screenId ? new Set(Object.values(state?.slices || {}).filter(s => s.elements.includes(screenId)).flatMap(s => s.elements)) : null;
+  return Object.values(state?.elements || {}).filter(e => e.type === 'readModel' && (!with_ || with_.has(e.id))).map(e => ({ id: e.id, name: e.name, fields: (e.properties || []).map(p => p.name) }));
+}
+// A field as the sketch and the view each spell it, one way ("Unit price", "unitPrice" and "lines []" are the same field as their camelCase)
+export const fieldNorm = name => camelCase(fieldKey(name)).toLowerCase();
+const sameFields = (a, b) => a.length === b.length && a.every(f => b.some(g => fieldNorm(g) === fieldNorm(f)));
+const BOX = /\[[^[\]]*\]\{[^{}]*\}|\([^()]*\)\{[^{}]*\}|\{([^{}]*)\}/g;   // a pick box ([ ]{View}, ( ){View}) is not a view box
+
+// The sketch with each { View: fields } box naming a view of the book (`views`: liveViews) written with that view's fields and real name, the rest as typed.
+// The screen and the view are one list: a box whose fields already are the view's (in any order, any spelling), a box written whole ({ View }, all of it) and a box
+// naming no view (a view to come) are left alone.
+export function syncBoxes(text, views) {
+  return String(text ?? '').replace(BOX, (all, inside) => {
+    const colon = inside === undefined ? -1 : inside.indexOf(':');
+    if (colon < 0) return all;
+    const view = views.find(v => same(v.name, inside.slice(0, colon)));
+    const typed = inside.slice(colon + 1).split(',').map(camelCase).filter(Boolean);
+    if (!view || sameFields(typed, view.fields)) return all;
+    return `{ ${view.name}${view.fields.length ? `: ${view.fields.join(', ')}` : ''} }`;
+  });
+}
+
+// The fields a sketch's { View: fields } boxes list that the view of the book lacks: [{ view (its id), name, fields: [camelCase] }]
+export function fieldsToAdd(text, views) {
+  return parseScreen(text).readModels.filter(rm => !rm.whole).flatMap(rm => {
+    const view = views.find(v => same(v.name, rm.name));
+    const lacking = view ? rm.fields.filter(f => !view.fields.some(g => fieldNorm(g) === fieldNorm(f))) : [];
+    return lacking.length ? [{ view: view.id, name: view.name, fields: lacking }] : [];
+  });
+}
+
+const live = (p, book) => {
+  const view = book.find(v => same(v.name, p.name));
+  return view ? { ...p, name: view.name, fields: [...view.fields], whole: !view.fields.length } : p;
+};
+
+export function wireframe(text, focus = null, book = []) {
   const screen = parseScreen(text), commands = focus?.commands || [], views = focus?.readModels || [];
   const sends = label => { const { command } = matchButton(label, focus?.candidates || commands); return !!command && commands.some(c => same(c, command)); };
   const dimmed = p => {
@@ -117,5 +160,5 @@ export function wireframe(text, focus = null) {
     if (views.length) return ['input', 'select', 'hidden', 'button'].includes(p.type) || (p.type === 'readModel' && !views.some(v => same(v, p.name)));
     return false;
   };
-  return { title: screen.title, empty: !screen.title && !screen.lines.length, lines: screen.lines.map(l => l.parts.map(p => ({ ...p, dim: dimmed(p) }))), ...wireframeExtras.reduce((all, extra) => ({ ...all, ...extra(screen, focus) }), {}) };
+  return { title: screen.title, empty: !screen.title && !screen.lines.length, lines: screen.lines.map(l => l.parts.map(p => ({ ...(p.type === 'readModel' ? live(p, book) : p), dim: dimmed(p) }))), ...wireframeExtras.reduce((all, extra) => ({ ...all, ...extra(screen, focus) }), {}) };
 }

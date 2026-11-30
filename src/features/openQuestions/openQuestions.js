@@ -31,6 +31,9 @@ export function toggleOpenQuestions() {
   return next;
 }
 
+// Put the questions on (or away) for one book: where a link lands on its open questions
+export function setOpenQuestions(id, on) { if (id) write(id, on ? 'on' : 'off'); }
+
 // A book that starts with the questions put away (unless somebody already chose)
 export function markNewBook(id) {
   if (id && read(id) === null) write(id, 'off');

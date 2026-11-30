@@ -24,7 +24,7 @@ import { fieldKey } from '../../core/constants.js';
 import { getScenariosForSlice, sliceTitle } from '../../core/projections.js';
 import { tidyOf, isPlainName } from './tidy.js';
 import { mappingOf, itemField } from '../fieldMapping/mappings.js';
-import { screenGaps } from './screenGaps.js';
+import { screenGaps, viewNotes, shownOnScreen } from './screenGaps.js';
 import { selectGaps } from '../screenSelect/screenSelect.gaps.js'; // feature: screen-select
 import { endingsGap } from '../splitEndings/splitEndings.rules.js'; // feature: split-endings
 import { twinsGap } from '../twinStickies/twinStickies.rules.js'; // feature: twin-stickies
@@ -98,7 +98,7 @@ function check(state, slice, out) {
     mark(el, 'readModel');
     // an event that wakes the slice's automation is already on it, whether or not it was drawn in
     const here = [...events, ...els.filter(e => e.type === 'processor').flatMap(pr => processorTriggers(state, pr.id)).map(t => state.elements[t.id]).filter(Boolean)];
-    fieldsOf(el).filter(p => !systemSet(state, el, p) && !here.some(e => carries(e, p.name))).forEach(p => {
+    fieldsOf(el).filter(p => !systemSet(state, el, p) && !here.some(e => carries(e, p.name)) && !shownOnScreen(state, el, p.name)).forEach(p => {   // a field a screen shows needs no event: the projection may compute it
       const holder = holderOf(state, p.name, here);
       gap(el, p.name, `no event drawn into this view carries ${p.name}`,
         holder ? `draw in an event that carries ${p.name} (e.g. ${holder.name}), or mark it set by the system` : `add ${p.name} to an event drawn into this view, or mark it set by the system`, 'readModel', { holder, from: events.length === 1 ? events : [] });
@@ -117,6 +117,7 @@ function check(state, slice, out) {
   // A screen made from a Pad sketch: its inputs go to the command, its read models carry the fields it shows, its buttons send commands
   screenGaps(state, slice, screens, commands, gap);
   selectGaps(state, slice, screens, gap); // feature: screen-select
+  out.notes.push(...viewNotes(state, slice, readModels, title));
   if (commands.length) endingsGap(state, slice, commands, gap); // feature: split-endings
   twinsGap(state, slice, gap, out.twins); // feature: twin-stickies
   // An automation reads a view: an input is always a read model, fed by events. One made the older way (an event
@@ -164,14 +165,20 @@ function check(state, slice, out) {
 }
 
 // { gaps: [{ sliceId, slice, elementId, sticky, field, why, fix, kind, from, holder }] in the slices' order,
+//   notes: [{ sliceId, slice, elementId, sticky, field, why }]: soft remarks, never gaps and never counted (a view field no screen shows),
 //   tidy: [{ sliceId, slice, elementId, sticky, fields }]: the stickies with fields written as prose (one each, per slice),
 //   checked: sliceId → elementId → the rule that applies to that sticky there,
 //   at: 'sliceId|elementId|field' → its gap (a piece of prose too, with kind 'tidy') }
-const NONE = Object.freeze({ gaps: [], tidy: [], checked: {}, at: new Map(), automations: new Set(), twins: new Set() });
+const NONE = Object.freeze({ gaps: [], notes: [], tidy: [], checked: {}, at: new Map(), automations: new Set(), twins: new Set() });
 export function fieldSources(state) {
   if (!openQuestionsOn()) return NONE;   // feature: open-questions: put away for this book on this device (the agent tools always see them)
+  return fieldSourcesAll(state);
+}
+
+// The same, whatever the switch says: it only hides questions on screen (the home tray counts every plan's, the agent tools see them)
+export function fieldSourcesAll(state) {
   if (seen.has(state)) return seen.get(state);
-  const out = { gaps: [], tidy: [], checked: {}, at: new Map(), automations: new Set(), twins: new Set() };
+  const out = { gaps: [], notes: [], tidy: [], checked: {}, at: new Map(), automations: new Set(), twins: new Set() };
   if (state.kind !== 'literature' && !state.modelSource) state.sliceOrder.map(id => state.slices[id]).filter(s => s && !s.built).forEach(slice => check(state, slice, out));
   seen.set(state, out);
   return out;

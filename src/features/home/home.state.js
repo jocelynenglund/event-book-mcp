@@ -6,7 +6,7 @@
 
 const WEEK_KEY = 'eventbook:home-week-open';
 
-const now = { pick: 'all', project: null, tagsOpen: false, deskAll: false };
+const now = { pick: 'all', project: null, projectName: null, tagsOpen: false, deskAll: false };
 
 export const homeFilter = () => ({ ...now });
 export const setHomeFilter = patch => { Object.assign(now, patch); };

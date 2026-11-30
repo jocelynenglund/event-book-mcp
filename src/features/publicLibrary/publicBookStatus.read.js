@@ -6,17 +6,19 @@
 
 import { dayText } from './publicLibraryShelf.read.js';
 import { publicBookAddress } from './publicBookAddress.rules.js';
+import { PUBLIC_NOTE } from '../screenPictures/pictureSheet.read.js'; // feature: screen-pictures
 
 export const TITLE_MAX = 80, BLURB_MAX = 200;
 
 // address: the app's address without a query (origin + path), for the book's link.
 // name: the book's name. kept: it is kept on the server. signedIn. answer: GET /models/{id}/public (null: not reached).
 // -> { link (the book's one address, ?pub=<publicId>: it always opens the newest version; '' when not published), state: 'signed-out' | 'not-kept' | 'unavailable' | 'unpublished' | 'published', name, title, blurb, line, warning, goesPublic, limits }
-export function publicBookStatus({ name = '', kept = false, signedIn = false, answer = null, address = '' } = {}) {
+export function publicBookStatus({ name = '', kept = false, signedIn = false, answer = null, address = '', pictures = 0 } = {}) {
   const base = {
     name, title: name, blurb: '', line: '', link: '', limits: { title: TITLE_MAX, blurb: BLURB_MAX },
     warning: 'Anyone can read this book. Check it has no real names or work details.',
-    goesPublic: 'The model, its scenarios and Pad · not comments, not who wrote what.'
+    goesPublic: 'The model, its scenarios and Pad · not comments, not who wrote what.',
+    picturesNote: pictures > 0 ? PUBLIC_NOTE : null // feature: screen-pictures
   };
   if (!signedIn) return { ...base, state: 'signed-out', line: 'Sign in to your library first: a public book is published from it.' };
   if (!kept) return { ...base, state: 'not-kept', line: 'Keep this book on the server first: a public book is published from your library.' };

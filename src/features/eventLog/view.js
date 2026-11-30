@@ -3,7 +3,13 @@
 // ===========================================
 
 import { eventLogEntries } from './eventLogEntries.read.js';
-import { eventLogItem } from './eventLog.parts.js';
+import { eventLogTitle } from './eventLogTitle.read.js';
+import { eventLogItem, eventLogTitleLine } from './eventLog.parts.js';
+
+// The panel's title line: "Events · ‹book name›"
+export function renderEventLogTitle() {
+  return eventLogTitleLine(eventLogTitle());
+}
 
 // Render event log list
 export function renderEventLog() {

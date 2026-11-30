@@ -8,7 +8,7 @@
 // ===========================================
 
 import { getOrderedSlices, sliceRef, sliceTitle } from '../../core/projections.js';
-import { wireframe } from '../pad/padScreen.rules.js';
+import { wireframe, liveViews } from '../pad/padScreen.rules.js';
 import { journeyOf } from './pages.rules.js';
 
 export function pagesStoryboard(state) {
@@ -18,7 +18,7 @@ export function pagesStoryboard(state) {
     const el = state.elements[id], slice = firstSlice(id);
     return {
       screenId: id, name: el.name, sketch: el.sketch || '',
-      wire: { key: `${pageKey}:${id}`, ...wireframe(el.sketch || el.name, { commands: [], readModels: [] }) },
+      wire: { key: `${pageKey}:${id}`, ...wireframe(el.sketch || el.name, { commands: [], readModels: [] }, liveViews(state, id)) },
       slice: slice ? { sliceId: slice.id, ref: sliceRef(state, slice.id), title: sliceTitle(slice, state) } : null
     };
   };

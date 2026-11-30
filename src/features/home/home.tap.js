@@ -10,14 +10,17 @@ import { setHomeFilter, homeFilter, weekOpen, setWeekOpen } from './home.state.j
 import { weekToggle } from './weekToggle.read.js';
 import { trayList } from './trayList.read.js';
 import { homeWeekToggle, homeTrayList } from './home.parts.js';
+import { goToWork } from './trayGo.js';
+import { retireCounts } from './retireCheck.js';
 
 export function homeTap(t, a, { render, books, after = () => {} }) {
   if (a === 'desk-all') { setHomeFilter({ deskAll: !homeFilter().deskAll }); render(); }
   else if (a === 'shelf-filter') { setHomeFilter({ pick: t.dataset.filter }); render(); }
   else if (a === 'tags-toggle') { setHomeFilter({ tagsOpen: !homeFilter().tagsOpen }); render(); }
-  else if (a === 'project') { setHomeFilter({ project: t.dataset.project, pick: 'all' }); render(); window.scrollTo?.({ top: document.querySelector('.home-shelves')?.offsetTop ?? 0, behavior: 'smooth' }); }
-  else if (a === 'project-clear') { setHomeFilter({ project: null }); render(); }
-  else if (a === 'tray') openBoardSheet(homeTrayList(trayList(books(), t.dataset.slip)));
+  else if (a === 'project') { setHomeFilter({ project: t.dataset.project, projectName: t.dataset.projectName || t.dataset.project, pick: 'all' }); render(); window.scrollTo?.({ top: document.querySelector('.home-shelves')?.offsetTop ?? 0, behavior: 'smooth' }); }
+  else if (a === 'project-clear') { setHomeFilter({ project: null, projectName: null }); render(); }
+  else if (a === 'tray') { const all = books(); openBoardSheet(homeTrayList(trayList(all, t.dataset.slip, { retire: retireCounts(all) }))); }
+  else if (a === 'tray-go') goToWork(t.dataset.slip, t.dataset.model);
   else if (a === 'week-toggle') {
     setWeekOpen(!weekOpen());
     document.getElementById('homeWeek')?.setAttribute('data-open', String(weekOpen()));

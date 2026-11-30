@@ -25,11 +25,13 @@ import { fieldKey } from '../../core/constants.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
 import { alternateRowFlowTagExtra } from '../alternateFlows/alternateRowFlowTag.read.js'; // feature: alternate-flows
 import { outlineAlternateNoteExtra } from '../cloneSlice/outlineAlternateNote.read.js'; // feature: clone-slice
+import { outlineScreenPictures } from '../screenPictures/outlineScreenPictures.read.js'; // feature: screen-pictures
 
 // What other features add to a row: (state, slice) → { kind, view } or null (the row draws each, by its kind: outline.parts.js)
 const rowExtraViews = [
   outlineAlternateNoteExtra, // feature: clone-slice
   alternateRowFlowTagExtra, // feature: alternate-flows
+  outlineScreenPictures, // feature: screen-pictures
 ];
 
 // Short enough to leave the slice name room on a phone; the colour bar says the rest

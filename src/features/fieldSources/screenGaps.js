@@ -7,11 +7,14 @@
 //     model (else the first slice the screen is in) (fix: add the field to the read model); a read model written whole, or one nowhere on the book, is not checked;
 //   - a ( Button ) sends a command, matched by name among the book's commands: one that fits none, or several, is a gap, once, in the
 //     first slice the screen is in (fix: pick the command: the button is relabelled with its name in the sketch).
+// A sketch and its view are one list (pad/sketchViews.command.js keeps them so), so a field the text lists and the view lacks is rare: a gap, as above.
+// Two more things come of it: a view field a screen's box lists is shown, and needs no event that carries it (a projection may compute it: never a
+// question); and a field of a view that is shown on some screen, but that no screen's box lists, is a soft NOTE ("no screen shows it"), never a gap.
 // Each gap carries its fixes (`fixes`, ids in fixes.js).
 // ===========================================
 
 import { fieldKey } from '../../core/constants.js';
-import { parseScreen, matchButton, fitting, inputsForCommand } from '../pad/padScreen.rules.js';
+import { parseScreen, matchButton, fitting, inputsForCommand, fieldNorm } from '../pad/padScreen.rules.js';
 
 const carries = (el, name) => (el.properties || []).some(p => fieldKey(p.name) === fieldKey(name));
 const lower = s => String(s ?? '').trim().toLowerCase();
@@ -47,4 +50,24 @@ export function screenGaps(state, slice, screens, commands, gap) {
         'pick the command ' + b.label + ' sends', 'screenButton', { refs: fits.map(n => ({ id: idOf(n), name: n })), fixes: picks.map(n => ({ id: `button|${screen.id}|${b.label}|${idOf(n)}`, kind: 'pick', label: `Send ${n} from ${b.label}` })) });
     });
   });
+}
+
+// The boxes of every screen sketch naming this view: [{ whole, fields }]
+// (only screens that sit in a slice with the view: a screen shows the views of its own slices)
+const boxesOf = (state, view) => {
+  const with_ = new Set(Object.values(state.slices).filter(s => s.elements.includes(view.id)).flatMap(s => s.elements));
+  return Object.values(state.elements).filter(e => e.type === 'screen' && e.sketch && with_.has(e.id))
+    .flatMap(screen => parseScreen(screen.sketch).readModels.filter(rm => lower(rm.name) === lower(view.name)));
+};
+
+// Is this field of the view listed by a screen's box (or the box is written whole, which shows every field)?
+export const shownOnScreen = (state, view, field) => boxesOf(state, view).some(rm => rm.whole || rm.fields.some(f => fieldNorm(f) === fieldNorm(field)));
+
+// Soft notes for the view in this slice (only in the first slice it is in): its fields no screen shows, when some screen shows the view.
+// -> [{ sliceId, slice, elementId, sticky, field, why, kind: 'note' }]
+export function viewNotes(state, slice, readModels, title) {
+  const first = id => state.sliceOrder.map(s => state.slices[s]).find(s => s?.elements.includes(id));
+  return readModels.filter(v => first(v.id)?.id === slice.id && boxesOf(state, v).length).flatMap(v =>
+    (v.properties || []).filter(p => !shownOnScreen(state, v, p.name)).map(p =>
+      ({ sliceId: slice.id, slice: title, elementId: v.id, sticky: v.name, field: p.name, why: `${p.name} on ${v.name}: no screen shows it`, kind: 'note' })));
 }

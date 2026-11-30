@@ -7,11 +7,11 @@
 // with a sketch (or a slice that is not there). The key tells the same screen apart in each slice it is in.
 // ===========================================
 
-import { wireframe } from './padScreen.rules.js';
+import { wireframe, liveViews } from './padScreen.rules.js';
 
 export function screenInSlice(state, sliceId, elementId) {
   const el = state.elements[elementId], slice = state.slices[sliceId];
   if (el?.type !== 'screen' || !el.sketch || !slice) return null;
   const named = type => slice.elements.map(id => state.elements[id]).filter(e => e?.type === type).map(e => e.name);
-  return { key: `${sliceId}:${elementId}`, ...wireframe(el.sketch, { commands: named('command'), readModels: named('readModel') }) };
+  return { key: `${sliceId}:${elementId}`, ...wireframe(el.sketch, { commands: named('command'), readModels: named('readModel') }, liveViews(state, elementId)) };
 }

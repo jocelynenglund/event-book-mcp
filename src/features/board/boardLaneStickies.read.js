@@ -16,11 +16,13 @@ import { stickyFieldMappings, mappedFrom } from '../fieldMapping/stickyFieldMapp
 import { screenInSlice } from '../pad/screenInSlice.read.js';
 import { screenPageChipsExtra } from '../pages/screenPageChips.read.js'; // feature: pages
 import { screenComponentsExtra } from '../componentSnapshots/screenComponents.read.js'; // feature: component-snapshots
+import { screenPictureOnCard } from '../screenPictures/screenPictureOnCard.read.js'; // feature: screen-pictures
 
 // What other features add to a sticky: (state, element) → { kind, view } or null (the Board card draws each, by its kind: board.parts.js)
 const cardExtraViews = [
   screenPageChipsExtra, // feature: pages
   screenComponentsExtra, // feature: component-snapshots
+  screenPictureOnCard, // feature: screen-pictures
 ];
 import { slicesHolding } from './sheets/stickyPlaces.read.js';
 

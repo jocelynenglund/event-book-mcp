@@ -35,7 +35,32 @@ let currentModelId = FIRST_MODEL;
 const DB_NAME = 'eventpad';
 const DB_STORE = 'streams';                    // model id → its events, as JSON text
 let db = null;                                 // null: streams live in localStorage
-const streams = new Map();                     // IndexedDB mode: model id → events, in memory
+// IndexedDB mode: model id → events, in memory. A stream is read from IndexedDB as JSON text and only parsed the first time something
+// asks for it (feature: home-fast): the bookshelves draw from small per-book summaries, so a start that only shows them parses nothing
+class Streams extends Map {
+  #raw = new Map();                            // id → JSON text not parsed yet
+  setRaw(id, json) { super.delete(id); this.#raw.set(id, json); }
+  isParsed(id) { return super.has(id); }
+  hasAny(id) { return this.#raw.has(id) ? this.#raw.get(id).trim() !== '[]' : (super.get(id) || []).length > 0; }
+  has(id) { return super.has(id) || this.#raw.has(id); }
+  get(id) {
+    if (this.#raw.has(id)) {
+      const json = this.#raw.get(id);
+      this.#raw.delete(id);
+      let events = [];
+      try { events = JSON.parse(json); } catch (e) { /* unreadable: as good as empty, like a stream that could not be loaded */ }
+      parsedCount++;
+      super.set(id, Array.isArray(events) ? events : []);
+    }
+    return super.get(id);
+  }
+  set(id, v) { this.#raw.delete(id); return super.set(id, v); }
+  delete(id) { this.#raw.delete(id); return super.delete(id); }
+  clear() { this.#raw.clear(); super.clear(); }
+}
+const streams = new Streams();
+let parsedCount = 0;                           // how many streams were parsed since the page loaded (the performance guard reads it)
+export const streamsParsed = () => parsedCount;
 const sizes = new Map();                       // model id → JSON length, as last written
 let roomLeft = Infinity;                       // bytes left, from navigator.storage.estimate
 
@@ -83,7 +108,7 @@ export function initStore() {
       const [keys, values] = await Promise.all([request(store.getAllKeys()), request(store.getAll())]);
       keys.forEach((id, i) => {
         const json = values[i] || '[]';
-        try { streams.set(id, JSON.parse(json)); sizes.set(id, json.length); } catch (e) { /* unreadable: skip it */ }
+        if (typeof json === 'string' && json.startsWith('[')) { streams.setRaw(id, json); sizes.set(id, json.length); } // parsed when first asked for
       });
 
       // One-time move: streams still in localStorage (newer than anything here, if both)
@@ -181,6 +206,18 @@ export function modelSize(id) {
   return (localStorage.getItem(streamKey(id)) || '[]').length;
 }
 
+// A stamp for each book (id → text) that changes whenever its events do: every write touches the library index (updatedAt) and the
+// stored size follows the write. A book with a write still on its way has none (null): nothing may be remembered by it yet.
+// The bookshelves remember what they worked out of a book by its stamp (features/home/bookSummary.js). // feature: home
+export function bookStamps() {
+  const out = new Map();
+  for (const m of readIndex()) {
+    if (db && pending.has(m.id)) { out.set(m.id, null); continue; }
+    out.set(m.id, `${m.updatedAt || ''}|${db ? sizes.get(m.id) ?? '-' : (localStorage.getItem(streamKey(m.id)) || '').length}`);   // '-': never written, so empty
+  }
+  return out;
+}
+
 // What eventPAD uses on this device, in bytes: the browser's estimate when it gives one,
 // else the models' streams added up
 export async function storageUsage() {
@@ -217,6 +254,12 @@ function touch(id) {
 export function historyOf(events) {
   const snapshot = events[0]?.type === EventTypes.ModelSnapshot;
   return { snapshot, changes: snapshot ? events.length - 1 : events.length };
+}
+
+// Does the book hold any event? (answered from the stored text when the stream has not been parsed: nothing is replayed to say so)
+export function hasEvents(id) {
+  if (db) return streams.hasAny(id);
+  return (localStorage.getItem(streamKey(id)) || '[]').trim() !== '[]';
 }
 
 // A book's stored events themselves, not a copy: read only. null without IndexedDB

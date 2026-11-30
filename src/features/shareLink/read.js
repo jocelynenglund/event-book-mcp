@@ -7,6 +7,7 @@
 
 import { projectState } from '../../core/projections.js';
 import { scopeOf } from '../shareImage/scope.js';
+import { picturesKept } from '../screenPictures/screenPictures.rules.js'; // feature: screen-pictures
 
 const inferred = id => id.startsWith('au_inferred_'); // inferred again on load: never frozen in
 
@@ -26,6 +27,7 @@ export function shareLinkSnapshot(source, scope = null, { keepPad = false } = {}
     tags: book.tags, updateRoles: book.updateRoles, modelSource: book.modelSource, sliceDecisions: book.sliceDecisions, follow: book.follow,
     pad: book.pad   // the sketch comes along: a shared book shows it
   };
+  if (book.screenshots) kept.screenshots = book.screenshots; // feature: screen-pictures
   if (!whole) {
     const scenarios = Object.fromEntries(Object.entries(book.scenarios).filter(([, s]) => s.sliceId in slices));
     // The stickies the slices hold, and the ones their scenarios name
@@ -49,5 +51,6 @@ export function shareLinkSnapshot(source, scope = null, { keepPad = false } = {}
       pad: keepPad ? book.pad : { notes: {}, frames: {} }   // a scoped share is some slices, not the sketch round them (unless the link opens on the Pad)
     });
   }
+  if (kept.screenshots) kept.screenshots = picturesKept(kept.screenshots, kept.elements); // feature: screen-pictures
   return { name: book.modelName, description: book.modelDescription, state: kept };
 }

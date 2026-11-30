@@ -9,7 +9,8 @@
 // (feature: home, see README.md)
 // ===========================================
 
-import { activityOf, weekOf, dayIndex } from './home.rules.js';
+import { weekOf, dayIndex } from './home.rules.js';
+import { activityOf, summariesOf } from './bookSummary.js';
 
 const CARDS = [
   { key: 'sketched', label: 'Slices sketched', kinds: ['sketched'] },
@@ -19,18 +20,20 @@ const CARDS = [
   { key: 'answered', label: 'Open questions answered', kinds: ['answered'] }
 ];
 
-// "▲ 18%" up from last week, "▼ 4%", "▲ new" from nothing, "＝" the same, nothing when both weeks are empty
+// "▲ 18%" up from last week, "▼ 4%" (when last week was 10 or more), "▲ +2" / "▼ −3" (when it was under 10), "▲ new" from nothing, "＝" the same, nothing when both weeks are empty
 export function deltaOf(now, was) {
   if (!now && !was) return null;
   if (now === was) return { dir: 'flat', text: '＝' };
   if (!was) return { dir: 'up', text: '▲ new' };
-  const pct = Math.round(Math.abs(now - was) / was * 100);
-  return { dir: now > was ? 'up' : 'down', text: `${now > was ? '▲' : '▼'} ${pct}%` };
+  const up = now > was, arrow = up ? '▲' : '▼';
+  // Against a small week a percentage swings wildly ("4060%"): show the plain change
+  if (was < 10) return { dir: up ? 'up' : 'down', text: `${arrow} ${up ? '+' : '−'}${Math.abs(now - was)}` };
+  return { dir: up ? 'up' : 'down', text: `${arrow} ${Math.round(Math.abs(now - was) / was * 100)}%` };
 }
 
 export function proofSheet(books, { now = new Date() } = {}) {
   const week = weekOf(now);
-  const blank = !books.some(b => (b.events || []).length);
+  const blank = !summariesOf(books).some(s => s.has);
   const acts = blank ? [] : activityOf(books);
   const cards = CARDS.map(c => {
     const mine = acts.filter(a => c.kinds.includes(a.kind));

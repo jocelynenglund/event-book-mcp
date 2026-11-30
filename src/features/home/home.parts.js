@@ -68,7 +68,7 @@ export function homePrintRuns(v) {
   return `<div class="hm-runs hm-more" data-component="Home print runs" data-key="runs">
     <div class="hm-bar"><h3 class="hm-h hm-h3"><span class="hm-dot" aria-hidden="true"></span>Print runs</h3></div>
     <ul class="hm-list">${v.rows.map(r => `
-      <li><button class="hm-run" data-library-action="project" data-project="${escapeHtml(r.key)}" aria-label="Show the books of ${escapeHtml(r.project)}">
+      <li><button class="hm-run" data-library-action="project" data-project="${escapeHtml(r.key)}" data-project-name="${escapeHtml(r.project)}" aria-label="Show the books of ${escapeHtml(r.project)}">
         <span class="hm-run-name">${escapeHtml(r.project)}</span>
         ${bars(r.bars, { w: 4, gap: 3, h: 18 })}
         <span class="hm-stamps">${stamp('refined', 'REFINED', r.refined)}${stamp('built', 'BUILT', r.built)}${stamp('published', 'PUBLISHED', r.published)}</span>
@@ -82,13 +82,14 @@ export function homePrintingLog(v) {
   if (!v.shown) return '';
   return `<div class="hm-log hm-more" data-component="Home printing log" data-key="log">
     <div class="hm-bar"><h3 class="hm-h hm-h3"><span class="hm-dot" aria-hidden="true"></span>The printing log</h3></div>
-    <ol class="hm-moves">${v.rows.map(r => `<li><time class="hm-time">${escapeHtml(r.time)}</time><span class="hm-move"><i aria-hidden="true">${r.icon}</i> ${escapeHtml(r.text)}</span></li>`).join('')}</ol>
+    <ol class="hm-moves">${v.rows.map(r => `<li><button class="hm-move-open" data-library-action="open" data-model="${escapeHtml(r.bookId)}" aria-label="Open ${escapeHtml(r.title)}"><time class="hm-time">${escapeHtml(r.time)}</time><span class="hm-move"><i aria-hidden="true">${r.icon}</i> ${escapeHtml(r.text)}</span></button></li>`).join('')}</ol>
   </div>`;
 }
 
 export function homeOnThePress(v) {
   if (!v.shown) return '';
-  const work = w => `<li class="hm-press-row hm-working"><span class="hm-press-text">🤖 <b>${escapeHtml(w.holder)}</b> is typesetting “${escapeHtml(w.title)}”</span>${w.progress ? `<span class="hm-sheets" role="img" aria-label="${escapeHtml(w.progress.text)}">${Array.from({ length: w.progress.total }, (_, i) => `<i class="${i < w.progress.green ? 'on' : ''}"></i>`).join('')}</span><span class="hm-press-sub">${escapeHtml(w.progress.text)}</span>` : ''}</li>`;
+  const since = w => w.since ? ` since ${escapeHtml(w.since)}` : '';
+  const work = w => `<li class="hm-press-row hm-working${w.stalled ? ' hm-stalled' : ''}"><button class="hm-press-open" data-library-action="open" data-model="${escapeHtml(w.id)}"><span class="hm-press-text">${w.stalled ? `💤 <b>${escapeHtml(w.holder)}</b> · “${escapeHtml(w.title)}” · stalled${since(w)}` : `🤖 <b>${escapeHtml(w.holder)}</b> is typesetting “${escapeHtml(w.title)}”${since(w)}`}</span></button>${w.progress ? `<span class="hm-sheets" role="img" aria-label="${escapeHtml(w.progress.text)}">${Array.from({ length: w.progress.total }, (_, i) => `<i class="${i < w.progress.green ? 'on' : ''}"></i>`).join('')}</span><span class="hm-press-sub">${escapeHtml(w.progress.text)}</span>` : ''}</li>`;
   return `<div class="hm-press hm-more" data-component="Home on the press" data-key="press">
     <div class="hm-bar"><h3 class="hm-h hm-h3"><span class="hm-dot" aria-hidden="true"></span>On the press</h3></div>
     <ul class="hm-list">${v.working.map(work).join('')}
@@ -103,16 +104,16 @@ export function homeEditorsTray(v) {
     <div class="hm-bar"><h3 class="hm-h hm-h3"><span class="hm-dot" aria-hidden="true"></span>The editor’s tray</h3></div>
     <div class="hm-slips">${v.slips.map(s => s.goes === 'shelf'
       ? `<button class="hm-slip" data-library-action="jump" data-section="public"><b>${s.n}</b><span>${escapeHtml(s.label)}</span></button>`
-      : `<button class="hm-slip" data-library-action="tray" data-slip="${s.key}"><b>${s.n}</b><span>${escapeHtml(s.label)}<small>in ${s.plans} ${s.plans === 1 ? 'plan' : 'plans'}</small></span></button>`).join('')}</div>
+      : `<button class="hm-slip" data-library-action="${s.one ? (s.key === 'retire' ? 'retire-anyway' : 'tray-go') : 'tray'}" data-slip="${s.key}"${s.one ? ` data-model="${escapeHtml(s.one)}"` : ''}><b>${s.n}</b><span>${escapeHtml(s.label)}<small>in ${s.plans} ${s.plans === 1 ? 'plan' : 'plans'}</small></span></button>`).join('')}</div>
   </div>`;
 }
 
-// The sheet a slip of the tray opens
+// The sheet a slip of the tray opens when it counts several plans: each row goes to the action in that plan
 export function homeTrayList(v) {
   return `<div class="hm-tray-sheet" data-component="Home tray list" data-key="${escapeHtml(v.slip)}">
     <div class="sheet-title">${escapeHtml(v.title)}</div>
     ${v.empty ? `<p class="lb-info-text">${escapeHtml(v.empty)}</p>` : `<ul class="hm-list hm-tray-list">${v.rows.map(r => `
-      <li><button class="hm-tray-row" data-library-action="${v.slip === 'retire' ? 'details' : 'open'}" data-model="${escapeHtml(r.id)}"><span class="hm-run-name">${escapeHtml(r.title)}</span><span class="hm-tray-n">${escapeHtml(r.text)}</span><span class="hm-go" aria-hidden="true">›</span></button></li>`).join('')}</ul>`}
+      <li><button class="hm-tray-row" data-library-action="${v.slip === 'retire' ? 'retire-anyway' : 'tray-go'}" data-slip="${escapeHtml(v.slip)}" data-model="${escapeHtml(r.id)}"><span class="hm-run-name">${escapeHtml(r.title)}</span><span class="hm-tray-n">${escapeHtml(r.text)}</span><span class="hm-go" aria-hidden="true">›</span></button></li>`).join('')}</ul>`}
   </div>`;
 }
 
@@ -123,7 +124,7 @@ export function homeShelfFilter(v) {
   return `<div class="hm-filter" data-component="Home shelf filter" data-key="filter">
     <div class="hm-segs" role="group" aria-label="Show">${v.segments.map(seg).join('')}</div>
     ${v.filter.shown ? `<button class="hm-filterbtn${v.filter.active ? ' active' : ''}" data-library-action="tags-toggle" aria-expanded="${v.filter.open}"><span aria-hidden="true">⚲</span> Filter</button>` : ''}
-    ${v.project ? `<button class="hm-projchip" data-library-action="project-clear" aria-label="Show every project again">${escapeHtml(v.project.name)} <span aria-hidden="true">✕</span></button>` : ''}
+    ${v.project ? `<button class="hm-projchip" data-library-action="project-clear" aria-label="Show every project again">Showing: ${escapeHtml(v.project.name)} <span aria-hidden="true">✕</span></button>` : ''}
   </div>`;
 }
 

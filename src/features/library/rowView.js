@@ -15,11 +15,26 @@ import { imprintSpinePart } from '../imprint/imprint.parts.js'; // feature: impr
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// The header: the page's title. The buttons (＋ New, the sync, the share, the catalog) are in the app's header and ☰ (feature: home).
+// The little computer (beside the title, so folding a shelf never hides it): beige case, a green
+// screen with a blinking cursor, a keyboard in front
+const terminal = `<button class="lb-terminal" data-library-action="catalog" aria-label="Look up a book (card catalog)" title="Look up a book (/)">
+  <svg viewBox="0 0 64 60" width="40" height="38" aria-hidden="true">
+    <rect x="6" y="2" width="52" height="40" rx="5" fill="#e3d6b8" stroke="#8a7550" stroke-width="1.5"/>
+    <rect x="12" y="7" width="40" height="27" rx="3" fill="#13261a" stroke="#5b4a2c" stroke-width="1"/>
+    <text x="16" y="19" font-family="monospace" font-size="7" font-weight="700" fill="#5cff8a">CATALOG</text>
+    <text x="16" y="29" font-family="monospace" font-size="8" font-weight="700" fill="#5cff8a">&gt;<tspan class="lb-term-cursor">_</tspan></text>
+    <rect x="22" y="42" width="20" height="5" fill="#cdbf9e" stroke="#8a7550" stroke-width="1"/>
+    <rect x="4" y="47" width="56" height="11" rx="2.5" fill="#e3d6b8" stroke="#8a7550" stroke-width="1.5"/>
+    <path d="M9 51h46M9 54.5h46" stroke="#a8946c" stroke-width="1" stroke-dasharray="3 1.5"/>
+  </svg>
+</button>`;
+
+// The header: the page's title and the little computer (the card catalog). ＋ New, the sync and the share are in the app's header and ☰ (feature: home).
 export function libraryHeader() {
   return `
     <div class="lb-head" data-component="Library header" data-key="header">
       <span class="lb-title">Bookshelves</span>
+      <span class="lb-head-actions">${terminal}</span>
     </div>`;
 }
 

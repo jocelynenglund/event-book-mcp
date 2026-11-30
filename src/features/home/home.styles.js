@@ -77,10 +77,16 @@ body.library-mode .burger-item.hm-only { display: block; }
 .hm-stamp-refined { color: #b0841c; } .hm-stamp-built { color: #2c7a4b; } .hm-stamp-published { color: #2c5fa8; }
 .hm-go { color: var(--text-muted); font-size: 18px; }
 .hm-moves { list-style: none; margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: #f3ead6; border: 1px solid var(--border); font-size: 13px; }
-.hm-moves li { display: flex; gap: 10px; padding: 3px 0; }
-.hm-time { flex: 0 0 76px; white-space: nowrap; font: 400 12px var(--font-mono); color: var(--text-muted); }
+.hm-moves li { padding: 0; }
+.hm-move-open { display: flex; gap: 10px; width: 100%; padding: 4px 4px; border: none; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hm-move-open:hover { background: rgba(60, 40, 15, .07); }
+.hm-move-open:focus-visible { outline: 2px solid var(--accent, #8a6fc4); outline-offset: 1px; }
+.hm-moves, .hm-card, .hm-press-row > .hm-press-text, .hm-proof, .hm-bar { cursor: default; }
+.hm-time { flex: 0 0 108px; white-space: nowrap; font: 400 12px var(--font-mono); color: var(--text-muted); }
 .hm-move i { font-style: normal; }
 .hm-press-row { padding: 10px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }
+.hm-press-open { all: unset; cursor: pointer; display: block; } .hm-press-open:focus-visible { outline: 2px solid var(--accent, #8a6fc4); outline-offset: 2px; }
+.hm-stalled { opacity: .6; } .hm-stalled .hm-press-text { color: var(--text-muted); }
 .hm-sheets { display: flex; gap: 3px; } .hm-sheets i { width: 16px; height: 12px; border-radius: 2px; background: #e4dccb; border: 1px solid var(--border-light); } .hm-sheets i.on { background: #6cbf5a; border-color: #4f9a5b; }
 .hm-press-sub { font: 400 12px var(--font-body); color: var(--text-muted); }
 .hm-slips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; padding: 8px; border-radius: 10px; background: #c9a56a; box-shadow: inset 0 0 0 2px #a98456; }

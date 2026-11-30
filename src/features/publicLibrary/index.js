@@ -5,7 +5,7 @@
 // To remove the feature: see README.md.
 // ===========================================
 
-import { listModels, storedEvents, readModelEvents, openModel, createModel, setModelStartIn, isPreviewing } from '../../core/eventStore.js';
+import { listModels, hasEvents, openModel, createModel, setModelStartIn, isPreviewing } from '../../core/eventStore.js';
 import { bookState } from '../../core/projections.js';
 import { account, kept, isKept, syncModel } from '../sync/client.js';
 import { openBoardSheet } from '../board/sheets/shared.js';
@@ -33,6 +33,7 @@ import { markNewBook } from '../openQuestions/openQuestions.js'; // feature: ope
 import { theHouse } from '../house/house.command.js'; // feature: house
 import { openDeed } from '../house/index.js'; // feature: house
 import { stampNewBook } from '../imprint/imprint.command.js'; // feature: imprint
+import { pictureCountOf } from '../screenPictures/pictureCount.read.js'; // feature: screen-pictures
 
 export { publicCopyName } from './publicCopyName.rules.js';
 export { donorStamp } from './donorStamp.rules.js';
@@ -70,7 +71,8 @@ export function publicShelf() {
   // The librarian's waiting list first (it wants an answer), then the shelves, then the donor's own list
   return {
     section: { key: 'public', title: shelves.title, count: shown, countText: String(shelves.count), noun: 'book' },
-    body: `${donationsWaitingPart(waiting)}${publicLibraryShelvesPart(shelves)}${myDonationsPart(donated)}`
+    body: `${donationsWaitingPart(waiting)}${publicLibraryShelvesPart(shelves)}${myDonationsPart(donated)}`,
+    rows: shelves.shelves.flatMap(s => s.books), extra: `${donationsWaitingPart(waiting)}${myDonationsPart(donated)}` // feature: boring-mode: the quiet look's table and the lists beside it
   };
 }
 
@@ -81,7 +83,7 @@ export const publicSamples = (n = 2) => publicLibraryShelf(entries).books.slice(
 
 // The welcome page opened on purpose (About -> Welcome page, or ?welcome): it stands in for the Bookshelves until they are asked for
 let welcome = false;
-const bookCounts = () => listModels().map(m => ({ id: m.id, events: (storedEvents(m.id) ?? readModelEvents(m.id)).length }));
+const bookCounts = () => listModels().map(m => ({ id: m.id, events: hasEvents(m.id) ? 1 : 0 }));
 
 function leaveWelcome() {
   welcome = false;
@@ -110,7 +112,7 @@ export function firstVisitScreen() {
 
 // Whether the Bookshelves are the first visit's (they hide their own header and chips then)
 export const isFirstVisit = () => firstVisitStart({
-  books: listModels().map(m => ({ id: m.id, events: (storedEvents(m.id) ?? readModelEvents(m.id)).length })), signedIn: !!account()
+  books: bookCounts(), signedIn: !!account()
 }).first;
 
 // ---------- A public book, read only ----------
@@ -136,7 +138,7 @@ export const takeCopyLabel = () => (isPublicPreview() ? 'Take a copy' : 'Add to 
 
 // Starts a book of their own where they chose. An untouched book (the empty one every device starts with) is used, not left behind.
 function startBook(where) {
-  const blank = listModels().find(m => (storedEvents(m.id) ?? readModelEvents(m.id)).length === 0);
+  const blank = listModels().find(m => !hasEvents(m.id));
   let id;
   if (blank) { openModel(blank.id); id = blank.id; } else id = createModel();
   markNewBook(id);   // feature: open-questions
@@ -172,7 +174,7 @@ let donateDraft = {}, donateMine = null;
 const drawDonate = id => {
   const name = bookState(id).modelName || '';
   const heldHere = !!account() && isKept(id);
-  openBoardSheet(donateSheetPart(donationForm({ name, kept: heldHere, signedIn: !!account(), serverId: serverId(id), house: houseNow(), canNameHouse: !!nameYourHouse, ...donateDraft, mine: donateMine || [] })));
+  openBoardSheet(donateSheetPart(donationForm({ name, kept: heldHere, signedIn: !!account(), serverId: serverId(id), house: houseNow(), canNameHouse: !!nameYourHouse, ...donateDraft, mine: donateMine || [], pictures: pictureCountOf(id) })));  // feature: screen-pictures
 };
 const readDonateDraft = () => ({
   ...(document.getElementById('dnTitle') ? { title: document.getElementById('dnTitle').value } : {}),
@@ -197,7 +199,7 @@ export async function openPublicSheet(id) {
   if (!account()?.admin) { openDonateSheet(id); return; }
   const name = bookState(id).modelName || '';
   const heldHere = !!account() && isKept(id);
-  const show = answer => openBoardSheet(publicBookSheetPart(publicBookStatus({ name, kept: heldHere, signedIn: !!account(), answer, address: location.origin + location.pathname })));
+  const show = answer => openBoardSheet(publicBookSheetPart(publicBookStatus({ name, kept: heldHere, signedIn: !!account(), answer, address: location.origin + location.pathname, pictures: pictureCountOf(id) })));  // feature: screen-pictures
   if (!heldHere) { show(null); return; }
   show(await fetchPublicStatus(serverId(id)));
 }

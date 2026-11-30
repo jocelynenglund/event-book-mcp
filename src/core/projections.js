@@ -12,6 +12,7 @@ import { projectPages } from '../features/pages/pages.projection.js'; // feature
 import { projectComponentSnapshots } from '../features/componentSnapshots/componentSnapshots.projection.js'; // feature: component-snapshots
 import { projectCloneSlice } from '../features/cloneSlice/cloneSlice.projection.js'; // feature: clone-slice
 import { projectScreenSelect } from '../features/screenSelect/screenSelect.projection.js'; // feature: screen-select
+import { projectScreenPictures } from '../features/screenPictures/screenPictures.projection.js'; // feature: screen-pictures
 import { projectStoredElsewhere } from '../features/storedElsewhere/storedElsewhere.projection.js'; // feature: stored-elsewhere
 import { chapterMoved, chaptersArranged, partStarted, partRenamed, partRemoved, chapterRemoved, layoutByName, layoutOnSnapshot } from '../features/arrange/arrangement.js';
 
@@ -824,6 +825,7 @@ export function projectState(eventStream = getEventStream()) {
     projectCloneSlice(state, event); // feature: clone-slice
     projectStoredElsewhere(state, event); // feature: stored-elsewhere
     projectScreenSelect(state, event); // feature: screen-select
+    projectScreenPictures(state, event); // feature: screen-pictures
   }
 
   // A sticky whose slices were all deleted stays in the book but sits in no slice: its links are not drawn,

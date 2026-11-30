@@ -37,6 +37,7 @@ self.addEventListener('fetch', e => {
   // Only our own files; the share API and fonts go straight to the network
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   const url = new URL(req.url);
+  if (url.pathname.endsWith('/version.json')) return;   // feature: update-banner: always from the network, never cached
   const hashed = PRECACHE.length && /\/assets\/[^/]+\.[A-Z0-9]{8}\.(js|css)$/.test(url.pathname);
   e.respondWith((async () => {
     // A hashed file never changes: the cache first
@@ -59,3 +60,5 @@ self.addEventListener('fetch', e => {
     }
   })());
 });
+
+self.addEventListener('message', e => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });   // feature: update-banner

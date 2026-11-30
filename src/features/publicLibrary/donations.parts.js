@@ -73,6 +73,7 @@ export function donateSheetPart(view) {
     ${view.line ? `<p class="pl-line pl-in">${escapeHtml(view.line)}</p>` : ''}
     <p class="pl-warn" role="note">${escapeHtml(view.warning)}</p>
     <p class="pl-goes"><b>What goes public</b> ${escapeHtml(view.goesPublic)}</p>
+    ${view.picturesNote ? `<p class="pl-goes" role="note">${escapeHtml(view.picturesNote)}</p>` : ''}<!-- feature: screen-pictures -->
     <label class="pl-label" for="dnTitle">Title</label>
     <input class="sheet-input" id="dnTitle" maxlength="${view.limits.title}" value="${escapeHtml(view.title)}">
     <label class="pl-label" for="dnNote">A note for the librarian</label>

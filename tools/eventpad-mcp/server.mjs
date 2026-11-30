@@ -72,6 +72,7 @@ const cm = await import(new URL('features/comments/command.js', src));
 const cloneMcp = await import(new URL('features/cloneSlice/cloneSlice.mcp.js', src)); // feature: clone-slice
 const flowsMcp = await import(new URL('features/alternateFlows/alternateFlows.mcp.js', src)); // feature: alternate-flows
 const splitMcp = await import(new URL('features/splitEndings/splitEndings.mcp.js', src)); // feature: split-endings
+const picturesMcp = await import(new URL('features/screenPictures/screenPictures.mcp.js', src)); // feature: screen-pictures
 const { modelMdTools } = await import(new URL('features/modelMd/modelMd.mcp.js', src)); // feature: model-md
 const modelJson = await import(new URL('features/modelJson/modelJson.command.js', src)); // feature: model-json
 const publicMcp = await import(new URL('features/publicLibrary/publicLibrary.mcp.js', src)); // feature: public-library
@@ -93,6 +94,9 @@ const { kindOf } = await import(new URL('features/testImport/spec.js', src));
 const fromExport = await import(new URL('features/testImport/fromExport.js', src));
 const { commentEventTypes } = await import(new URL('core/constants.js', src));
 const { snapshotEvents } = await import(new URL('features/snapshot/command.js', src));
+const ssc = await import(new URL('features/screenSelect/screenSelect.command.js', src)); // feature: screen-select
+const sketchCmd = await import(new URL('features/pad/screenSketch.command.js', src));
+const padScreen = await import(new URL('features/pad/padScreen.rules.js', src));
 const gen = await import(new URL('features/specs/generate.js', src));
 const ps = await import(new URL('features/press/command.js', src));
 const rtc = await import(new URL('features/retire/command.js', src));
@@ -250,6 +254,26 @@ function stickyNamed(name, field, slice, st = state()) {
   if (!carrying.length) throw new Error(`${named[0].name} has no field ${field}`);
   if (carrying.length > 1) throw new Error(`${carrying.length} stickies are called "${name}" and carry ${field} (${carrying.map(e => e.type).join(', ')}): give slice to say which`);
   return carrying[0];
+}
+
+// The kinds an agent says (command, event, view, screen, automation) and the sticky types they are stored as
+const KIND_TYPE = { command: 'command', event: 'event', view: 'readModel', screen: 'screen', automation: 'processor' };
+const kindName = type => Object.keys(KIND_TYPE).find(k => KIND_TYPE[k] === type) || type;
+const KIND = { type: 'string', enum: Object.keys(KIND_TYPE), description: 'Picks among stickies that share a name: command, event, view (a read model), screen or automation' };
+// The one sticky called `name` (kind narrows it): throws `none` when there isn't one, and lists the kinds when several (different ids) match
+function pickByKind(pool, name, kind, none, also = '') {
+  if (kind !== undefined && !KIND_TYPE[kind]) throw new Error(`kind is one of ${Object.keys(KIND_TYPE).join(', ')}`);
+  const key = String(name).trim().toLowerCase();
+  const named = [...new Map(pool.filter(e => e && e.name.trim().toLowerCase() === key).map(e => [e.id, e])).values()];
+  if (!named.length) throw new Error(none);
+  const hits = kind ? named.filter(e => e.type === KIND_TYPE[kind]) : named;
+  if (!hits.length) throw new Error(`"${name}" is not a ${kind} (it is: ${named.map(e => kindName(e.type)).join(', ')})`);
+  if (hits.length > 1) {
+    const kinds = hits.map(e => kindName(e.type)), distinct = Object.keys(KIND_TYPE).filter(k => kinds.includes(k));
+    if (!kind && distinct.length > 1) throw new Error(`'${name}' is both ${distinct.slice(0, -1).map(k => 'a ' + k).join(', ')} and a ${distinct.at(-1)}${hits.length > distinct.length ? ' (and more than one of a kind)' : ''}: say kind`);
+    throw new Error(`${hits.length} stickies are called "${name}" (${kinds.join(', ')}): ${also || 'name a slice'}`);
+  }
+  return hits[0];
 }
 
 const chapterId = name => chapterIdIn(name);
@@ -627,15 +651,31 @@ function importFile({ path: p }) {
 // ---------- A plan being built (the press) ----------
 
 // An app's build book from the library: its state and its newest edition's details
-async function buildBookFromLibrary(app) {
+// against: a build book by id or exact name, for an app whose build book has another name than the plan's app
+async function buildBookFromLibrary(app, against) {
   const [cloud, problem] = await cloudShelves();
   if (!cloud) throw new Error(problem || lib.DISCONNECTED);
-  const row = cloud.find(r => (r.name || '').toLowerCase() === `${app} · built`.toLowerCase());
-  if (!row) throw new Error(`${app} has no build book yet: deploy it once first`);
+  const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  let row;
+  if (against) {
+    if (Array.isArray(against)) throw new Error('against takes one build book here (a book id or its exact name)');
+    const sid = lib.parseCloudId(against);
+    row = cloud.find(r => r.modelId === against || r.modelId === sid || (r.name || '').toLowerCase() === String(against).toLowerCase())
+      || cloud.find(r => norm(r.name) === norm(against));
+    if (!row) throw new Error(`No build book "${against}" in the library (against takes a build book's id or exact name)`);
+  } else row = cloud.find(r => (r.name || '').toLowerCase() === `${app} · built`.toLowerCase());
+  if (!row) {
+    // The way out: the build books on the shelf, the closest names to the app first
+    const a = norm(app);
+    const books = cloud.filter(r => /· built$/i.test(String(r.name || '').trim()) || pbv.buildBookApp(r.name || ''));
+    const score = r => { const n = norm(pbv.buildBookApp(r.name || '') || r.name); return n && a && (n.includes(a) || a.includes(n)) ? 2 : n[0] && n[0] === a[0] ? 1 : 0; };
+    const near = books.map(r => ({ r, k: score(r) })).sort((x, y) => y.k - x.k).slice(0, 5).map(x => `${x.r.name} (${x.r.modelId})`);
+    throw new Error(`${app} has no build book yet: deploy it once first, or no build book named ${app}. Pass against: <build book id or name> (books ending in · built / build books: ${near.length ? near.join(', ') : 'none in the library'})`);
+  }
   const r = await api('GET', `${modelPath(row.modelId)}/events?after=0`);
   const events = lib.dropUndone(r.events, r.undone);
   const last = [...events].reverse().find(e => e.type === es.EventTypes.EditionPublished);
-  if (!last) throw new Error(`${app}'s build book has no edition yet`);
+  if (!last) throw new Error(`${row.name || app}'s build book has no edition yet`);
   return { state: pr.projectState(events), edition: last.data };
 }
 
@@ -782,16 +822,17 @@ async function startBuildingTool({ plan, as, from_commit }) {
 }
 
 // Back with the build: the app's newest build edition attached, the built slices Done, checked in
-async function finishBuildingTool({ as }) {
+// (against: the build book by id or exact name, when it isn't named after the app the plan was sent to press for)
+async function finishBuildingCore({ as, against }) {
   const st = state();
   // Checked in already: a newer build of its app (posted late) can still be attached
   const again = st.press?.stage === 'built';
   if (!again && st.press?.stage !== 'building') throw new Error('Nobody is building this plan (start_building first)');
-  const { state: built, edition } = await buildBookFromLibrary(st.press.app);
+  const { state: built, edition } = await buildBookFromLibrary(st.press.app, against);
   const by = lib.agentName(as, process.env);
   const found = { app: st.press.app, edition: edition.edition, commit: edition.commit, build: edition.build ?? null, scenarios: edition.scenarios ?? null,
     ...(edition.workflow ? { workflow: edition.workflow } : {}) };
-  const text = await writeBack(() => {
+  return writeBack(() => {
     if (again) {
       const why = ps.attachNewerBuild({ ...found, built });
       if (why) throw new Error(why);
@@ -808,6 +849,9 @@ async function finishBuildingTool({ as }) {
       + `${s.slicesStillToBuild.length ? `; still to build: ${s.slicesStillToBuild.join(', ')}` : ''}`
       + `${s.slicesBuiltButNotPlanned.length ? `; built but not planned: ${s.slicesBuiltButNotPlanned.join(', ')}` : ''}.`;
   });
+}
+async function finishBuildingTool({ as, against }) {
+  const text = await finishBuildingCore({ as, against });
   return `${text}\n${await closeModel()}`;
 }
 
@@ -865,21 +909,28 @@ async function builtBookFor(plan, against) {
 // retire_plan: every slice matched in the app's built book → marked built at its commit, then retired (read only from then on).
 // map: [{ slice, built }] pairs a plan slice with the built slice of another name (a matching aid, not an override).
 // evidence: [{ slice, evidence }] retires nothing: it is kept on the plan for the owner's Retire anyway, shown beside each slice.
-async function retirePlanTool({ model, against, map, evidence }) {
+async function retirePlanTool({ model, against, map, evidence, as }) {
   const opened = tools.find(t => t.name === 'open_model');
   await opened.run({ model, edit: true });
-  let result, linked = false;
+  let result, linked = false, finished = '';
   try {
     linked = !!links()[es.getCurrentModelId()];
     const plan = es.getEventStream();
     const name = state().modelName || 'Untitled model';
     if (state().retired) result = `${name} is already retired: nothing changed.`;
-    else result = await writeBack(async () => {
+    else {
+      // Being built: with against, finish the build first (what finish_building writes), then retire; without, point at finish_building
+      if (state().press?.stage === 'building') {
+        if (!against || Array.isArray(against)) throw new Error(`${name} is being built by ${state().press.builder}: nothing was changed. To finish the build and retire it in one go, pass against: <the build book's id or exact name> (or finish_building {against} first)`);
+        finished = await finishBuildingCore({ as, against });
+      }
+    }
+    if (finished && state().retired) result = `${name} is already retired: nothing changed.`;
+    else if (!result) result = await writeBack(async () => {
       const found = await builtBookFor(plan, against);
       const builds = Array.isArray(found) ? found : [found];
       const built = builds[0];
       const st = state();
-      if (st.press?.stage === 'building') throw new Error(`${name} is being built by ${st.press.builder}: nothing was changed (stop_press is theirs to do)`);
       const pairs = (map || []).map(m => {
         if (!m || !m.slice || !m.built) throw new Error('map takes pairs {slice: the plan slice, built: the built slice\'s name}');
         return { sliceId: findSlice(m.slice).id, built: m.built };
@@ -904,7 +955,8 @@ async function retirePlanTool({ model, against, map, evidence }) {
       return `Retired ${name}: ${count(r.confirmed, 'slice')} confirmed against ${builds.length > 1 ? builds.map(b => `${b.name} @ ${b.commit}`).join(' + ') : `${built.name} @ ${built.commit}`}, on the Retired shelf${r.mapped?.length ? `\nMatched by your map: ${r.mapped.map(x => `${x.title} → ${x.built}`).join('; ')}` : ''}${notes.length ? '\n(evidence not needed: every slice matched)' : ''}`;
     });
   } catch (e) { await closeModel().catch(() => {}); throw e; }
-  return `${result.split('\n').filter(l => !l.startsWith('☁ Sent')).join('\n')}${linked ? `\n${await closeModel()}` : ''}`;
+  const clean = t => t.split('\n').filter(l => !l.startsWith('☁ Sent')).join('\n');
+  return `${finished ? `${clean(finished)}\n` : ''}${clean(result)}${linked ? `\n${await closeModel()}` : ''}`;
 }
 
 // supersede_build: a build book replaced by newer ones goes to the Retired shelf, pointing to them // feature: supersede
@@ -1468,35 +1520,46 @@ const tools = [
       if (!trace) throw new Error(`${el.name} is not on the board, so there is no path to follow`);
       return `${trace.field}: ${trace.steps.map(s => `${s.sticky}${s.whole ? ' (whole event)' : `.${s.field}`}${s.renamedFrom ? ` (was ${s.renamedFrom})` : ''}${s.gap ? ' ⚠' : ''}`).join(' ▸ ')}`;
     } },
-  { name: 'set_fields', edits: true, description: 'Give one sticky of a slice (its command, event or read model, by name) exactly these fields: missing ones added, unlisted ones removed, types updated. The sticky is shared, so every slice it is on changes with it.',
-    inputSchema: { type: 'object', properties: { slice: S, sticky: S, fields: S }, required: ['slice', 'sticky', 'fields'] },
-    run: ({ slice, sticky, fields }) => {
+  { name: 'set_fields', edits: true, description: 'Give one sticky of a slice (its command, event, read model, screen or automation, by name) exactly these fields: missing ones added, unlisted ones removed, types updated. A screen\'s list may carry its marks too ("guests []{Guest List}", "<requestId>", "email*"). The sticky is shared, so every slice it is on changes with it. When two stickies on the slice share the name (a read model and a screen both called "My ledger"), give kind: command, event, view, screen or automation; without it the call is refused and lists the kinds found.',
+    inputSchema: { type: 'object', properties: { slice: S, sticky: S, fields: S, kind: KIND }, required: ['slice', 'sticky', 'fields'] },
+    run: ({ slice, sticky, fields, kind }) => {
       const s = findSlice(slice), st = state();
-      const own = s.elements.map(id => st.elements[id]).filter(e => e && ['command', 'event', 'readModel'].includes(e.type));
-      const el = own.find(e => e.name.trim().toLowerCase() === sticky.trim().toLowerCase());
-      if (!el) throw new Error(`${pr.sliceTitle(s, st)} has no command, event or read model "${sticky}" (it has: ${own.map(e => e.name).join(', ') || 'none'})`);
-      const n = ol.setElementProperties(el.id, fields);
+      const own = s.elements.map(id => st.elements[id]).filter(e => e && ['command', 'event', 'readModel', 'screen', 'processor'].includes(e.type));
+      const el = pickByKind(own, sticky, kind, `${pr.sliceTitle(s, st)} has no command, event, view, screen or automation "${sticky}" (it has: ${own.map(e => `${e.name} (${kindName(e.type)})`).join(', ') || 'none'})`);
+      let n;
+      if (el.type === 'screen') { n = ssc.replaceScreenFieldsFromText(el.id, fields); if (typeof n === 'string') throw new Error(n); }
+      else n = ol.setElementProperties(el.id, fields);
       return `${el.name}${props(state().elements[el.id]) || ' (no fields)'}${n ? '' : ' (unchanged)'}`;
     } },
-  { name: 'rename_sticky', edits: true, description: 'Rename a sticky in place: a command, event, read model, screen or processor (by its current name; slice narrows it down when two stickies share a name). The sticky keeps its id, so every slice it is on, its fields and the scenarios that use it follow the new name. Use this rather than exporting and importing a copy.',
-    inputSchema: { type: 'object', properties: { sticky: S, name: S, slice: S }, required: ['sticky', 'name'] },
-    run: ({ sticky, name, slice }) => {
+  { name: 'rename_sticky', edits: true, description: 'Rename a sticky in place: a command, event, read model, screen or processor (by its current name; slice narrows it down when two stickies share a name, and kind: command, event, view, screen or automation picks among stickies of different kinds that share it, e.g. a read model and a screen both called "My ledger"; without kind such a name is refused and the kinds are listed). The sticky keeps its id, so every slice it is on, its fields and the scenarios that use it follow the new name. Use this rather than exporting and importing a copy.',
+    inputSchema: { type: 'object', properties: { sticky: S, name: S, slice: S, kind: KIND }, required: ['sticky', 'name'] },
+    run: ({ sticky, name, slice, kind }) => {
       const st = state();
       const kinds = ['command', 'event', 'readModel', 'screen', 'processor'];
-      const same = e => e && kinds.includes(e.type) && e.name.trim().toLowerCase() === sticky.trim().toLowerCase();
       const pool = slice ? findSlice(slice).elements.map(id => st.elements[id]) : Object.values(st.elements);
-      const hits = [...new Map(pool.filter(same).map(e => [e.id, e])).values()];
-      if (!hits.length) throw new Error(`No sticky "${sticky}"${slice ? ` on ${pr.sliceTitle(findSlice(slice), st)}` : ''}`);
-      if (hits.length > 1) throw new Error(`${hits.length} stickies are called "${sticky}" (${hits.map(e => e.type).join(', ')}): give slice to say which`);
+      const unique = [...new Map(pool.filter(e => e && kinds.includes(e.type)).map(e => [e.id, e])).values()];
+      const el = pickByKind(unique, sticky, kind, `No sticky "${sticky}"${slice ? ` on ${pr.sliceTitle(findSlice(slice), st)}` : ''}`, 'give slice to say which');
       const to = name.trim();
       if (!to) throw new Error('Give the new name');
-      const el = hits[0];
       if (to === el.name) return `${el.name} is called that already (unchanged).`;
       const taken = ol.findByName(el.type, to, st);
       if (taken && taken.id !== el.id) throw new Error(`There is already ${el.type === 'event' ? 'an' : 'a'} ${el.type === 'readModel' ? 'read model' : el.type} called "${taken.name}" (two stickies never share a name: merge them with fix_gaps / apply_fix, or pick another name).`);
       es.appendEvent(es.EventTypes.ElementRenamed, { elementId: el.id, name: to });
       const on = Object.values(state().slices).filter(x => x.elements.includes(el.id)).length;
       return `Renamed the ${el.type === 'readModel' ? 'read model' : el.type} ${el.name} → ${to} (on ${on} ${on === 1 ? 'slice' : 'slices'}).`;
+    } },
+  { name: 'edit_sketch', edits: true, description: 'Set the wireframe text of a screen sticky (its sketch: first line the title, then lines such as "{ My ledger: lines, total }", "[ Amount ]", "( Add )"). The screen is found by name (slice narrows it down when two screens share a name; refused when no screen has that name, when the sticky of that name is not a screen, or when it is ambiguous). The screen is the spec of its views: the fields a { View: fields } box lists that the read model (of a slice the screen sits on) lacks are ADDED to the read model (a sketch edit never removes one), and when a read model\'s fields change later the box is rewritten to match, so the two are one list. A box naming no read model the screen sits with is a view to come. The same text again changes nothing. One undo step.',
+    inputSchema: { type: 'object', properties: { screen: S, sketch: S, slice: S }, required: ['screen', 'sketch'] },
+    run: ({ slice, screen, sketch }) => {
+      const st = state();
+      const pool = (slice ? findSlice(slice).elements.map(id => st.elements[id]) : Object.values(st.elements)).filter(e => e && ['screen', 'command', 'event', 'readModel', 'processor'].includes(e.type));
+      const el = pickByKind(pool, screen, 'screen', `No screen "${screen}"${slice ? ` on ${pr.sliceTitle(findSlice(slice), st)}` : ''}`, 'give slice to say which');
+      if (String(sketch ?? '').trim() === '') throw new Error('Give the sketch text');
+      const changed = (el.sketch || '') !== String(sketch);
+      const adds = padScreen.fieldsToAdd(String(sketch), padScreen.liveViews(st, el.id));
+      const refused = sketchCmd.setScreenSketch(el.id, String(sketch));
+      if (refused) throw new Error(refused);
+      return `${el.name}: sketch ${changed ? 'set' : 'unchanged'}.${adds.map(a => ` Added ${a.fields.join(', ')} to ${a.name}.`).join('')}`;
     } },
   { name: 'delete_scenario', edits: true, description: 'Delete one scenario of a slice (#ref or exact title: an S-number is refused, numbers shift), by its name (to change a scenario: delete it and add it again). The reply names what was deleted and lists the scenarios it has left.',
     inputSchema: { type: 'object', properties: { slice: S, scenario: S }, required: ['slice', 'scenario'] },
@@ -1511,6 +1574,7 @@ const tools = [
   cloneMcp.cloneSliceTool({ findSlice, nameOf, S }), // feature: clone-slice
   ...publicMcp.publicLibraryTools({ api, connected: () => !!token(), app: APP, kept: keptBooks, stateOf: serverStateOf }), // feature: public-library
   splitMcp.splitEndingsTool({ findSlice, nameOf, S }), // feature: split-endings
+  ...picturesMcp.screenPictureTools({ state, findSlice, pickByKind, S, KIND, titleOf: (s, st) => pr.sliceTitle(s, st) }), // feature: screen-pictures
   flowsMcp.alternateFlowsTool(), // feature: alternate-flows
   flowsMcp.renameFlowTool(), // feature: alternate-flows
   ...modelMdTools({ S }), // feature: model-md
@@ -1654,11 +1718,11 @@ const tools = [
   { name: 'start_building', description: 'Take a plan the person has sent to press (their final go), to build it: it is checked out to you (as ItsyBOT · <as>) so nobody else edits it meanwhile, and its refined slices are listed. Refused when it is not at the press, already being built, or checked out elsewhere. Then generate_specs, build, deploy, finish_building. Report each slice\'s step as you go with report_progress (started, red, green, pr, stuck): the person sees it live on the slice and on the plan\'s spine.',
     inputSchema: { type: 'object', properties: { plan: S, as: S, from_commit: S }, required: ['plan'] },
     run: startBuildingTool },
-  { name: 'finish_building', description: 'The open plan you are building, back with its build: the newest edition of the app\'s build book (published by the deploy) is attached, the slices it sent to press that the build has go Done, and it is checked back in with a build summary for the person. Slices not Done yet keep their last reported step (report_progress) until the build has them. Post the build first (systemctl --user start eventpad-models.service): a build made before building started, or at the commit you started from, is refused. On a plan already checked in (open_model {edit:true} first), it attaches a newer build of its app if the library has one.',
-    inputSchema: { type: 'object', properties: { as: S } },
+  { name: 'finish_building', description: 'The open plan you are building, back with its build: the newest edition of the app\'s build book (published by the deploy) is attached, the slices it sent to press that the build has go Done, and it is checked back in with a build summary for the person. Slices not Done yet keep their last reported step (report_progress) until the build has them. Post the build first (systemctl --user start eventpad-models.service): a build made before building started, or at the commit you started from, is refused. On a plan already checked in (open_model {edit:true} first), it attaches a newer build of its app if the library has one. against {a build book id or exact name}: use that build book instead of "<app> · built" (the app was renamed since the plan was sent to press); with no such book, the refusal lists the closest build books to pass.',
+    inputSchema: { type: 'object', properties: { as: S, against: { description: 'The build book (id or exact name) to confirm against, when it is not named "<app> · built" for the app the plan was sent to press for (e.g. the app was renamed)', ...S } } },
     run: finishBuildingTool },
-  { name: 'retire_plan', description: 'Put away a plan that has shipped: every slice is looked up in the app\'s built book (matched as Compare matches: a change by its command, a view by its read model; differing details count), each not yet Done is marked built at that build\'s commit, and the plan is retired (PlanRetired, onto the Retired shelf, read only from then on). Refined is not needed (the build is the confirmation) and never set. The built book: against {a model id or name}, else the newest "<app> · built" book (this machine\'s store or the library) for the plan\'s app; one book, or a list (against: ["a · built", "b · built"]) for an app split over several: a slice counts as built when any of them has it, each is marked at the commit of the build that has it, the plan is retired (PlanRetired lists them as `against`), and a slice none of them has is refused by name. map: [{slice: ref, S-number or title of the plan slice, built: the name of the slice in the built book}] pairs a slice the build holds under another name: it counts as matched when that built slice exists (a name-matching aid, never an override; the reply says what it matched). Any slice the build still lacks: refused, naming it and the "maybe renamed" suggestion, nothing changed. Slices tested outside Given/When/Then (HTTP or store tests) stay unmatched: only the owner retires such a plan ("Retire anyway" in the app, on her word). evidence: [{slice, evidence: "PR #78, store tests"}] retires nothing: it is recorded on the plan and shown on her Retire anyway prompt beside each unmatched slice, and the reply says it is waiting for her. Already retired: nothing changed. A plan waiting at the press leaves the queue; one being built is refused. A ☁ plan is checked out to you for it (refused while another device holds it) and checked back in. Needs connect_library only for ☁ books.',
-    inputSchema: { type: 'object', properties: { model: S, against: { description: 'The build book (id or name), or a list of them when the app was split: a slice counts as built when any of them has it', anyOf: [S, { type: 'array', items: S }] },
+  { name: 'retire_plan', description: 'Put away a plan that has shipped: every slice is looked up in the app\'s built book (matched as Compare matches: a change by its command, a view by its read model; differing details count), each not yet Done is marked built at that build\'s commit, and the plan is retired (PlanRetired, onto the Retired shelf, read only from then on). Refined is not needed (the build is the confirmation) and never set. The built book: against {a model id or name}, else the newest "<app> · built" book (this machine\'s store or the library) for the plan\'s app; one book, or a list (against: ["a · built", "b · built"]) for an app split over several: a slice counts as built when any of them has it, each is marked at the commit of the build that has it, the plan is retired (PlanRetired lists them as `against`), and a slice none of them has is refused by name. map: [{slice: ref, S-number or title of the plan slice, built: the name of the slice in the built book}] pairs a slice the build holds under another name: it counts as matched when that built slice exists (a name-matching aid, never an override; the reply says what it matched). Any slice the build still lacks: refused, naming it and the "maybe renamed" suggestion, nothing changed. Slices tested outside Given/When/Then (HTTP or store tests) stay unmatched: only the owner retires such a plan ("Retire anyway" in the app, on her word). evidence: [{slice, evidence: "PR #78, store tests"}] retires nothing: it is recorded on the plan and shown on her Retire anyway prompt beside each unmatched slice, and the reply says it is waiting for her. Already retired: nothing changed. A plan waiting at the press leaves the queue; one being built is refused unless against names its build book (a single book, from the library): it then finishes the build (what finish_building writes) and retires in one go; without against it is refused, pointing at finish_building {against}. A ☁ plan is checked out to you for it (refused while another device holds it) and checked back in. Needs connect_library only for ☁ books.',
+    inputSchema: { type: 'object', properties: { model: S, as: S, against: { description: 'The build book (id or name), or a list of them when the app was split: a slice counts as built when any of them has it', anyOf: [S, { type: 'array', items: S }] },
       map: { type: 'array', description: 'Name pairs: a plan slice the build holds under another name', items: { type: 'object', properties: { slice: S, built: S }, required: ['slice', 'built'] } },
       evidence: { type: 'array', description: 'Why unmatched slices are built anyway; recorded for the owner, never retires', items: { type: 'object', properties: { slice: S, evidence: S }, required: ['slice', 'evidence'] } } }, required: ['model'] },
     run: retirePlanTool },
@@ -1739,7 +1803,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.25.0' },
+      serverInfo: { name: 'eventpad', version: '0.29.0' },
       instructions: 'Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
   }
   if (method === 'ping') return reply(id, {});

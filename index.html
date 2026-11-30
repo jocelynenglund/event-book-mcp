@@ -55,6 +55,7 @@
           <button class="burger-item hm-only" id="homeRefreshItem" data-sync-action="sync">⟳ Refresh from your library</button><!-- feature: home -->
           <button class="burger-item hm-only" data-library-action="share-bookcase">↗ Share the bookshelves…</button><!-- feature: home -->
           <button class="burger-item hm-only" data-library-action="catalog">⌕ Look up a book (/)</button><!-- feature: home -->
+          <button class="burger-item hm-only" id="boringItem" data-library-action="boring-toggle" aria-pressed="false">◐ Boring mode: off</button><!-- feature: boring-mode feature: home: shown on the Bookshelves only, like its neighbours -->
           <button class="burger-item hd-hide" id="hideHeaderBtn" onclick="window.EventPad.toggleBurger()">⤢ Hide the header</button>
           <div class="burger-row">
             <button class="burger-item" id="undoBtn" disabled onclick="window.EventPad.undo(); window.EventPad.toggleBurger()">↶ Undo</button>
@@ -81,7 +82,7 @@
   
   <div class="event-log" id="eventLog">
     <div class="event-log-header">
-      <span>Event Stream</span>
+      <span id="eventLogTitle"></span>
       <div class="event-log-actions">
         <button class="header-btn" onclick="window.EventPad.copyAllEvents()" style="padding: 4px 8px; font-size: 11px;">Copy All</button>
         <button class="event-log-close" onclick="window.EventPad.toggleEventLog()">×</button>
@@ -251,7 +252,7 @@
       <p class="about-usage" id="aboutUsage"></p>
 
       <button class="sheet-btn secondary about-welcome" onclick="window.EventPad.showWelcome()">👋 Welcome page</button><!-- feature: public-library -->
-      <button class="sheet-btn secondary about-events" onclick="window.EventPad.hideSheets(); window.EventPad.toggleEventLog()">📋 Show the event log</button>
+      <button class="sheet-btn secondary about-register" onclick="window.EventPad.hideSheets(); window.EventPad.showHouseRegister()">📜 The house register</button><!-- feature: house -->
       <p class="about-credit">Based on Event Modeling by <a href="https://www.linkedin.com/in/eventmodeling" target="_blank" rel="noopener">Adam Dymitruk</a>. I learned it in Adam’s and <a href="https://www.linkedin.com/in/martindilger" target="_blank" rel="noopener">Martin Dilger</a>’s workshops.<br>
         For modeling together, try Martin’s <a href="https://app.eventmodelers.ai/" target="_blank" rel="noopener">app.eventmodelers.ai</a>.</p>
       <button class="sheet-btn" onclick="window.EventPad.hideSheets()">Close</button>

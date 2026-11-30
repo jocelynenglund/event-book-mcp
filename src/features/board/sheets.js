@@ -26,6 +26,7 @@ import { onSheetAction as alternateFlowsAction } from '../alternateFlows/sheet.j
 import { onSheetAction as cloneSliceAction } from '../cloneSlice/sheet.js'; // feature: clone-slice
 import { onSheetAction as storedElsewhereAction } from '../storedElsewhere/sheet.js'; // feature: stored-elsewhere
 import { onSheetAction as modelMdAction } from '../modelMd/sheet.js'; // feature: model-md
+import { onSheetAction as screenPicturesAction } from '../screenPictures/sheet.js'; // feature: screen-pictures
 import { openFindSheet, onSheetAction as findAction, onSheetInput as findInput } from './sheets/find.js';
 import { openReferencePicker } from '../references/sheet.js';
 import { onFieldTap, onCountTap, onSheetAction as fieldGapAction } from '../fieldSources/sheet.js';
@@ -154,6 +155,7 @@ const sheetActions = [readSheetAction, newSliceAction, chapterAction, arrangeAct
   alternateFlowsAction, // feature: alternate-flows
   storedElsewhereAction, // feature: stored-elsewhere
   modelMdAction, // feature: model-md
+  screenPicturesAction, // feature: screen-pictures
 ];
 
 function handleSheetClick(e) {
