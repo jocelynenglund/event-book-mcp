@@ -4,7 +4,7 @@
 // and data-key, and touches nothing of the books. (feature: house, see README.md)
 // ===========================================
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- The hanging board ----------
 
@@ -134,8 +134,8 @@ ${p.estLong ? `<text class="hs-fit hs-estline" font-size="13" data-maxw="260" st
 
 // What the sign looks like in its style. edit: the pencil's markup (or nothing). uid keeps each drawing's ids its own.
 const FACES = { hanging: hangingFace, iron: ironFace, stone: stoneFace, bronze: bronzeFace };
-const faceMarkup = (f, uid, edit = '') => (FACES[f.style] || hangingFace)(f, uid, edit);
-const boardVars = f => `--board:${f.colour.board};--ink:${f.colour.ink}`;
+export const faceMarkup = (f, uid, edit = '') => (FACES[f.style] || hangingFace)(f, uid, edit);
+export const boardVars = f => `--board:${f.colour.board};--ink:${f.colour.ink}`;
 
 // The sign: blank, it asks to be named; signed for, it carries the house, in the style the house chose.
 export function houseSignPart(view) {
@@ -176,7 +176,7 @@ const field = (key, view, extra = '') => {
 };
 
 // The four styles as small pictures to choose from (the initials come from the deed's own)
-const thumbs = (initials) => {
+export const thumbs = (initials) => {
   const ll = esc([...initials].slice(0, 2).join('') || 'LL');
   return {
     hanging: `<svg width="76" height="48" viewBox="0 0 76 48" aria-hidden="true"><path d="M6 6H70" stroke="#2a2723" stroke-width="2.5" stroke-linecap="round"/><path d="M16 6V12M60 6V12" stroke="#2a2723" stroke-width="1.5"/><rect x="10" y="12" width="56" height="32" rx="3" fill="#14161a"/><circle cx="38" cy="28" r="10" fill="none" stroke="#f1e8d0" stroke-width="1"/><text x="38" y="32" text-anchor="middle" font-size="9" fill="#f1e8d0" font-style="italic" font-family="Fraunces, Georgia, serif">${ll}</text></svg>`,

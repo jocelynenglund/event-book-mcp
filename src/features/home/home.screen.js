@@ -12,6 +12,7 @@
 import { libraryHeader, libraryVelocity, libraryTags, librarySection, libraryShelf, libraryReferenceShelf } from '../library/rowView.js';
 import { retiredShelfBox } from '../retire/retire.parts.js';
 import { homeFilter, weekOpen } from './home.state.js';
+import { summaryOf } from './bookSummary.js';
 import { onYourDesk } from './onYourDesk.read.js';
 import { proofSheet } from './proofSheet.read.js';
 import { weekToggle } from './weekToggle.read.js';
@@ -24,15 +25,18 @@ import { startFirstBook } from './startFirstBook.read.js';
 import { firstSamples } from './firstSamples.read.js';
 import { homeDesk, homeProofSheet, homeWeekToggle, homePrintRuns, homePrintingLog, homeOnThePress, homeEditorsTray, homeShelfFilter, homeStartFirstBook, homeFirstSamples } from './home.parts.js';
 import { ensureHomeStyles } from './home.styles.js';
+import { boringOn } from '../boringMode/boring.state.js'; // feature: boring-mode
+import { quietHomePage } from '../boringMode/quiet.screen.js'; // feature: boring-mode
 
 const SHOW_ALL = 'Show all →';
 
-export function homePage({ books, screen, ui, pub = null, donations = 0, samples = [], now = new Date() }) {
+export function homePage({ books, screen, ui, pub = null, donations = 0, samples = [], retire = null, now = new Date() }) {
   ensureHomeStyles();
   const f = homeFilter();
-  const empty = !books.some(b => (b.events || []).length);
+  const empty = !books.some(b => summaryOf(b).has);
   const loans = Object.fromEntries(screen.books.map(b => [b.id, { status: b.status, device: b.device }]));
   const open = weekOpen();
+  if (!empty && boringOn()) return quietHomePage({ books, screen, ui, pub, donations, retire, now }); // feature: boring-mode: the quiet look (a library with no book of its own keeps the welcome)
 
   // With nothing printed yet the right column is the public library, not a blank week
   const publicSection = pub && f.pick === 'all'
@@ -42,8 +46,8 @@ export function homePage({ books, screen, ui, pub = null, donations = 0, samples
     ${homeProofSheet(proofSheet(books, { now }))}
     ${homePrintRuns(printRuns(books, { now }))}
     ${homePrintingLog(printingLog(books, { now }))}
-    ${homeOnThePress(onThePress(books, { loans }))}
-    ${homeEditorsTray(editorsTray(books, { donations, now }))}
+    ${homeOnThePress(onThePress(books, { loans, now }))}
+    ${homeEditorsTray(editorsTray(books, { donations, now, retire }))}
     ${homeWeekToggle(weekToggle({ open }))}
   </section>`;
 
@@ -58,7 +62,7 @@ export function homePage({ books, screen, ui, pub = null, donations = 0, samples
   const shelf = s => librarySection({ ...s, moreLabel: SHOW_ALL }, ui);
   const own = screen.sections.find(s => s.key === 'drafts');
   const shelves = `<div class="home-shelves${empty ? ' home-empty' : ''}">
-    ${empty ? '' : homeShelfFilter(shelfFilter(screen.chips, { pick: f.pick, project: f.project, tags: screen.tags, tagsOpen: f.tagsOpen }))}
+    ${empty ? '' : homeShelfFilter(shelfFilter(screen.chips, { pick: f.pick, project: f.projectName || f.project, tags: screen.tags, tagsOpen: f.tagsOpen }))}
     ${!empty && (f.tagsOpen || screen.tag) ? libraryTags(screen.tags) : ''}
     ${empty ? `${librarySection({ ...own, title: 'Your shelf', count: 0 }, ui)}${libraryShelf({ ...own, title: 'Your shelf', count: 0, recent: [], propped: [], standing: [], size: { kind: 'table', width: null } }, ui)}`
       : screen.sections.filter(s => shows(s.key === 'drafts' || s.key === 'published' ? s.key : 'all')).map(shelf).join('\n    ')}

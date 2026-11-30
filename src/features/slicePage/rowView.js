@@ -14,6 +14,7 @@ import { conversationView } from '../comments/comments.parts.js';
 import { fieldGapMark } from '../fieldSources/fieldGaps.parts.js';
 import { fieldMappingMark } from '../fieldMapping/fieldMapping.parts.js';
 import { screenWire } from '../pad/screenWire.parts.js';
+import { slicePageScreenPicturePart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const external = el => `${el.external ? ' data-external="true"' : ''}${el.storage ? ' data-stored="true"' : ''}${el.published && !el.external ? ' data-published="true"' : ''}`;
@@ -70,6 +71,7 @@ export function slicePageSticky(s) {
       <span class="sp-sticky-name">${escapeHtml(s.name)}</span>
       ${s.to ? `<span class="sp-sticky-to">→ ${escapeHtml(s.to)}</span>` : ''}
       ${s.screen ? screenWire(s.screen) : ''}
+      ${slicePageScreenPicturePart(s.picture)} <!-- feature: screen-pictures -->
       ${s.fields.length ? `<span class="sp-props">${s.fields.map(f => `
         <span class="sp-prop"${f.gap ? ' data-gap="true"' : ''}><span${f.gap ? ' class="fg-name"' : ''}>${escapeHtml(f.label)}</span>${f.from ? fieldMappingMark(f.from) : ''}<i>${escapeHtml(f.type)}</i>${f.gap ? fieldGapMark(f.gap, 'page') : ''}</span>`).join('')}</span>` : ''}
     </button>`;

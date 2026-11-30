@@ -4,7 +4,7 @@
 // the clock as `now`. Nothing here touches the device.
 //   projectOf:   the app a book belongs to: the name before " · " ("Wishbook · plan" and "Wishbook · built" are Wishbook)
 //   weekOf:      the calendar week (Monday to Sunday, local time) that holds `now`, and the one before it
-//   activityOf:  what happened in the books, one entry each, from the events' own timestamps (nothing is guessed)
+//   activityFromEvents: what happened in a book, one entry each, from the events' own timestamps (nothing is guessed)
 // ===========================================
 
 import { projectState } from '../../core/projections.js';
@@ -41,40 +41,39 @@ const REFINED = new Set(['SliceMarkedRefined', 'SliceMarkedReady']);
 // A field given a source answers the question "where does this come from?"
 const ANSWERED = new Set(['FieldMapped', 'FieldSourceAdded', 'FieldSetBySystem', 'FieldMarkedQuery']);
 
-// Every dated happening in the books: [{ at (ms), kind, n, bookId, project, key, title, data }]
+// Every dated happening in one book: [{ at (ms), kind, n, bookId, project, key, title, data }]
 //   the plans' work: sketched, refined, scenario, answered, published (an edition the owner published)
 //   the builds: built (the slices a build book's edition added: its SlicesBuilt log, the first edition not counted), buildPosted
 //   moves for the log: retired, rejected, sentToPress, backFromPress
-export function activityOf(books) {
+// (The views read these through the book's summary, features/home/bookSummary.js: activityOf there.)
+export function activityFromEvents(b) {
   const out = [];
-  for (const b of books) {
-    const events = b.events || [];
-    if (!events.length) continue;
-    const state = b.state || projectState(events);
-    const title = state.modelName || 'Untitled model';
-    const project = projectOf(title), key = project.toLowerCase();
-    const build = isBuildBook(events);
-    const add = (e, kind, n = 1) => {
-      const at = Date.parse((kind === 'built' || kind === 'buildPosted') ? (e.data?.at || e.timestamp) : e.timestamp);
-      if (!isNaN(at)) out.push({ at, kind, n, bookId: b.id, project, key, title, data: e.data || {} });
-    };
-    for (const e of events) {
-      const t = e.type;
-      if (build) {
-        if (t === 'SlicesBuilt' && e.data && !e.data.baseline && e.data.slices?.length) add(e, 'built', e.data.slices.length);
-        else if (t === 'EditionPublished') add(e, 'buildPosted');
-        continue;
-      }
-      if (t === 'SliceCreated') add(e, 'sketched');
-      else if (REFINED.has(t)) add(e, 'refined');
-      else if (t === 'ScenarioAdded') add(e, 'scenario');
-      else if (ANSWERED.has(t)) add(e, 'answered');
-      else if (t === 'EditionPublished') add(e, 'published');
-      else if (t === 'PlanRetired') add(e, 'retired');
-      else if (t === 'PlanRejected') add(e, 'rejected'); // feature: reject-plan
-      else if (t === 'PlanSentToPress') add(e, 'sentToPress');
-      else if (t === 'PlanCheckedInWithBuild') add(e, 'backFromPress');
+  const events = b.events || [];
+  if (!events.length) return out;
+  const state = b.state || projectState(events);
+  const title = state.modelName || 'Untitled model';
+  const project = projectOf(title), key = project.toLowerCase();
+  const build = isBuildBook(events);
+  const add = (e, kind, n = 1) => {
+    const at = Date.parse((kind === 'built' || kind === 'buildPosted') ? (e.data?.at || e.timestamp) : e.timestamp);
+    if (!isNaN(at)) out.push({ at, kind, n, bookId: b.id, project, key, title, data: e.data || {} });
+  };
+  for (const e of events) {
+    const t = e.type;
+    if (build) {
+      if (t === 'SlicesBuilt' && e.data && !e.data.baseline && e.data.slices?.length) add(e, 'built', e.data.slices.length);
+      else if (t === 'EditionPublished') add(e, 'buildPosted');
+      continue;
     }
+    if (t === 'SliceCreated') add(e, 'sketched');
+    else if (REFINED.has(t)) add(e, 'refined');
+    else if (t === 'ScenarioAdded') add(e, 'scenario');
+    else if (ANSWERED.has(t)) add(e, 'answered');
+    else if (t === 'EditionPublished') add(e, 'published');
+    else if (t === 'PlanRetired') add(e, 'retired');
+    else if (t === 'PlanRejected') add(e, 'rejected'); // feature: reject-plan
+    else if (t === 'PlanSentToPress') add(e, 'sentToPress');
+    else if (t === 'PlanCheckedInWithBuild') add(e, 'backFromPress');
   }
   return out;
 }
@@ -93,12 +92,12 @@ export function agoText(iso, now) {
   return new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-// The printing log's times: "14:02" today, "y 17:40" yesterday, "Fri 16:30" this week, "3 Nov" before
+// The printing log's times: "14:02" today, "Yesterday 17:40", "Fri 16:30" this week, "3 Nov" before
 export function logTime(ms, now) {
   const d = new Date(ms), hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const days = Math.round((startOfDay(now) - startOfDay(d)) / DAY);
   if (days <= 0) return hm;
-  if (days === 1) return `y ${hm}`;
+  if (days === 1) return `Yesterday ${hm}`;
   if (days < 7) return `${d.toLocaleString('en-GB', { weekday: 'short' })} ${hm}`;
   return d.toLocaleString('en-GB', { day: 'numeric', month: 'short' });
 }

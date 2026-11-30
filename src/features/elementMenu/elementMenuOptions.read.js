@@ -41,6 +41,8 @@ export function elementMenuOptions(book, elementId, sliceId = null) {
       el.published ? 'Private to this system again' : 'Published to other systems: its fields are a contract (outward arrow)', { iconBg: null, iconClass: `bd-type-icon-published${el.published ? ' on' : ''}` }),
     sliceId && option('comment', 'menuComment', '💬', 'Comment', 'On this slice, for whoever reads the plan'),
     el.type === 'screen' && option('screenText', 'menuScreenText', '⏹️', 'Edit as text', 'The screen as text, like the Pad: { Read Model: field } [ Input ] ( Button )', { iconBg: 'var(--note-screen)' }),
+    el.type === 'screen' && option('picture', 'menuPicture', '🖼️', book.screenshots?.[elementId] ? 'Replace picture…' : 'Add a picture…', book.screenshots?.[elementId] ? 'Paste, choose or take another: it replaces this one' : 'A small screenshot or photo of a sketch: paste, choose or take one', { iconBg: 'var(--note-screen)' }), // feature: screen-pictures
+    el.type === 'screen' && book.screenshots?.[elementId] && option('removePicture', 'menuRemovePicture', '🗑️', 'Remove picture', 'The screen stays; only its picture goes'), // feature: screen-pictures
     option('properties', 'menuProperties', '📝', 'Properties', props.length ? `${props.length} · ${props.map(p => p.name).join(', ')}` : 'No properties'),
     home && el.type === 'readModel' && option('events', 'menuSliceEvents', '🟧', 'Events it reads…', names(home.events), { iconBg: 'var(--note-event)' }),
     home && el.type === 'command' && screenOf,

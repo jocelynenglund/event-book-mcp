@@ -5,6 +5,11 @@
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// The panel's title line: whose events these are (drawn from Event Log Title alone)
+export function eventLogTitleLine(name) {
+  return `<span data-component="Event log title" data-key="title">Events · ${escapeHtml(name)}</span>`;
+}
+
 // One event: its type and time, and its data; tap to copy it
 export function eventLogItem(entry) {
   return `

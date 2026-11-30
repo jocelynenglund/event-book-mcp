@@ -11,7 +11,7 @@
 import { projectState } from '../../core/projections.js';
 import { planBuildProgress } from '../buildProgress/planBuildProgress.read.js';
 import { sliceActor } from '../board/command.js';
-import { detailsOf, editionShelves } from '../editions/shelves.js';
+import { detailsOf } from '../editions/shelves.js';
 import { isBuildBook, latestBuild } from '../buildVersions/rules.js';
 import { latestUsage } from '../usage/rules.js';
 import { isLiterature } from '../literature/rules.js';
@@ -49,8 +49,9 @@ export const RECENT_FLAT = 3;
 const SPINE_MIN = 44, SPINE_MAX = 96;
 export const spineThickness = count => Math.min(SPINE_MAX, Math.round(SPINE_MIN + 7 * Math.sqrt(Math.max(0, count || 0))));
 
-// One book, as its spine needs it. updatedAt: when it last changed (ISO).
-function bookOf({ id, updatedAt, events, state }, loan) {
+// What a book's spine says of the book itself (the part that only changes when its events do): the book's own facts, with no
+// loan and no date. The home page remembers it per book (features/home/bookSummary.js) so a start never replays the book for it. // feature: home
+export function spineOf({ id, events, state }) {
   state ||= projectState(events);
   const d = detailsOf(state);
   const e = state.edition;
@@ -62,7 +63,7 @@ function bookOf({ id, updatedAt, events, state }, loan) {
   const slices = Object.keys(state.slices).length;
   const story = isLiterature(state);
   return {
-    id, key: id, title,
+    title,
     kind: isBuildBook(events) ? 'built' : e.published ? 'published' : 'draft',
     published: !!e.published,
     edition: { number: e.edition, draft: e.draft, text: editionText(e) },
@@ -80,14 +81,23 @@ function bookOf({ id, updatedAt, events, state }, loan) {
     usage: build != null && !!latestUsage(events),
     rejected: rejectedOnShelf(state), // feature: reject-plan
     imprint: spineImprint(events), // feature: imprint
-    edited: editedOn(updatedAt),
-    updatedAt: updatedAt || null,
-    status: loan.status, device: loan.device || null,
-    loan: loan.status === 'on-loan-agent' ? 'agent' : '',
     // For the tag chips, the catalog and the sheets
     tags: state.tags || [],
     description: state.modelDescription || '',
     chapters: state.chapterOrder.map(c => state.chapters[c]?.name).filter(Boolean)
+  };
+}
+
+// One book, as its spine needs it: its spine (a remembered one when the app has it: summary.spine) and where it is now.
+// updatedAt: when it last changed (ISO).
+function bookOf(book, loan) {
+  const { id, updatedAt } = book;
+  return {
+    id, key: id, ...(book.summary?.spine || spineOf(book)),
+    edited: editedOn(updatedAt),
+    updatedAt: updatedAt || null,
+    status: loan.status, device: loan.device || null,
+    loan: loan.status === 'on-loan-agent' ? 'agent' : ''
   };
 }
 
@@ -116,7 +126,7 @@ export function libraryScreen(books, {
   const byId = Object.fromEntries(all.map(b => [b.id, b]));
   const sharedIds = new Set(shared);
   // Where each book lives: published or drafts (its own history); who has it decides On loan
-  const placed = editionShelves(books.map(b => ({ id: b.id, events: b.events })));
+  const placed = all.map(b => ({ id: b.id, section: b.published ? 'published' : 'drafts' }));
   const away = new Set(all.filter(b => b.status === 'on-loan' || b.status === 'on-loan-agent').map(b => b.id));
   // Tag chips filter the shelves; a tag nobody wears any more is dropped
   const tags = tagCounts(all);

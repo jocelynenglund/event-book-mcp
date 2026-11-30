@@ -20,6 +20,11 @@ export function toggleEventLog() {
   document.getElementById('eventLog').classList.toggle('open');
 }
 
+// The book's ⋮ → Events of this book: the panel open on the book being looked at
+export function openEventLog() {
+  document.getElementById('eventLog').classList.add('open');
+}
+
 export async function copyEvent(index, element) {
   const eventStream = getEventStream();
   const evt = eventStream[index];

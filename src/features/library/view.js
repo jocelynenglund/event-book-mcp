@@ -13,7 +13,7 @@ import { renderBookcaseImage } from './bookcaseImage.js';
 import { createShareLink, linkError } from '../shareLink/link.js';
 import { copyText } from '../../ui/clipboard.js';
 import { formatBytes } from '../../ui/bytes.js';
-import { listModels, readModelEvents, modelSize, historyOf, getCurrentModelId, openModel, createModel, duplicateModel, deleteModel, setModelStartIn, openedAt } from '../../core/eventStore.js';
+import { listModels, readModelEvents, bookStamps, modelSize, historyOf, getCurrentModelId, openModel, createModel, duplicateModel, deleteModel, setModelStartIn, openedAt } from '../../core/eventStore.js';
 import { getNewModelStartIn } from '../../ui/feed.js';
 import { bookState } from '../../core/projections.js';
 import { showSheet, hideAllSheets } from '../../ui/sheets.js';
@@ -61,12 +61,18 @@ import { velocitySummaries, velocityOpen, toggleVelocity } from '../velocity/vie
 import { proppedUp, shelfEvents, propUpBook, putBookBack, isProppedUp } from './propUp.js';
 import { libraryScreen, bookFacts, editionText, spineMeta } from './screen.js';
 import { publicShelf, firstVisitScreen, publicBookButton, openPublicSheet, openAgentSheet, openDeclineSheet, initPublicLibrary, donationsWaitingCount, publicSamples } from '../publicLibrary/index.js'; // feature: public-library
+import { timed } from '../../core/perf.js';
 import { homePage } from '../home/home.screen.js'; // feature: home
 import { homeTap } from '../home/home.tap.js'; // feature: home
 import { homeFilter } from '../home/home.state.js'; // feature: home
 import { ensureHomeStyles } from '../home/home.styles.js'; // feature: home
 import { newBookButton } from '../home/newBookButton.read.js'; // feature: home
-import { homeNewButton } from '../home/home.parts.js'; // feature: home
+import { homeNewButton, homeEditorsTray } from '../home/home.parts.js'; // feature: home
+import { editorsTray } from '../home/editorsTray.read.js'; // feature: home
+import { summaryForBook, keepSummariesOf } from '../home/bookSummary.js'; // feature: home
+import { retireCounts, fillRetire } from '../home/retireCheck.js'; // feature: home
+import { boringOn } from '../boringMode/boring.state.js'; // feature: boring-mode
+import { boringTap, syncBoringItem, redrawQuietTodo } from '../boringMode/boring.tap.js'; // feature: boring-mode
 import { markNewBook } from '../openQuestions/openQuestions.js'; // feature: open-questions
 
 function ago(iso) {
@@ -117,8 +123,32 @@ export function markShelfRows(root = document) {
 // Spine titles are measured in the display font: once it has loaded, set them again
 let fontsSettled = false;
 
-// Every book on this device, as the screen takes them (a state per book, kept until its events change)
-const booksOnDevice = () => listModels().map(m => ({ id: m.id, updatedAt: m.updatedAt, events: readModelEvents(m.id), state: bookState(m.id) }));
+// Every book on this device, as the screen takes them: each with its remembered summary (the facts the shelves and the home page draw
+// from, kept until the book's events change: features/home/bookSummary.js). Its events and state are read only when something asks // feature: home
+// for them (a getter): drawing the shelves from remembered summaries replays no book. (feature: home)
+function bookOnDevice(m, stamp) {
+  const book = { id: m.id, updatedAt: m.updatedAt, stamp };
+  let events, state;
+  Object.defineProperty(book, 'events', { enumerable: true, get: () => events ||= readModelEvents(m.id) });
+  Object.defineProperty(book, 'state', { enumerable: true, get: () => state ||= bookState(m.id) });
+  book.summary = summaryForBook(m.id, stamp, () => ({ events: book.events, state: book.state }));
+  return book;
+}
+const booksOnDevice = () => {
+  const stamps = bookStamps(), models = listModels();
+  keepSummariesOf(models.map(m => m.id));
+  return models.map(m => bookOnDevice(m, stamps.get(m.id)));
+};
+
+// The editor's tray again, once a plan's check against its app's newer build has finished (they run after the page is drawn)
+function redrawTray() {
+  if (!document.body.classList.contains('library-mode') || !document.querySelector('[data-home]')) return;
+  const books = booksOnDevice();
+  if (boringOn()) { redrawQuietTodo(editorsTray(books, { donations: donationsWaitingCount(), retire: retireCounts(books) })); return; } // feature: boring-mode
+  const html = homeEditorsTray(editorsTray(books, { donations: donationsWaitingCount(), retire: retireCounts(books) }));
+  const old = document.querySelector('[data-component="Home editor\'s tray"]');
+  if (old) old.outerHTML = html; else document.querySelector('.hm-weektoggle')?.insertAdjacentHTML('beforebegin', html); // feature: home
+}
 
 // The Library screen for what is on this device now. tag: the shelves' tag chip (the device's, unless said);
 // velocity: the books' summaries (null: not wanted, as in a picture)
@@ -144,20 +174,22 @@ export function renderLibrary() {
   // feature: public-library: a first visit starts from the public library, not from empty shelves
   const first = firstVisitScreen();   // feature: public-library
   if (first) { shelfOf = {}; container.classList.remove('is-home'); container.innerHTML = first; return; } // feature: home
-  const books = booksOnDevice(); // feature: home
-  const screen = shelves({ books, project: homeFilter().project }); // feature: home
+  const books = timed('home:books', booksOnDevice); // feature: home
+  const screen = timed('home:screen', () => shelves({ books, project: homeFilter().project })); // feature: home
   shelfOf = screen.shelfOf;
   // The foot mark (who has the book) is the sync's; the rest is drawn from the screen
   const ui = { foot: id => footMark(id) };
   const pub = publicShelf(); // feature: public-library
   container.classList.add('is-home'); // feature: home
-  container.innerHTML = homePage({ books, screen, ui, pub, donations: donationsWaitingCount(), samples: publicSamples(), now: new Date() }); // feature: home // feature: public-library
+  container.innerHTML = timed('home:page', () => homePage({ books, screen, ui, pub, donations: donationsWaitingCount(), samples: publicSamples(), retire: retireCounts(books), now: new Date() })); // feature: home // feature: public-library
   // The header's own ＋ New (not for a reviewer) and the Refresh of ☰ (when signed in)
   const newSlot = document.getElementById('homeNewSlot'); // feature: home
   if (newSlot) newSlot.innerHTML = homeNewButton(newBookButton({ reviewer: isReviewerAccount() })); // feature: home
   const refresh = document.getElementById('homeRefreshItem'); // feature: home
   if (refresh) refresh.hidden = !screen.signedIn; // feature: home
+  syncBoringItem(); // feature: boring-mode
   afterLibraryRender();
+  fillRetire(books, { onChange: redrawTray }); // feature: home: what the tray's Retire anyway counts is checked once the page is drawn
   mountHouseSign(container); // feature: house: the publishing house's sign (its own slot, or the top of the bookshelves)
   // The chips pin just under the pinned shelves header: how tall that is here
   const head = container.querySelector('.lb-head');
@@ -554,6 +586,7 @@ function handleClick(e) {
   const a = t.dataset.libraryAction;
   const id = t.dataset.model || menuModelId;
   if (homeTap(t, a, { render: renderLibrary, books: booksOnDevice, after: markShelfRows })) return; // feature: home
+  if (boringTap(t, a, { render: renderLibrary })) return; // feature: boring-mode
   if (a === 'open') { hideAllSheets(); openModel(id); window.EventPad.showStart(); }
   else if (a === 'catalog') openCatalog(catalogBooks());
   else if (a === 'missing-open') openMissingBooks();
@@ -728,6 +761,7 @@ export function initLibrary() {
   const shelves = document.getElementById('libraryView');
   shelves?.addEventListener('click', handleClick);
   ensureHomeStyles(); // feature: home
+  syncBoringItem(); // feature: boring-mode
   // The header's ＋ New, and the share, catalog and refresh of ☰ (the Bookshelves' own buttons)
   document.getElementById('homeNewSlot')?.addEventListener('click', handleClick); // feature: home
   document.getElementById('burgerDropdown')?.addEventListener('click', e => { if (e.target.closest('.hm-only')) { if (e.target.closest('[data-library-action]')) handleClick(e); window.EventPad.toggleBurger(); } }); // feature: home

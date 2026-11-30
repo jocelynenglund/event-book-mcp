@@ -8,7 +8,7 @@ import { doneChapterIds } from '../features/buildVersions/builtChapter.read.js';
 import { isChapterFolded, toggleChapterFolded, setModelSize } from '../features/board/view.js';
 
 // Import feature views
-import { renderEventLog } from '../features/eventLog/view.js';
+import { renderEventLog, renderEventLogTitle } from '../features/eventLog/view.js';
 import { renderBoard } from '../features/board/view.js';
 import { renderDetails } from '../features/details/view.js';
 import { renderOutline } from '../features/outline/view.js';
@@ -33,6 +33,8 @@ let chapterPageId = null;   // a literature chapter on its own page (votesView.j
 let viewBeforeSlice = 'board';
 
 export function getView() { return view; }
+// The screen on show, for the Back button's history (src/features/backNav)   // feature: back-nav
+export const screenOnShow = () => ({ view, model: view === 'library' ? '' : getCurrentModelId(), slice: view === 'slice' ? slicePageId : null, chapter: view === 'slice' ? chapterPageId : null });   // feature: back-nav
 export const getOverviewTab = () => overviewTab;
 // Where a slice page was opened from (its ‹ goes back there): 'board', 'details', …
 export function sliceOpenedFrom() { return viewBeforeSlice; }
@@ -310,6 +312,7 @@ export function render() {
   if (isPreface) renderPreface();
 
   // Update event log (from eventLog feature)
+  document.getElementById('eventLogTitle').innerHTML = renderEventLogTitle();
   document.getElementById('eventLogList').innerHTML = renderEventLog();
   afterRender.forEach(fn => { try { fn(); } catch (e) { /* a feature's problem */ } });
 }

@@ -1,36 +1,34 @@
 // ===========================================
 // HOUSE - Deed Form: what the Deed of Establishment says while it is being filled in: the sentence's fields (taken from what the
-// person has typed so far, else from the house already signed for, else the defaults), the initials, the style and (for a hanging
-// board) the colour chosen, the sign as it would look, the date, whether it can be signed yet, and whether it has been.
+// person has typed so far, else the defaults), the initials, the style and (for a hanging board) the colour chosen, the sign as it
+// would look, the date, whether it can be signed yet, and whether it has been. The deed is signed once, to establish the house;
+// after that the house changes by amendment (amendmentForm.read.js) or through the sign picker (signPicker.read.js).
 // (feature: house, see README.md)
 // ===========================================
 
-import { currentHouse, decideEstablishHouse, autoLetters, cleanLetters, styleOf, COLOURS, STYLES, DEFAULT_STYLE, DEFAULT_TOP_LINE, DEFAULT_TRADE_LINE, NAME_MAX, TOP_LINE_MAX, TRADE_LINE_MAX, SIGNATURE_MAX } from './house.rules.js';
+import { decideEstablishHouse, autoLetters, cleanLetters, COLOURS, STYLES, DEFAULT_STYLE, DEFAULT_TOP_LINE, DEFAULT_TRADE_LINE, NAME_MAX, TOP_LINE_MAX, TRADE_LINE_MAX, SIGNATURE_MAX } from './house.rules.js';
 import { faceOf } from './seal.rules.js';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const dateText = today => { const [y, m, d] = String(today || '').split('-').map(Number); return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : ''; };
+export const dateText = today => { const [y, m, d] = String(today || '').split('-').map(Number); return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : ''; };
 
-// history: the house's own events. today: 'YYYY-MM-DD'. oldestBookYear: the year of the oldest book on this device (or null).
+// today: 'YYYY-MM-DD'. oldestBookYear: the year of the oldest book on this device (or null).
 // draft: what has been typed so far { name, topLine, tradeLine, established, mark, style, colour, signedBy, signed }, each only once touched.
 // -> { stage: 'open' | 'signed', title, register, fields, limits, placeholders, mark, letters, style, styles, colour, colours, showColours, preview, date, canSign, why }
 export function deedForm(history, { today, oldestBookYear = null, draft = {} } = {}) {
-  const house = currentHouse(history);
   const thisYear = Number(String(today || '').slice(0, 4)) || new Date().getFullYear();
   const pick = (key, fallback) => draft[key] !== undefined ? draft[key] : fallback;
 
-  const name = pick('name', house ? house.name : '');
-  const topLine = pick('topLine', house ? house.topLine : DEFAULT_TOP_LINE);
-  const tradeLine = pick('tradeLine', house ? house.tradeLine : DEFAULT_TRADE_LINE);
-  const established = String(pick('established', house ? (house.established ?? '') : (oldestBookYear || thisYear)));
-  const colour = pick('colour', house ? house.colour : 'black');
-  const style = pick('style', house ? styleOf(house) : DEFAULT_STYLE);
-  const signedBy = pick('signedBy', house ? house.signedBy : '');
+  const name = pick('name', '');
+  const topLine = pick('topLine', DEFAULT_TOP_LINE);
+  const tradeLine = pick('tradeLine', DEFAULT_TRADE_LINE);
+  const established = String(pick('established', oldestBookYear || thisYear));
+  const colour = pick('colour', 'black');
+  const style = pick('style', DEFAULT_STYLE);
+  const signedBy = pick('signedBy', '');
 
-  // The initials: the name's own unless edited (a signed house's own letters stay, unless they were only the name's)
-  const kept = house?.mark?.kind === 'letters' && cleanLetters(house.mark.letters) !== autoLetters(house.name) ? house.mark : null;
-  const chosen = draft.mark !== undefined ? draft.mark : (kept || { kind: 'letters', letters: '' });
-  const letters = cleanLetters(chosen.letters) || autoLetters(name);
+  // The initials: the name's own unless typed
+  const letters = cleanLetters((draft.mark || {}).letters) || autoLetters(name);
   const mark = { kind: 'letters', letters };
 
   const colours = COLOURS.map(c => ({ id: c.id, label: c.label, board: c.board, on: c.id === colour }));

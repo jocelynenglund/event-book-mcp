@@ -24,6 +24,7 @@ import { conversationOf } from '../comments/sliceConversation.read.js';
 import { stickyFieldGaps } from '../fieldSources/stickyFieldGaps.read.js';
 import { stickyFieldMappings, mappedFrom } from '../fieldMapping/stickyFieldMappings.read.js';
 import { screenInSlice } from '../pad/screenInSlice.read.js';
+import { slicePageScreenPicture } from '../screenPictures/slicePageScreenPicture.read.js'; // feature: screen-pictures
 
 // A change reads top-down (screen → command → event); a view the other way (events → read model → screen)
 function inFlowOrder(slice, state) {
@@ -103,6 +104,7 @@ function stickyOf(el, sliceId, usageState, gaps, mappings) {
   const wire = screenInSlice(usageState, sliceId, el.id);   // a screen made from a Pad sketch draws it, seen from this slice
   return {
     ...(wire ? { screen: wire } : {}),
+    picture: slicePageScreenPicture(usageState, el), // feature: screen-pictures
     id: el.id, sliceId, type: el.type, external: !!el.external, stored: !!el.storage, published: publishedOf(el), to: toOf(el), kind: elementLabel(el), name: el.name,
     used: eventUsageOf(el, usageState),
     // A field with no source wears a ⚠ (Sticky Field Gaps): its why and fix, and where it sits

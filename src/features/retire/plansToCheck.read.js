@@ -15,15 +15,26 @@ import { supersededOf } from '../supersede/supersede.rules.js'; // feature: supe
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const alias = s => { const n = norm(s); return n === 'eventbook' ? 'eventpad' : n; };
 
+// A build book's newest build (its snapshot projected) is the costly part, and does not change until the book's events do: keep it with them
+const builtOf = new WeakMap();   // events → { n, row }
+function buildOf(b) {
+  const hit = builtOf.get(b.events);
+  if (hit && hit.n === b.events.length) return hit.row;
+  const name = (b.state || projectState(b.events)).modelName || '';
+  const app = buildBookApp(name);
+  const built = app && buildAt(b.events);
+  const row = built ? { app, name, edition: built.edition, commit: built.commit, state: built.state } : null;
+  builtOf.set(b.events, { n: b.events.length, row });
+  return row;
+}
+
 // The newest build of each app: { app (normalised): { app, edition, name, commit, state } }
 export function latestBuilds(books) {
   const out = {};
   for (const b of books) {
     if (!isBuildBook(b.events) || supersededOf(b.events)) continue; // feature: supersede
-    const name = (b.state || projectState(b.events)).modelName || '';
-    const app = buildBookApp(name);
-    const built = app && buildAt(b.events);
-    if (built) out[alias(app)] = { app, name, edition: built.edition, commit: built.commit, state: built.state };
+    const row = buildOf(b);
+    if (row) out[alias(row.app)] = row;
   }
   return out;
 }

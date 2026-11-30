@@ -5,6 +5,7 @@
 // ===========================================
 
 import { donorStamp, PLAIN } from './donorStamp.rules.js';
+import { PUBLIC_NOTE } from '../screenPictures/pictureSheet.read.js'; // feature: screen-pictures
 
 export const TITLE_MAX = 80, NOTE_MAX = 200, WAITING_MAX = 3;
 export const NAME_CREDIT_MAX = 60, HOUSE_CREDIT_MAX = 32;
@@ -46,12 +47,13 @@ function creditChoice(house, choice, canNameHouse) {
 // deed's words: name, signedBy, mark, style, colour), or null. choice: the credit picked so far. title, note: what was typed so far.
 // mine: GET /donations/mine (the donor's donations; [] when not reached).
 // -> { state: 'signed-out' | 'not-kept' | 'waiting' | 'full' | 'ready', name, title, note, credit, line, warning, goesPublic, button, limits }
-export function donationForm({ name = '', kept = false, signedIn = false, serverId = '', house = null, canNameHouse = false, choice = '', title = name, note = '', mine = [] } = {}) {
+export function donationForm({ name = '', kept = false, signedIn = false, serverId = '', house = null, canNameHouse = false, choice = '', title = name, note = '', mine = [], pictures = 0 } = {}) {
   const list = Array.isArray(mine) ? mine : [];
   const base = {
     name, title, note, credit: creditChoice(houseOf(house), choice, canNameHouse), line: '', button: 'Donate', limits: { title: TITLE_MAX, note: NOTE_MAX },
     warning: 'Anyone can read this book. Check it has no real names or work details.',
-    goesPublic: 'The model, its scenarios and Pad · not comments, not who wrote what.'
+    goesPublic: 'The model, its scenarios and Pad · not comments, not who wrote what.',
+    picturesNote: pictures > 0 ? PUBLIC_NOTE : null // feature: screen-pictures
   };
   if (!signedIn) return { ...base, state: 'signed-out', line: 'Sign in to your library first: a donation is made from it.' };
   if (!kept) return { ...base, state: 'not-kept', line: 'Keep this book on the server first: a donation is made from your library.' };

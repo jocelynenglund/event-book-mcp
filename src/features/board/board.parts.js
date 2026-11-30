@@ -15,12 +15,14 @@ import { fieldMappingMark } from '../fieldMapping/fieldMapping.parts.js';
 import { screenWire } from '../pad/screenWire.parts.js';
 import { screenPageChips } from '../pages/pages.parts.js'; // feature: pages
 import { screenComponentsStrip } from '../componentSnapshots/componentSnapshots.parts.js'; // feature: component-snapshots
+import { screenPictureOnCardPart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
 import { alternateOfChip, endingsLabel } from '../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
 
 // What other features add to a sticky (card.extras: [{ kind, view }], from boardLaneStickies.read.js), each drawn from its own view
 const cardExtras = {
   pageChips: screenPageChips, // feature: pages
   screenComponents: screenComponentsStrip, // feature: component-snapshots
+  screenPicture: screenPictureOnCardPart, // feature: screen-pictures
 };
 
 // What other features add to a slice's header (col.extras: [{ kind, view }], from boardSliceHeaderFields.read.js), each drawn from its own view

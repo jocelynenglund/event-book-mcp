@@ -6,7 +6,8 @@
 // (feature: home, see README.md)
 // ===========================================
 
-import { activityOf, weekOf, dayIndex } from './home.rules.js';
+import { weekOf, dayIndex } from './home.rules.js';
+import { activityOf } from './bookSummary.js';
 
 export function printRuns(books, { now = new Date(), limit = 5 } = {}) {
   const week = weekOf(now);

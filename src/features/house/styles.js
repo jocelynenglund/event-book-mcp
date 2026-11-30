@@ -165,9 +165,30 @@ body.hs-banner-on .lb-jump { top: calc(var(--header-h, 56px) + var(--lb-head-h, 
 .dd[data-stage="signed"] .dd-done { display: block; animation: dd-thud .35s ease-out; }
 .dd[data-stage="signed"] .dd-signbtn { background: linear-gradient(#3d7a4f, #2c5a3a); font: 400 17px var(--dd-type); padding: 10px 24px; box-shadow: 0 3px 0 #1c3a26; opacity: 1; cursor: default; }
 @keyframes dd-thud { from { transform: rotate(-14deg) scale(1.6); opacity: 0; } to { transform: rotate(-14deg) scale(1); opacity: .72; } }
+.sp { width: min(560px, 100%); }
+.sp-paper { padding: 40px 34px 24px; line-height: 1.6; }
+.sp-sec { clear: both; margin: 10px 0 0; }
+.sp-sec h3 { margin: 0 0 4px; font: 400 13px var(--dd-type); letter-spacing: .22em; text-transform: uppercase; color: #6a5d44; }
+.sp-colours { margin-top: 6px; font-size: 13px; }
+.sp-line { display: block; font-size: 13px; color: #6a5d44; margin: 2px 0; }
+.sp-line .dd-f { width: min(100%, 24ch); text-align: left; }
+.sp-save, .sp-rename { font: 400 14px var(--dd-type); padding: 6px 14px; border-radius: 3px; border: 1.5px solid var(--dd-ink); background: rgba(255, 255, 255, .5); color: var(--dd-ink); cursor: pointer; margin-top: 6px; }
+.sp-save:disabled { opacity: .4; cursor: not-allowed; }
+.sp-rename { margin-top: 0; }
+.sp .dd-acts { justify-content: space-between; }
+.hr-link { font: 400 13px var(--dd-type); background: none; border: 0; color: #6a5d44; text-decoration: underline dotted; cursor: pointer; padding: 8px; }
+.dd .hr-paper { padding: 78px 34px 24px; line-height: 1.7; min-height: 0; }
+.hr-paper .dd-title { font-size: 20px; letter-spacing: .18em; }
+.hr-lines { list-style: none; margin: 14px 0 6px; padding: 0; }
+.hr-line { padding: 5px 0 5px 22px; text-indent: -22px; border-bottom: 1px dotted rgba(60, 45, 25, .3); font-size: 14.5px; line-height: 1.5; }
+.hr-line::before { content: "\\2022"; display: inline-block; width: 22px; text-indent: 0; text-align: center; color: var(--dd-red); }
+.hr-empty { text-align: center; margin: 22px 0 10px; }
 @media (max-width: 600px) {
+  .sp-paper { padding: 28px 16px 20px; min-height: 0; }
+
   .dd-scrim { padding: 0; place-items: start stretch; }
   .dd-paper { padding: 70px 18px 24px; font-size: 14px; line-height: 2.1; border-radius: 0; min-height: 100dvh; }
+  .dd .hr-paper { padding: 70px 18px 24px; border-radius: 0; } .hr-paper .dd-title { font-size: 17px; letter-spacing: .12em; }
   .dd-f { font-size: 14px; } .dd-title { font-size: 19px; letter-spacing: .16em; margin-top: 14px; }
   .dd-preview { width: 150px; margin-left: 8px; --k: .77; } .dd-pvwall { width: 150px; height: 116px; }
   .dd-chip { min-width: 28px; height: 26px; padding: 0 3px; } .dd-ths { gap: 5px; } .dd-th { padding: 3px 3px 1px; font-size: 9px; } .dd-th svg { width: 56px; height: 36px; } .dd-stamps { gap: 4px; } .dd-stamp { width: 28px; height: 28px; }

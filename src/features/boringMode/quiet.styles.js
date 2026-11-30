@@ -1,0 +1,97 @@
+// BORING MODE - the feature's own CSS (feature: boring-mode). Added to the page once, when the quiet page is first drawn.
+// Plain sans-serif, the app's own tokens (so dark mode follows), no paper, stamps, typewriter, wood or tilt.
+
+const CSS = `
+.quiet { display: block; font-family: var(--font-body); color: var(--text); max-width: 1180px; margin: 0 auto; padding: 8px 0 60px; }
+.quiet * { font-family: inherit; }
+.quiet h1, .quiet h2, .quiet h3 { font-style: normal; letter-spacing: 0; }
+.quiet h2 { margin: 0; font-size: 16px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; }
+.quiet h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.qt-muted { color: var(--text-muted); font-size: 13px; font-weight: 400; }
+.qt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.qt-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.qt-link, .qt-showall { border: none; background: none; color: var(--text-muted); font-size: 13px; cursor: pointer; padding: 4px 0; }
+.qt-link:hover, .qt-showall:hover { color: var(--text); text-decoration: underline; }
+.qt-showall { display: block; margin: 8px 0 0 auto; }
+
+/* The house's name */
+.home-sign-slot[data-look="boring"] { float: none; width: auto; margin: 0; }
+.qt-heading { margin: 0 0 4px; font-size: 22px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; }
+.qt-heading small { font-size: 13px; font-weight: 400; color: var(--text-muted); }
+.qt-pen { border: none; background: none; color: var(--text-muted); font-size: 12px; cursor: pointer; padding: 4px; }
+.qt-pen:hover { color: var(--text); }
+
+/* Cards, boxes and chips */
+.qt-card, .qt-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.qt-chip, .qt-pill { display: inline-block; font-size: 12px; font-style: normal; color: var(--text-muted); background: var(--surface-hover); border: 1px solid var(--border); border-radius: 10px; padding: 1px 9px; white-space: nowrap; }
+.qt-chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.qt-chips .qt-chip { border: 0; padding: 1px 8px; }
+
+/* Recent */
+.qt-recent { margin-top: 28px; }
+.qt-recent-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.qt-recent-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; text-align: left; cursor: pointer; color: inherit; font-size: 13px; }
+.qt-recent-card:hover { background: var(--surface-hover); }
+.qt-recent-card b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.qt-recent-card span { color: var(--text-muted); }
+.qt-recent-card .qt-pill { margin-top: 8px; }
+
+/* This week */
+.qt-week { margin-top: 36px; }
+.qt-stat-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.qt-stat { display: flex; flex-direction: column; gap: 2px; padding: 14px; }
+.qt-num { font-size: 26px; font-weight: 600; line-height: 1.1; }
+.qt-label { font-size: 13px; color: var(--text-muted); }
+.qt-delta { font-size: 12px; font-style: normal; margin: 4px 0 6px; min-height: 1.2em; color: var(--text-muted); }
+.qt-delta.qt-up { color: #3f7a3a; }
+.qt-delta.qt-down { color: #a4482a; }
+.qt-spark { fill: var(--text-muted); opacity: .8; }
+.qt-nil .qt-num { color: var(--text-muted); }
+.qt-week-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; margin-top: 24px; }
+.qt-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+.qt-list { list-style: none; margin: 0; padding: 0; }
+.qt-list li + li { border-top: 1px solid var(--border); }
+.qt-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 14px; border: none; background: none; color: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+button.qt-row:hover { background: var(--surface-hover); }
+.qt-row > b { font-weight: 600; flex: 1 1 auto; min-width: 0; }
+.qt-time { color: var(--text-muted); font-size: 13px; white-space: nowrap; }
+.qt-go { color: var(--text-muted); }
+.qt-progress:empty, .qt-projects:empty { display: none; }
+
+/* The shelves */
+.qt-shelf-area { margin-top: 36px; }
+.qt-shelf-area .hm-filter { margin: 0 0 8px; } /* feature: home: the shelves' filter is the home page's own component */
+.quiet .home-shelves { margin-right: 0; }
+.qt-group { margin-top: 22px; }
+.qt-group h2 { margin-bottom: 12px; }
+.qt-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+.qt-table th { text-align: left; font-weight: 400; font-size: 12px; color: var(--text-muted); padding: 8px 14px 6px; }
+.qt-table td { padding: 8px 14px; border-top: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qt-table th:nth-child(1) { width: 34%; }
+.qt-table th:last-child, .qt-table td.qt-menu { width: 44px; padding: 0 6px; text-align: right; }
+.qt-trow { position: relative; }
+.qt-trow:hover { background: var(--surface-hover); }
+.qt-open { border: none; background: none; padding: 0; color: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.qt-open::after { content: ''; position: absolute; inset: 0; }
+.qt-more { position: relative; z-index: 1; border: none; background: none; color: var(--text-muted); font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.qt-more:hover { color: var(--text); background: var(--surface-elevated); }
+.qt-extra { display: none; }
+.qt-box.hm-open .qt-extra { display: table-row; } /* feature: home: Show all (home.tap.js) toggles hm-open on the group's body */
+.qt-public-extra { margin-top: 12px; }
+
+@media (max-width: 760px) {
+  .qt-recent-row { display: flex; overflow-x: auto; gap: 10px; }
+  .qt-recent-card { flex: 0 0 170px; }
+  .qt-stat-cards { grid-template-columns: 1fr 1fr; }
+  .qt-stat:last-child { grid-column: span 2; }
+  .qt-week-grid, .qt-cols { grid-template-columns: 1fr; }
+  .qt-hide { display: none; }
+  .qt-table th:nth-child(1) { width: auto; }
+}
+`;
+
+export function ensureQuietStyles() {
+  if (document.getElementById('quiet-styles')) return;
+  const style = Object.assign(document.createElement('style'), { id: 'quiet-styles', textContent: CSS });
+  document.head.append(style);
+}

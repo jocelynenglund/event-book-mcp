@@ -18,6 +18,8 @@ import { outlineSliceFields } from './outlineSliceFields.read.js';
 import { sliceProgress } from '../buildProgress/sliceProgress.read.js';
 import { sliceProgressChip } from '../buildProgress/progress.parts.js';
 import { drawTraceStrip } from '../fieldTrace/strip.js';
+import { outlineScreenPictures } from '../screenPictures/outlineScreenPictures.read.js'; // feature: screen-pictures
+import { outlineScreenPicturesPart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
 import { chapterRail, bookCounts, deskRow, openSlice, sliceFieldChips, scenarioColumnsCard, bookCommentsColumn, commentTargetLink } from './outlineDesktop.parts.js';
 import { ensureOutlineDesktopStyles } from './outlineDesktop.styles.js';
 import { addScenarioInline, editScenarioValue } from './outlineDesktop.command.js';
@@ -68,7 +70,8 @@ function sliceItem(state, row, ui) {
     scenarios: slice.scenarioIds.map(sid => `<div class="od-scw${jumped?.scenarioId === sid ? ' od-hl' : ''}">${scenarioColumnsCard(scenarioColumns(state, sid, { editable: ui.editable }))}</div>`).join('\n')
   });
   const hl = jumped && jumped.sliceId === id && !jumped.scenarioId ? ' od-hl' : '';
-  return `<div class="od-item od-${view.kind}${open ? ' open' : ''}${hl}" id="od-s-${id}">${deskRow(view, { progress: sliceProgressChip(sliceProgress(state, id)) })}${body}</div>`;
+  const pictures = outlineScreenPicturesPart(outlineScreenPictures(state, row.slice)?.view); // feature: screen-pictures
+  return `<div class="od-item od-${view.kind}${open ? ' open' : ''}${hl}" id="od-s-${id}">${deskRow(view, { progress: sliceProgressChip(sliceProgress(state, id)) })}${pictures}${body}</div>`;
 }
 
 function chapterSection(state, layout, chapter, ui) {

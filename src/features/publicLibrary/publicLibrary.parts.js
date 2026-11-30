@@ -71,6 +71,7 @@ export function publicBookSheetPart(view) {
     <div class="pl-linkrow"><input class="sheet-input" id="plLink" readonly value="${escapeHtml(view.link)}"><button class="sheet-btn secondary" data-public-action="copy-link" data-link="${escapeHtml(view.link)}">Copy</button></div>` : ''}
     <p class="pl-warn" role="note">${escapeHtml(view.warning)}</p>
     <p class="pl-goes"><b>What goes public</b> ${escapeHtml(view.goesPublic)}</p>
+    ${view.picturesNote ? `<p class="pl-goes" role="note">${escapeHtml(view.picturesNote)}</p>` : ''}<!-- feature: screen-pictures -->
     <label class="pl-label" for="plTitle">Title</label>
     <input class="sheet-input" id="plTitle" maxlength="${view.limits.title}" value="${escapeHtml(view.title)}">
     <label class="pl-label" for="plBlurb">One line about it</label>

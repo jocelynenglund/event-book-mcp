@@ -2,12 +2,16 @@
 // EVENTPAD - Main Entry Point
 // ===========================================
 
-import { initStore, loadEventStream, getCurrentModelId, storageUsage, onAppend } from './core/eventStore.js';
+import { mark } from './core/perf.js';
+import { initStore, loadEventStream, getCurrentModelId, openModel, storageUsage, onAppend } from './core/eventStore.js';
 import { installSteps } from './features/feedback/steps.js';
 import { leaveOldAddress, tidyMovedMark, moveIn } from './core/moveHouse.js';
 import { formatBytes } from './ui/bytes.js';
 import { initSheets, showSheet, hideAllSheets } from './ui/sheets.js';
 import { initReferences } from './features/references/sheet.js';
+import { startUpdateBanner } from './features/updateBanner/updateBanner.js';   // feature: update-banner
+import { initBackNav, screenRendered } from './features/backNav/backNav.js';   // feature: back-nav
+import { screenOnShow, showChapterPage } from './ui/feed.js';   // feature: back-nav
 import { render as renderFeed, toggleDetailsView, setOverviewTab, showSliceOnBoard, getView, showLibrary, showBoard, showOutline, showPad, showStart, showPreface, startReading, showSlicePage, leaveSlicePage, sliceOpenedFrom, wasInLibrary, isNewVisit, onRender, registerView, showView } from './ui/feed.js';
 import { pagesView } from './features/pages/view.js'; // feature: pages
 
@@ -17,6 +21,7 @@ import { openEventsSheet } from './features/board/sheets/events.js';
 import { initDetails } from './features/details/view.js';
 import { initOutline } from './features/outline/view.js';
 import { initPad } from './features/pad/view.js';
+import './features/pad/sketchViews.command.js'; // a screen's { View: fields } boxes follow the view's fields (it listens for field changes)
 import { initUndoShortcut } from './features/undo/shortcut.js';
 import { initLiterature } from './features/literature/view.js';
 import { initWaiting } from './features/literature/waiting.js';
@@ -77,6 +82,7 @@ function openTitleMenu() {
     ${!canKeep ? '' : account()
       ? option('keep', '☁', 'Keep in your library', 'Saved to the server and checked out here; then invite reviewers and send review links')
       : option('keep', '☁', 'Sign in to keep it in your library', 'Then invite reviewers and send review links', 'data-sync-action')}
+    ${option('events', '📋', 'Events of this book', 'Its event log: every change, newest first, tap one to copy it')}
     ${option('copy-id', '#', 'Copy book id', `${escapeHtml(bookIdFor(id))}: paste it to an agent (open_model) so it works on this very book`)}
     ${option('close', '▤', 'Close the book', 'Back to the bookshelves')}`);
 }
@@ -109,6 +115,7 @@ document.addEventListener('click', e => {
   if (a === 'close') window.EventPad.showLibrary();
   else if (a === 'copy-id') { const bookId = bookIdFor(id); copyText(bookId).then(ok => toastTitle(ok ? `Copied ${bookId}` : `Book id: ${bookId}`)); }
   else if (a === 'preface') window.EventPad.showPreface();
+  else if (a === 'events') setTimeout(openEventLog, 150);
   else if (a === 'name') readyToChange(id).then(why => why ? toastTitle(why) : setTimeout(() => openModelNameSheet(), 150));
   else if (a === 'people') setTimeout(() => document.dispatchEvent(new CustomEvent('eventpad:people', { detail: id })), 150);
   else if (a === 'review') setTimeout(() => document.dispatchEvent(new CustomEvent('eventpad:reviews', { detail: id })), 150);
@@ -147,12 +154,14 @@ import { nickname } from './features/comments/command.js';
 import { initShareImage } from './features/shareImage/sheet.js';
 import { initShareLink } from './features/shareLink/link.js';
 import { undo, clearAll } from './features/undo/command.js';
-import { toggleEventLog, copyEvent, copyAllEvents, exportModel, importModel } from './features/eventLog/panel.js';
+import { openHouseRegister } from './features/house/index.js'; // feature: house: About's "The house register"
+import { toggleEventLog, openEventLog, copyEvent, copyAllEvents, exportModel, importModel } from './features/eventLog/panel.js';
 import { exportForEventmodelers } from './features/eventmodelers/export.js';
 import { openPropertySheet, saveProperty, deleteProperty, initProperties } from './features/properties/sheet.js';
 import { initTraceStrip } from './features/fieldTrace/strip.js';
 import { deleteElement } from './features/deleteElement/command.js';
 import { menuStoredAs } from './features/storedElsewhere/sheet.js'; // feature: stored-elsewhere
+import { menuPicture, menuRemovePicture } from './features/screenPictures/sheet.js'; // feature: screen-pictures
 import { openElementMenu, menuRename, menuProperties, menuScreenText, menuSliceEvents, menuSliceScreen, menuReaders, menuProducer, menuDelete, menuRemoveFromSlice, menuToggleExternal, menuTogglePublished, menuComment, menuToggleTrigger, menuToggleTodo, menuToggleList, menuUpdatedBy, menuProcessorInputs, menuShowElement, menuSetElementFlow } from './features/elementMenu/sheet.js';
 import { 
   openAddScenarioSheet, 
@@ -233,6 +242,7 @@ window.EventPad = {
   menuToggleExternal,
   menuTogglePublished,
   menuStoredAs,
+  menuPicture, menuRemovePicture, // feature: screen-pictures
   menuComment,
   menuToggleTrigger,
   menuToggleTodo,
@@ -248,6 +258,7 @@ window.EventPad = {
   // burger
   openSettings: () => openBoardSheet(settingsHtml()),
   showWelcome: openWelcome, // feature: public-library: ☰ → About → Welcome page
+  showHouseRegister: openHouseRegister, // feature: house: ☰ → About → The house register
   showAbout: () => {
     showSheet('aboutSheet');
     const el = document.getElementById('aboutUsage');
@@ -356,6 +367,16 @@ function initDebugConsole() {
 // INITIALIZATION
 // ===========================================
 
+// Back to a screen (the Back button's history, src/features/backNav): the book it was in, then the screen   // feature: back-nav
+function restoreScreen(s) {   // feature: back-nav
+  if (s.view === 'library') return showLibrary();   // feature: back-nav
+  if (s.model && s.model !== getCurrentModelId() && !openModel(s.model)) return showLibrary();   // feature: back-nav
+  if (s.view === 'slice') return s.chapter ? showChapterPage(s.chapter) : showSlicePage(s.slice);   // feature: back-nav
+  const to = { board: showBoard, details: showOutline, pad: showPad, preface: showPreface }[s.view];   // feature: back-nav
+  if (to) return to();   // feature: back-nav
+  return s.view === 'compare' ? showBoard() : showView(s.view);   // feature: back-nav
+}   // feature: back-nav
+
 async function init() {
   // eventpad.itsybit.se is now eventbook.itsybit.se: the old address sends every visit on, link and all (moveHouse.js)
   if (leaveOldAddress()) return;
@@ -363,6 +384,7 @@ async function init() {
   // Read before the link features take their parameter out of the address
   const openedByLink = /[?&](m=|pub=|book=|review=|live\b)/.test(location.search);
   const newVisit = isNewVisit();
+  initBackNav({ screen: screenOnShow, restore: restoreScreen, openedByLink });   // feature: back-nav: Back stays in the app
   // Models live in IndexedDB: load them all before the first render. Only a slow
   // load says anything.
   const slow = setTimeout(() => {
@@ -380,6 +402,7 @@ async function init() {
     document.getElementById('storeLoading')?.remove();
   }
 
+  mark('boot:store'); // the books are in memory
   // Load saved events
   loadEventStream();
   if (movedBooks) setTimeout(() => toastTitle(`Moved ${movedBooks} ${movedBooks === 1 ? 'book' : 'books'} here from eventpad.itsybit.se`), 600);
@@ -448,6 +471,7 @@ async function init() {
   onRender(() => { header.querySelector('.hd-strip-title').textContent = document.getElementById('modelTitle').textContent; });
   onRender(updateCheckoutBanner);
   onRender(updateSaveChip);
+  onRender(screenRendered);   // feature: back-nav
   onRender(updateReviewChip);
   initStatusFilter(renderFeed);
   initUsageStats();
@@ -490,6 +514,8 @@ async function init() {
   // Installable as an app, and opens offline (see sw.js)
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* not fatal */ });
 
+  startUpdateBanner();   // feature: update-banner: says so when a newer build is out
+  mark('boot:ready');
   document.documentElement.dataset.ready = '1';
   console.log('🟧 EventPad initialized');
 }

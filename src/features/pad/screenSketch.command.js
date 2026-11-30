@@ -1,7 +1,8 @@
 // ===========================================
 // PAD - Screen sketch
 // SC: Set Screen Sketch — a screen sticky keeps the wireframe text a Pad screen note was typed with (ScreenSketchSet), so the board and the
-//     slice page can draw it. The same text again records nothing. It is a drawing, not the model: it does not clear Refined.
+//     slice page can draw it. The same text again records nothing. It is a drawing, not the model: it does not clear Refined. The fields its { View: fields }
+//     boxes list that the view lacks are added to the view (sketchViews.command.js, which also keeps the boxes in step when a view's fields change).
 // SC: Place Screens — Make chapter / Update chapter put each screen on a slice: the one screen sticky of that name (a screen is ONE sticky
 //     in every slice it appears in), added to the slice when it is not there, then given its sketch.
 // SC: Save Screen Text — the board's screen editor: the text typed for a screen sticky is its sketch (as above), its first line is the screen's name (the sticky is
@@ -17,9 +18,11 @@ import { parseScreen } from './padScreen.rules.js';
 import { mapScreenFields } from './screenMappings.command.js';
 import { setScreenFieldsFromSketch } from '../screenSelect/screenSelect.command.js'; // feature: screen-select
 import { placeFromSketch } from '../pages/pages.command.js'; // feature: pages
+import { addSketchFieldsToViews } from './sketchViews.command.js';
 
 // What other features do once a screen has a new sketch: (elementId, the sketch before, the sketch now) → why it was refused, or null
 const afterSketchSet = [
+  addSketchFieldsToViews, // a { View: fields } box's fields the view lacks are added to it
   placeFromSketch, // feature: pages
   setScreenFieldsFromSketch, // feature: screen-select
 ];

@@ -13,7 +13,7 @@ export function stageFilterCounts(slices) {
   // 💬 Open only while something is open (or it's the one chosen)
   return {
     on,
-    chips: stages().filter(([k]) => k !== 'talk' || on === k || count(k))
+    chips: stages().filter(([k]) => k === 'tick' ? on === k : k !== 'talk' || on === k || count(k))
       .map(([key, label]) => ({ key, label, count: key === 'all' ? null : count(key), on: on === key }))
   };
 }
