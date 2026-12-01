@@ -9,6 +9,7 @@ import { importFiles } from '../testImport/import.js';
 import { kindOf } from '../testImport/spec.js';
 import { showToast } from '../../ui/toast.js';
 import { render } from '../../ui/feed.js';
+import { renderEventLogList } from './view.js';
 import { copyText } from '../../ui/clipboard.js';
 import { stampNewBook } from '../imprint/imprint.command.js'; // feature: imprint
 import { importDraftFile } from '../literature/draftFile.js';
@@ -18,11 +19,13 @@ import { eventbookFileName, eventbookText, EVENTBOOK_MIME } from '../eventbookFi
 
 export function toggleEventLog() {
   document.getElementById('eventLog').classList.toggle('open');
+  renderEventLogList();
 }
 
 // The book's ⋮ → Events of this book: the panel open on the book being looked at
 export function openEventLog() {
   document.getElementById('eventLog').classList.add('open');
+  renderEventLogList();
 }
 
 export async function copyEvent(index, element) {

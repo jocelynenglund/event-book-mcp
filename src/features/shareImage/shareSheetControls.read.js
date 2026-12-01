@@ -6,6 +6,7 @@
 import { hasValues } from '../scenarios/view.js';
 import { hasUsage } from '../usage/view.js';
 import { isChapterFolded } from '../board/view.js';
+import { liveScenarios } from '../../core/projections.js';
 
 // options: the sheet's (theme, showProps, showDescription, showSliceNotes, showScenarios, showValues, showUsage,
 // foldChapters, slides, outline; for the Pad: pad (the picture of the Pad), selectionOnly, showMade, openOnPad). scope: the one being shared.
@@ -16,7 +17,7 @@ export function shareSheetControls(state, { scope = null, options = {}, events =
   const sketched = !!state.pad && (Object.keys(state.pad.notes).length > 0 || Object.keys(state.pad.frames).length > 0);
   const pad = !!options.pad && sketched;
   const format = pad ? 'pad' : options.outline ? 'outline' : options.slides ? 'slides' : 'board';
-  const scenarios = Object.values(state.scenarios);
+  const scenarios = liveScenarios(state);
   const chip = (opt, label, on, off, shown = true, id = null) => ({ opt, id, label, on, off, shown: shown && (!pad || opt === 'theme'), active: String(options[opt]) === on });
   const padChip = (opt, label, shown, id) => ({ ...chip(opt, label, 'true', 'false', true, id), shown: pad && shown });
   const selected = (selection?.noteIds?.length || 0) + (selection?.frameIds?.length || 0) > 0;
@@ -24,6 +25,7 @@ export function shareSheetControls(state, { scope = null, options = {}, events =
     chip('theme', 'Chalkboard', 'dark', 'light'),
     // The outline lists slices; their stickies' fields are the board's
     chip('showProps', 'Fields', 'true', 'false', !options.outline, 'sharePropsOpt'),
+    chip('showStages', 'Stages', 'true', 'false', !options.slides, 'shareStagesOpt'), // feature: slice-stage
     chip('showDescription', 'Description', 'true', 'false', !!state.modelDescription, 'shareDescOpt'),
     chip('showSliceNotes', 'Slice notes', 'true', 'false', Object.values(state.slices).some(s => s.description), 'shareNotesOpt'),
     chip('showScenarios', 'Scenarios', 'true', 'false', scenarios.length > 0, 'shareGwtOpt'),

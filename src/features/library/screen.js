@@ -8,7 +8,7 @@
 // keeps one per book); without it the book is projected once here.
 // ===========================================
 
-import { projectState } from '../../core/projections.js';
+import { projectState, liveScenarios } from '../../core/projections.js';
 import { planBuildProgress } from '../buildProgress/planBuildProgress.read.js';
 import { sliceActor } from '../board/command.js';
 import { detailsOf } from '../editions/shelves.js';
@@ -72,7 +72,7 @@ export function spineOf({ id, events, state }) {
     ready: Math.min(d.ready, 3),
     // A builder has the plan: how far it has got
     progress: planBuildProgress(state, id),
-    slices, scenarios: Object.keys(state.scenarios).length, story,
+    slices, scenarios: liveScenarios(state).length, story,
     // Its size: how thick the spine stands, and what the hover says ("10 slices", "1 paragraph")
     thickness: spineThickness(slices),
     size: { count: slices, text: `${slices} ${story ? 'paragraph' : 'slice'}${slices === 1 ? '' : 's'}` },
@@ -196,7 +196,7 @@ export function bookFacts(state) {
   const e = state.edition;
   return {
     name: state.modelName || 'Untitled model', description: state.modelDescription || '', tags: state.tags || [],
-    edition: e, slices: Object.keys(state.slices).length, scenarios: Object.keys(state.scenarios).length,
+    edition: e, slices: Object.keys(state.slices).length, scenarios: liveScenarios(state).length,
     chapters: state.chapterOrder.length, chapterNames: state.chapterOrder.map(c => state.chapters[c]?.name).filter(Boolean),
     literature: isLiterature(state),
     // Published with verdicts recorded on its edition

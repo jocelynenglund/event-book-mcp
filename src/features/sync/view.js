@@ -24,15 +24,48 @@ import { missingBookList } from './missingBookList.read.js';
 import { saveChip } from './saveChip.read.js';
 import { checkoutChip } from './checkoutChip.read.js';
 import { reviewOf } from '../review/client.js';
-import { updateLiveChip } from '../liveBooks/view.js'; // feature: live-books
+import { liveChipForBook } from '../liveBooks/view.js'; // feature: live-books
+import { liveChipButton } from '../liveBooks/liveBooks.parts.js'; // feature: live-books
 import { drawLinkLoader, closeLinkLoader } from '../linkLoading/loader.js';
 import { linkProblem } from '../linkLoading/linkLoadingState.read.js';
 
 const APP_URL = 'https://eventbook.itsybit.se/';
 
 // The pill beside the ☰ menu: sign in, or who's signed in. Drawn into #syAccount (index.html) and again when the account changes
-export const accountPill = () => librarySignInPill(librarySignIn());
+// Inside a book the pill also carries the book's status: a ring (synced, saving, not saved) and a ✎ when it is checked out here.
+export const accountPill = () => librarySignInPill(librarySignIn(account(), bookStatus()));
 export function drawAccountPill() { const el = document.getElementById('syAccount'); if (el) el.outerHTML = accountPill(); }
+
+// What the three chips (who has the book, whether it is saved, whether it hears changes live) say about the open book.
+// None of it is in the header now: the pill beside ☰ shows the gist, and its sheet shows each as a row you can tap.
+function bookStatus() {
+  const id = getCurrentModelId();
+  if (document.body.classList.contains('library-mode')) return null;
+  if (isPreviewing()) return { viewing: true };   // a public or shared copy you only look at: nothing about saving
+  const save = saveChip({ ...saveFacts(id), reviewing: !!reviewOf(id) });
+  const show = account() && isKept(id) && !isBuildShelf(id);
+  const checkout = show ? checkoutChip(holderOf(id)) : null;
+  let live = { state: 'hidden' };
+  live = liveChipForBook(); // feature: live-books
+  return { save, live, checkout };
+}
+
+// The rows of the account sheet's "This book" part: who has it (tap to check out or in), saved or not (tap to save now), live or polling
+function bookRows() {
+  const s = bookStatus();
+  if (!s || s.viewing) return '';
+  const rows = [s.checkout ? checkoutChipButton(s.checkout, { mark: itsybitMark({ size: 13 }) }) : '', saveChipButton(s.save)];
+  rows.push(liveChipButton(s.live)); // feature: live-books
+  const html = rows.filter(Boolean).join('');
+  return html ? `<div class="bd-sheet-label">This book</div><div class="sy-book-rows">${html}</div>` : '';
+}
+// Drawn again when the account sheet is open and the rows changed (the same rows are left alone, so a tap is never swallowed)
+export function drawBookRows() {
+  const slot = document.getElementById('syBookSlot');
+  if (!slot) return;
+  const html = bookRows();
+  if (slot.dataset.drawn !== html) { slot.dataset.drawn = html; slot.innerHTML = html; }
+}
 
 // Where a kept shelf is checked out: here (✏️), on another device (🔒), to an agent
 // (the itsyBIT mark), or nowhere (☁). icon is HTML.
@@ -145,46 +178,34 @@ function openBlocked(modelId) {
     <button class="sheet-btn secondary" data-sync-action="close">Not now</button>`);
 }
 
-// A small chip in the header (beside the title) of an open model kept on the server: who has it; a tap
-// does the one thing to do (check out, check in, or offer to take over)
+// The book kept on the server: who has it. The chip itself is a row in the account sheet (✎ on the pill beside ☰ says it is yours);
+// here: the agent's banner under the header, and the read-only taps' way out (features/readOnly).
 export function updateCheckoutBanner() {
-  let el = document.getElementById('syCheckout');
   const id = getCurrentModelId();
   const show = account() && !isPreviewing() && isKept(id) && !isBuildShelf(id) && !document.body.classList.contains('library-mode');
   // A published edition is frozen, kept on the server or not
-  if (!show) { el?.remove(); agentBanner(null, id); setReadOnly(!canEditCurrent() && !document.body.classList.contains('library-mode')); return; }
+  if (!show) { agentBanner(null, id); setReadOnly(!canEditCurrent() && !document.body.classList.contains('library-mode')); drawBookStatus(); return; }
   const h = holderOf(id);
   const v = checkoutChip(h);
-  const html = checkoutChipButton(v, { mark: itsybitMark({ size: 13 }) });
-  // Drawn again only when it changed (a new holder, a new name): the same chip is left alone
-  if (!el || el.dataset.state !== v.state || el.title !== v.title || el.dataset.model !== id) {
-    const fresh = Object.assign(document.createElement('div'), { innerHTML: html }).firstElementChild;
-    fresh.dataset.model = id;
-    if (el) el.replaceWith(fresh); else document.getElementById('modelTitle').after(fresh);
-    el = fresh;
-  }
   agentBanner(h, id);
   // Not checked out here: taps only read (features/readOnly)
   setReadOnly(!h?.you || isFrozenCurrent(), v.action, h && !h.you && isAgent(h) ? agentName(h) : null);
+  drawBookStatus();
 }
 
-// The ☁ chip beside Share in an open book's top bar (Board, Outline, Pad): ☁ Save to library for a book only on this device,
-// then ✓ Saved / Saving… / ⚠ Not saved. Drawn from Save Chip; redrawn when a screen is and when the sync's status changes.
-export function updateSaveChip() {
-  drawAccountPill(); // the sign-in pill beside ☰ is drawn with the chips beside it
-  updateLiveChip(); // feature: live-books: the Live / Polling chip beside it
-  const id = getCurrentModelId();
-  const inBook = !document.body.classList.contains('library-mode');
-  const v = saveChip(inBook ? { ...saveFacts(id), reviewing: !!reviewOf(id) } : { signedIn: false });
-  const el = document.getElementById('sySave');
-  const html = saveChipButton(v);
-  if (!html) { el?.remove(); return; }
-  if (el && el.dataset.state === v.state && el.title === v.title && el.dataset.syncAction === `chip-${v.action}`) return;   // as drawn
-  const at = document.getElementById('shareBtn');
-  if (!at) return;
-  el?.remove();
-  at.insertAdjacentHTML('beforebegin', html);
+// The pill beside ☰ (a ring, ✎) and, while the account sheet is open, its "This book" rows: drawn again when a screen is and when the sync's
+// status changes (and when the live link does).
+export function drawBookStatus() {
+  drawAccountPill();
+  drawBookRows();
 }
+
+// What a tap on a read-only book's "check it out" does without the chip: the action it would have, and doing it
+export const bookHolderAction = () => { const id = getCurrentModelId(); return account() && isKept(id) && !isBuildShelf(id) ? checkoutChip(holderOf(id)).action : null; };
+export const checkOutHere = () => checkOut(getCurrentModelId());
+
+// Every screen's draw calls this: the status of the open book, on the pill and in the sheet
+export function updateSaveChip() { drawBookStatus(); }
 
 // A tap: keep a book only here in the library, or send a kept one now (at most one tap in 2 s; a running sync is shared)
 let lastChipTap = 0;
@@ -286,12 +307,14 @@ async function openAccount() {
   if (!a) return openSignIn();
   openBoardSheet(`
     <div class="sheet-title">☁ ${escapeHtml(a.email)}</div>
+    <div id="syBookSlot" class="sy-book"></div>
     <p class="sy-p">Shelves marked “Keep on the server” sync with your other devices.</p>
     ${a.admin ? '<button class="sheet-btn" data-sync-action="invite">Invite someone</button>' : ''}
     <button class="sheet-btn secondary" data-sync-action="sync">Sync now</button>
     <div class="bd-sheet-label">Signed-in devices</div>
     <div id="syDevices" class="sy-devices"><span class="sy-p">Loading…</span></div>
     <button class="sheet-btn secondary sy-signout" data-sync-action="signout">Sign out on this device</button>`);
+  drawBookRows();
   try {
     const devices = await listDevices();
     const box = document.getElementById('syDevices');
@@ -317,6 +340,7 @@ async function openInvite() {
 
 async function handle(t) {
   const a = t.dataset.syncAction;
+  const model = t.dataset.model || getCurrentModelId();   // the chips in the account sheet name no book: it is the open one
   try {
     if (a === 'chip-keep' || a === 'chip-save') onChipTap(a);
     else if (a === 'signin') openSignIn();
@@ -371,9 +395,9 @@ async function handle(t) {
       const r = await keepOnServer(t.dataset.model);
       showToast(`Donated to your library: borrowed here${r?.up ? ` (${r.up} events sent)` : ''}`);
     }
-    else if (a === 'checkout') { hideAllSheets(); await checkOut(t.dataset.model); showToast('Checked out here: edit away'); }
-    else if (a === 'checkin') { hideAllSheets(); await checkIn(t.dataset.model); showToast('Checked in: any device can check it out'); }
-    else if (a === 'takeover') { openTakeOver(t.dataset.model); return; }
+    else if (a === 'checkout') { hideAllSheets(); await checkOut(model); showToast('Checked out here: edit away'); }
+    else if (a === 'checkin') { hideAllSheets(); await checkIn(model); showToast('Checked in: any device can check it out'); }
+    else if (a === 'takeover') { openTakeOver(model); return; }
     else if (a === 'takeover-yes') { hideAllSheets(); await takeOver(t.dataset.model); showToast('Checked out here'); }
     else if (a === 'close') hideAllSheets();
     else if (a === 'download') {

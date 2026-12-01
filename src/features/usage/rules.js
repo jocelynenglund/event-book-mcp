@@ -9,7 +9,7 @@
 // no count, only what feeds it. Decision code takes plain histories and states: no store calls.
 // ===========================================
 
-import { projectState, sliceTitle, getOrderedSlices } from '../../core/projections.js';
+import { projectState, sliceTitle, getOrderedSlices, liveScenarios } from '../../core/projections.js';
 import { buildAt, isBuildBook } from '../buildVersions/rules.js';
 
 const IMPORTED = 'UsageImported';
@@ -128,7 +128,7 @@ export function usageInsight(events) {
   const row = s => (t => ({ sliceId: s.id, title: shared.has(t) ? `${t} (${KIND[s.type] || 'slice'})` : t, n: n[s.id] || 0 }))(sliceTitle(s, state));
   const byChapter = chapterUsage(state, n);
   return {
-    edition: build.edition, commit: build.commit, build: build.build, slices: slices.length, scenarios: Object.keys(state.scenarios).length,
+    edition: build.edition, commit: build.commit, build: build.build, slices: slices.length, scenarios: liveScenarios(state).length,
     usage: usage ? { since: usage.since, at: usage.at, days: usage.days, total: usage.total, keys: Object.keys(usage.counts || {}).length, unmatched: (usage.unmatched || []).length } : null,
     // Only changes and automations count (a view records nothing); each event once
     busiest: usage ? slices.filter(s => s.id in n).map(row).filter(r => r.n > 0).sort((a, b) => b.n - a.n).slice(0, BUSIEST) : [],

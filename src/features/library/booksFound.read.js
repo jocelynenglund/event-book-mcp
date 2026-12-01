@@ -1,11 +1,11 @@
 // ===========================================
 // LIBRARY - Books found: what the card catalog answers to what was typed
-// Pure. books: [{ id, name, description, tags, chapters, shelf, slices, remote?, updatedAt? }] (this device's, then the
-// library's others); query: what was typed; library: { [id]: { kept, mine } } (the sync's side, gathered by the screen:
-// kept = on the library, mine = checked out on this device); now: for the "updated today" label.
+// Pure. books: [{ id, name, description, tags, chapters, shelf, slices, remote?, updatedAt?, worked? }] (this device's, then the
+// library's others; worked: { at } from workedOn()); query: what was typed; library: { [id]: { kept, mine } } (the sync's side,
+// gathered by the screen: kept = on the library, mine = checked out on this device); now: for the "updated today" label.
 // → { hint, hits: [{ id, name, where, updated, actions, remote }] }. The ranking is catalog.js's.
 // ===========================================
-import { searchBooks } from './catalog.js';
+import { searchBooks, recentBooks, queryWords } from './catalog.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const two = n => String(n).padStart(2, '0');
@@ -19,9 +19,11 @@ export function updatedLabel(at, now = new Date()) {
   return `updated ${today ? 'today' : `${d.getDate()} ${MONTHS[d.getMonth()]}`}, ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
+// An empty query lists the books, most recent first (catalog.js recentBooks); the hint only when there are none
 export function booksFound(books, query, library = {}, now = new Date()) {
-  if (!String(query || '').trim()) return { hint: 'TYPE A NAME, A CHAPTER OR A WORD FROM THE DESCRIPTION', hits: [] };
-  const hits = searchBooks(books, query).map(b => {
+  const typed = queryWords(query).length > 0;
+  if (!typed && !books.length) return { hint: 'TYPE A NAME, A CHAPTER OR A WORD FROM THE DESCRIPTION', hits: [] };
+  const hits = (typed ? searchBooks(books, query) : recentBooks(books)).map(b => {
     const side = library[b.id] || {};
     const inLibrary = !!(b.remote || side.kept), mine = !b.remote && !!side.mine;
     const label = updatedLabel(b.updatedAt, now);

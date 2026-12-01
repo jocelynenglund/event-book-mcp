@@ -1,3 +1,4 @@
+import { liveScenarios } from '../../core/projections.js';
 // What the agent tools (tools/eventpad-mcp) do for the public library: publish_public, unpublish_public, donate_public,
 // public_library, decide_donation. (feature: public-library, see README.md)
 // Given the server's own helpers: api(method, path, body) (it throws an error with .status), kept() (the kept books,
@@ -26,7 +27,7 @@ export const publicLibraryTools = ({ api, connected, kept, stateOf, app }) => {
     return picks.find(b => b.serverId === w) || picks[0];
   };
   // Slices and scenarios counted from the book as the web does
-  const facts = async b => { const st = await stateOf(b.serverId); return { slices: Object.keys(st.slices).length, scenarios: Object.keys(st.scenarios).length }; };
+  const facts = async b => { const st = await stateOf(b.serverId); return { slices: Object.keys(st.slices).length, scenarios: liveScenarios(st).length }; };
   const forbidden = (e, said) => { if (e.status === 403) throw new Error(said); throw e; };
 
   return [

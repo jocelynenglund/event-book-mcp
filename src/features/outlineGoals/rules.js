@@ -1,3 +1,4 @@
+import { liveScenarios } from '../../core/projections.js';
 // ===========================================
 // OUTLINE GOALS - Rules the commands and the views share (feature: outline-goals)
 // Pure: they read the projected state (state.outlineGoals is this feature's corner of it).
@@ -26,7 +27,7 @@ export const activeCriteria = state => {
 };
 
 // A scenario proves a criterion while it exists and is a must have
-export const isProof = (state, scenarioId) => !!state.scenarios[scenarioId]?.mustHave;
+export const isProof = (state, scenarioId) => !!state.scenarios[scenarioId]?.mustHave && !!state.slices[state.scenarios[scenarioId].sliceId];
 export const provingScenarios = (state, criterion) => criterion.proofs.filter(id => isProof(state, id)).map(id => state.scenarios[id]);
 export const isProven = (state, criterion) => provingScenarios(state, criterion).length > 0;
 
@@ -54,7 +55,7 @@ export function reachedRung(state, chapterId) {
     criteria: activeCriteria(state).some(c => c.chapters.includes(chapterId)),
     events: (goalsOf(state).drafts[chapterId] || []).length > 0 || heldEvents(state, chapterId).length > 0,
     slices: slices.length > 0,
-    scenarios: Object.values(state.scenarios).some(s => ids.has(s.sliceId)),
+    scenarios: liveScenarios(state).some(s => ids.has(s.sliceId)),
     refined: slices.length > 0 && slices.every(s => s.refined),
     built: slices.length > 0 && slices.every(s => s.built)
   };

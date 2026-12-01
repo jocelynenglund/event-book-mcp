@@ -5,13 +5,14 @@
 //   press:       sent to the press, waiting for a builder
 //   desk:        checked out here, or only on this device: yours to edit
 //   readonly:    checked in, on loan to another device, an edition, a build book, a rejected plan
-// books: [{ id, updatedAt, events, state?, summary? }] (read through the book's summary). loans: { id: { status, device } } as the Library Screen has them.
+// Ordered by when you last opened or changed a book on this device (worked), not by sync (updatedAt).
+// books: [{ id, updatedAt, worked?, events, state?, summary? }] (read through the book's summary). loans: { id: { status, device } } as the Library Screen has them.
 // expanded: "All recent" is open (15 covers instead of 5; the link is there only when there are more than 5).
 // -> { shown, covers: [{ id, title, app, kind, edited, stand: { key, label }, tilt }], more }
 // (feature: home, see README.md)
 // ===========================================
 
-import { agoText, projectOf } from './home.rules.js';
+import { agoText, coverWords } from './home.rules.js';
 import { summaryOf } from './bookSummary.js';
 
 const STANDS = {
@@ -31,20 +32,24 @@ function standOf(sum, loan) {
 
 const FEW = 5, MANY = 15;
 
+// The books you opened or changed on this device come first, the latest first (a book only a sync changed, like a nightly build book,
+// has no such time: it follows them, newest sync first). worked: { at (ISO), edited } from the device.
+const rankOf = b => b.worked?.at ? `1${b.worked.at}` : `0${b.updatedAt}`;
+const editedText = (b, now) => b.worked?.at ? `${b.worked.edited ? 'edited' : 'opened'} ${agoText(b.worked.at, now)}` : `edited ${agoText(b.updatedAt, now)}`;
+
 export function onYourDesk(books, { loans = {}, now = new Date(), expanded = false } = {}) {
   const recent = books
     .map(b => ({ b, sum: summaryOf(b) }))
     .filter(({ b, sum }) => b.updatedAt && sum.has && !sum.retired)
-    .sort((x, y) => String(y.b.updatedAt).localeCompare(String(x.b.updatedAt)));
+    .sort((x, y) => String(rankOf(y.b)).localeCompare(String(rankOf(x.b))));
   const covers = recent
     .slice(0, expanded ? MANY : FEW)
     .map(({ b, sum }, i) => {
-      const title = sum.name;
-      const named = title.includes(' · ');
+      const words = coverWords(sum.name);
       return {
-        id: b.id, title: named ? title.split(' · ').slice(1).join(' · ') : title, app: named ? projectOf(title) : '',
+        id: b.id, title: words.title, app: words.sub,
         kind: sum.kind,
-        edited: `edited ${agoText(b.updatedAt, now)}`,
+        edited: editedText(b, now),
         imprint: sum.imprint, // feature: imprint
         stand: standOf(sum, loans[b.id]),
         tilt: [-1.6, 1.2, -0.6, 1.8, -1.1][i % 5]

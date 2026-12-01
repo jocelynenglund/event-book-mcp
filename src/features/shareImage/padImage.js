@@ -70,13 +70,10 @@ function drawScenario(ctx, n, c, t) {
 
 // A screen note: the Pad's low-fi window
 function drawScreen(ctx, n, c) {
-  ctx.fillStyle = '#ece8df';
-  ctx.fillRect(n.x, n.y, n.w, WIRE.bar);
   ctx.strokeStyle = '#c9c2b3'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(n.x, n.y + WIRE.bar); ctx.lineTo(n.x + n.w, n.y + WIRE.bar); ctx.stroke();
-  [0, 1, 2].forEach(i => { ctx.beginPath(); ctx.arc(n.x + 11 + i * 9, n.y + WIRE.bar / 2, 3, 0, Math.PI * 2); ctx.fillStyle = '#bdb6a6'; ctx.fill(); });
   ctx.fillStyle = c.text; ctx.font = font(700, 11);
-  ctx.fillText(wrap(ctx, n.screen.title, n.w - 50, 1)[0] || '', n.x + 40, n.y + 6);
+  ctx.fillText(wrap(ctx, n.screen.title, n.w - 20, 1)[0] || '', n.x + 10, n.y + 6);
   let y = n.y + WIRE.bar + WIRE.pad;
   n.screen.lines.forEach(parts => {
     const rm = parts.find(p => p.type === 'readModel');

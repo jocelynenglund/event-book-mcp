@@ -27,7 +27,7 @@ import { quietShelves } from './quietShelves.read.js';
 import { quietRecentPart, quietStatsPart, quietProjectsPart, quietActivityPart, quietInProgressPart, quietTodoPart, quietShelvesPart } from './quiet.parts.js';
 import { ensureQuietStyles } from './quiet.styles.js';
 
-export function quietHomePage({ books, screen, ui, pub = null, donations = 0, retire = null, now = new Date() }) {
+export function quietHomePage({ books, screen, ui, pub = null, donations = 0, retire = null, where = {}, now = new Date() }) {
   ensureQuietStyles();
   const f = homeFilter(); // feature: home
   const loans = Object.fromEntries(screen.books.map(b => [b.id, { status: b.status, device: b.device }]));
@@ -52,7 +52,7 @@ export function quietHomePage({ books, screen, ui, pub = null, donations = 0, re
       <div class="qt-bar"><h2>Bookshelves</h2></div>
       ${homeShelfFilter(shelfFilter(screen.chips, { pick: f.pick, project: f.projectName || f.project, tags: screen.tags, tagsOpen: f.tagsOpen }))}
       ${f.tagsOpen || screen.tag ? libraryTags(screen.tags) : ''}
-      ${quietShelvesPart(quietShelves(screen, books, { pick: f.pick, pub, now }))}
+      ${quietShelvesPart(quietShelves(screen, books, { pick: f.pick, pub, where, now }))}
       ${all && pub?.extra ? `<div class="qt-public-extra">${pub.extra}</div>` : ''}<!-- feature: public-library -->
       ${all ? retiredShelfBox(screen.retired, ui) : ''}
       ${all ? '<div id="syMissing"></div>' : ''}

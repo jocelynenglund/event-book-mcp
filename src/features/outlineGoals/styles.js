@@ -66,6 +66,10 @@ p.og-desc { cursor: default; }
 .og-text { width: 100%; resize: none; }
 .og-chips, .og-proofs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .og-proofs { flex-direction: column; }
+.og-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.og-actions .sheet-btn { margin: 0; }
+.og-actions .og-remove { background: transparent; color: #b91c1c; border: 1.5px solid var(--border); }
+.og-pick.gone { border-style: dashed; }
 .og-chip { min-height: 40px; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 14px var(--font-body); cursor: pointer; }
 .og-chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
 .og-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; font: inherit; cursor: pointer; }

@@ -49,13 +49,14 @@ export function quietRecentPart(v) {
 export function quietStatsPart(v) {
   const card = c => `
       <div class="qt-card qt-stat${c.n ? '' : ' qt-nil'}" data-card="${esc(c.key)}">
-        <b class="qt-num">${c.n}</b>
+        <span class="qt-nrow"><b class="qt-num">${c.n}</b>${c.soFar ? ' <small class="qt-sofar">so far</small>' : ''}</span>
         <span class="qt-label">${esc(c.label)}</span>
         <i class="qt-delta qt-${c.delta ? c.delta.dir : 'none'}">${c.delta ? esc(c.delta.text) : ''}</i>
+        ${v.blank ? '' : `<small class="qt-last">last week ${c.lastTotal}</small>`}
         ${spark(c.bars)}
       </div>`;
   return `<div class="qt-stats" data-component="Quiet stats" data-key="stats">
-    <div class="qt-bar"><h2>This week</h2><span class="qt-muted">${esc(v.week)}${v.blank ? '' : ' · vs last week'}</span></div>
+    <div class="qt-bar"><h2>This week</h2><span class="qt-muted">${esc(v.week)}${v.blank ? '' : ' · vs same time last week'}</span></div>
     <div class="qt-stat-cards">${v.cards.map(card).join('')}</div>
     ${v.note ? `<p class="qt-muted">${esc(v.note)}</p>` : ''}
   </div>`;
@@ -105,6 +106,8 @@ export function quietTodoPart(v) {
 
 // ---------- The shelves ----------
 
+const wherePlain = w => `<i class="qt-wicon" aria-hidden="true">${esc(w.icon)}</i> ${esc(w.text)}`;
+
 export function quietShelvesPart(v) {
   const rowOf = r => {
     const open = r.open.model
@@ -112,9 +115,10 @@ export function quietShelvesPart(v) {
       : publicOpen(r.open);
     return `
         <tr class="qt-trow${r.extra ? ' qt-extra' : ''}">
-          <td><button class="qt-open" ${open}>${esc(r.title)}</button></td>
+          <td><button class="qt-open" ${open}>${esc(r.title)}</button><span class="qt-wherenote qt-${esc(r.where.key)}${r.where.tone ? ` qt-${esc(r.where.tone)}` : ''}">${wherePlain(r.where)}</span></td>
           <td class="qt-hide">${esc(r.project)}</td>
           <td class="qt-hide">${esc(r.kind)}</td>
+          <td title="${esc(r.where.text)}" class="qt-hide qt-where qt-${esc(r.where.key)}${r.where.tone ? ` qt-${esc(r.where.tone)}` : ''}">${wherePlain(r.where)}</td>
           <td>${esc(r.edited)}</td>
           <td><span class="qt-chip">${esc(r.status)}</span></td>
           <td class="qt-menu">${r.details ? `<button class="qt-more" data-library-action="details" data-model="${esc(r.open.model)}" aria-label="${esc(r.title)}: details and actions">⋮</button>` : ''}</td>
@@ -124,7 +128,7 @@ export function quietShelvesPart(v) {
     <section class="qt-group" data-section="${esc(g.key)}">
       <h2 id="lbSec-${esc(g.key)}"><span class="lb-chev" hidden></span>${esc(g.title)} <span class="qt-muted">${g.count}</span></h2>
       ${g.count ? `<div class="qt-box" data-section-body="${esc(g.key)}"><table class="qt-table">
-        <thead><tr><th>Title</th><th class="qt-hide">Project</th><th class="qt-hide">Kind</th><th>Edited</th><th>Status</th><th><span class="qt-sr">Actions</span></th></tr></thead>
+        <thead><tr><th>Title</th><th class="qt-hide">Project</th><th class="qt-hide">Kind</th><th class="qt-hide">Where</th><th>Edited</th><th>Status</th><th><span class="qt-sr">Actions</span></th></tr></thead>
         <tbody>${g.rows.map(rowOf).join('')}</tbody></table></div>
       ${g.more ? `<button class="qt-showall" data-library-action="show-all" data-section="${esc(g.key)}" aria-expanded="false" data-more="${esc(g.more)}">${esc(g.more)}</button>` : ''}`
         : '<p class="qt-muted">No books here yet.</p>'}

@@ -7,7 +7,7 @@
 
 import { listModels, hasEvents, openModel, createModel, setModelStartIn, isPreviewing } from '../../core/eventStore.js';
 import { bookState } from '../../core/projections.js';
-import { account, kept, isKept, syncModel } from '../sync/client.js';
+import { account, kept, isKept, syncModel, isReviewerAccount, holderOf, keepOnServer, checkOut } from '../sync/client.js';
 import { openBoardSheet } from '../board/sheets/shared.js';
 import { openModelNameSheet } from '../board/sheets.js';
 import { chooseBookKind } from '../literature/command.js';
@@ -19,6 +19,8 @@ import { publicLibraryShelf } from './publicLibraryShelf.read.js';
 import { firstVisitStart } from './firstVisitStart.read.js';
 import { welcomePage } from './welcomePage.read.js';
 import { publicBookStatus } from './publicBookStatus.read.js';
+import { publicBookButton as publicBookButtonView } from './publicBookButton.read.js';
+import { publicBookStep } from './publicBookStep.read.js';
 import { agentHandover } from './agentHandover.read.js';
 import { publicLibraryShelves } from './publicLibraryShelves.read.js';
 import { myDonations } from './myDonations.read.js';
@@ -26,7 +28,7 @@ import { donationsWaiting } from './donationsWaiting.read.js';
 import { donationForm } from './donationForm.read.js';
 import { declineDonationForm } from './declineDonationForm.read.js';
 import { publicLibraryShelvesPart, myDonationsPart, donationsWaitingPart, donateSheetPart, declineSheetPart } from './donations.parts.js';
-import { publicLibraryShelfPart, firstVisitStartPart, welcomePageSectionsPart, publicBookSheetPart, agentHandoverPart } from './publicLibrary.parts.js';
+import { publicLibraryShelfPart, firstVisitStartPart, welcomePageSectionsPart, publicBookSheetPart, agentHandoverPart, publicBookButtonPart, publicBookStepPart } from './publicLibrary.parts.js';
 import { fetchPublicLibrary, fetchPublicStatus, publishPublic, takeDownPublic, takeDownPublicById, donateBook, fetchMyDonations, fetchWaitingDonations, acceptDonation, declineDonation } from './client.js';
 import { ensurePublicLibraryStyles } from './publicLibrary.styles.js';
 import { markNewBook } from '../openQuestions/openQuestions.js'; // feature: open-questions
@@ -157,10 +159,11 @@ export function openAgentSheet() {
 
 // ---------- The sheet: put one of your books in the public library ----------
 
-// The button on a book's details sheet (kept books of your own only: a public book is published from your library)
+// The button on a book's details sheet: always there for a book of your own (the sheet it opens says what is missing).
+// Not for a build book (the press makes it from tests: nobody donates one) nor a reviewer's copy.
 // (the librarian puts a book there; everyone else donates it)
-export const publicBookButton = (id, { kept: isKeptHere, build }) =>
-  build || !isKeptHere ? '' : `<button class="ed-btn" data-library-action="public-sheet" data-model="${id}">${account()?.admin ? 'Put in the public library…' : 'Donate to the public library…'}</button>`;
+export const publicBookButton = (id, { build }) =>
+  publicBookButtonPart(publicBookButtonView({ id, build, reviewer: isReviewerAccount(), admin: !!account()?.admin }), id);
 
 const serverId = id => kept()[id]?.serverId || id;
 
@@ -194,8 +197,13 @@ async function openDonateSheet(id) {
 // The house was named or signed again (the deed closed): the open donate sheet shows the new credit
 document.addEventListener('eventpad:house-changed', () => { if (sheetFor && document.querySelector('[data-component="Donate sheet"] #dnTitle')) { donateDraft = { ...donateDraft, ...readDonateDraft(), choice: '' }; drawDonate(sheetFor); } });   // feature: house
 
+// What is in the way of this book going public here, as a Public Book Step view
+const stepOf = id => publicBookStep({ id, signedIn: !!account(), kept: !!account() && isKept(id), holder: holderOf(id), admin: !!account()?.admin });
+
 export async function openPublicSheet(id) {
   sheetFor = id;
+  const step = stepOf(id);
+  if (step.step !== 'ready') { openBoardSheet(publicBookStepPart(step)); return; }
   if (!account()?.admin) { openDonateSheet(id); return; }
   const name = bookState(id).modelName || '';
   const heldHere = !!account() && isKept(id);
@@ -279,6 +287,13 @@ async function handleDonationTap(t) {
   } catch (e) { showToast(e.message || 'That didn\'t work'); }
 }
 
+// The step's button: keep it, or check it out; then the sheet carries on (with the next step, or the form)
+async function takeStep(id, doIt) {
+  try { await doIt(id); }
+  catch (e) { showToast(e.status === 409 ? `On loan to ${e.body?.holder?.deviceName || 'another device'}` : e.message || 'That didn\'t work'); }
+  await openPublicSheet(id);
+}
+
 function handleTap(e) {
   const don = e.target.closest('[data-donation-action]');
   if (don) { handleDonationTap(don); return; }
@@ -292,6 +307,8 @@ function handleTap(e) {
   }
   else if (a === 'agent-download') { hideAllSheets(); window.EventPad.exportModelMd(); }   // feature: model-md
   else if (a === 'agent-import') window.EventPad.openModelMdImport();   // feature: model-md
+  else if (a === 'step-keep') takeStep(t.dataset.model, keepOnServer);
+  else if (a === 'step-check-out') takeStep(t.dataset.model, checkOut);
   else if (a === 'publish' || a === 'update') publish(sheetFor);
   else if (a === 'copy-link') copyPublicLink(t.dataset.link);
   else if (a === 'take-down') takeDown(sheetFor);

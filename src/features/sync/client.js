@@ -13,6 +13,7 @@ import { readModelEvents, replaceModelEvents, listModels, getCurrentModelId, cre
 import { EventTypes } from '../../core/constants.js';
 import { isBuildBook } from '../buildVersions/rules.js';
 import { packSnapshotsInBrowser, unpackSnapshotsInBrowser } from '../../core/packedSnapshot.js';
+import { withWriter } from '../checkoutLog/checkoutLog.identity.js'; // feature: checkout-log
 
 // Told when an edit was refused because the shelf isn't checked out here (the view offers to check out)
 let onBlocked = () => {};
@@ -71,6 +72,7 @@ export class SyncError extends Error {
 async function call(method, path, body) {
   const a = account();
   if (body?.events) body = { ...body, events: await packSnapshotsInBrowser(body.events) };
+  body = withWriter(method, path, body); // feature: checkout-log: who is writing or taking the loan
   let res;
   try {
     res = await fetch(apiBase + path, {
@@ -120,10 +122,11 @@ export const serverLibrary = () => call('GET', '/library');
 
 // Agents signed in before they were ItsyBOT are still called "Claude on <host>": shown as ItsyBOT · <host>
 export const agentDeviceName = name => String(name || '').replace(/^Claude(?:\s+on\s+(.+))?$/i, (m, host) => host ? `ItsyBOT · ${host}` : 'ItsyBOT');
-export const holderOf = id => {
-  const h = kept()[id]?.holder || null;
+const holderNamed = h => {
+  if (h?.label) return { ...h, deviceName: h.label }; // feature: checkout-log: the session's own label ("ItsyBOT · Codex · gpt-5.5"), when the server has it
   return h?.deviceKind === 'agent' && h.deviceName ? { ...h, deviceName: agentDeviceName(h.deviceName) } : h;
 };
+export const holderOf = id => holderNamed(kept()[id]?.holder || null);
 export const canEdit = id => !account() || !isKept(id) || !!holderOf(id)?.you;
 function setHolder(id, holder) {
   const k = kept();
@@ -364,6 +367,19 @@ export function saveFacts(id) {
   }
   return { signedIn: !!account(), reviewer: isReviewerAccount(), kept: !!k, build: isBuildShelf(id),
     status: status[id] || null, unsent, parked: refused.has(id), backoffMs: syncBackoff() };
+}
+
+// Where each kept book lives, for a table of books (boring mode's Where column): from what is stored here and the sync's last word on
+// each book, with no request and no book read (so not the count of waiting changes, which saveFacts reads the events for).
+// -> { [bookId]: { holder: { you, deviceName } | null, status, parked, backoffMs } }, empty while signed out. // feature: boring-mode
+export function whereFacts() {
+  if (!account()) return {};
+  const out = {}, backoffMs = syncBackoff();
+  for (const [id, k] of Object.entries(kept())) {
+    const h = holderNamed(k.holder || null);
+    out[id] = { holder: h ? { you: !!h.you, deviceName: h.deviceName || '' } : null, status: status[id] || null, parked: refused.has(id), backoffMs };
+  }
+  return out;
 }
 
 let allRunning = null, lastAll = 0;

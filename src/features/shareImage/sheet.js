@@ -20,7 +20,7 @@ import { shareSheetStart } from './shareSheetStart.read.js';
 import { scopeButtons, shareScopeButton, shareFormatButton, shareOptionChip } from './shareImage.parts.js';
 
 const OPTS_KEY = 'eventpad_share_opts';
-let opts = { theme: 'light', showProps: true, foldChapters: true, showDescription: true, showScenarios: false, showValues: false, showSliceNotes: false, showUsage: false, slides: false, outline: false };
+let opts = { theme: 'light', showProps: true, foldChapters: true, showDescription: true, showScenarios: false, showValues: false, showSliceNotes: false, showUsage: false, showStages: true, slides: false, outline: false };
 // Picture (the board), Slides 4:5, or the Outline (a table of contents)
 try { opts = { ...opts, ...JSON.parse(localStorage.getItem(OPTS_KEY) || '{}') }; } catch (e) { /* storage blocked */ }
 // The Pad's are for this opening of the sheet, never kept: the picture of the Pad (what a Share from the Pad starts on), only what is selected,

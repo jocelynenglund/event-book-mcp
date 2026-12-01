@@ -4,9 +4,11 @@
 // ===========================================
 
 import { carryScreenPages } from '../features/pages/pages.carry.js'; // feature: pages
+import { carryStickyDescription } from '../features/stickyDescriptions/stickyDescriptions.carry.js'; // feature: sticky-descriptions
 
 const carriers = [
   carryScreenPages, // feature: pages
+  carryStickyDescription, // feature: sticky-descriptions
 ];
 
 export const carriedEvents = (el, id) => carriers.flatMap(carry => carry(el, id));

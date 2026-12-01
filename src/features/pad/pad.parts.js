@@ -20,7 +20,7 @@ export function padNote(note) {
     ? `<textarea class="pad-note-input" data-pad-input="note" aria-label="Note text" spellcheck="false">${escapeHtml(note.text)}</textarea>`
     : note.colour === 'arrow' ? `<span class="pad-arrow-lead"></span><div class="pad-arrow-text">${escapeHtml(note.title)}</div><span class="pad-arrow-rule"></span>`
     : note.scenario ? scenario(note.scenario)
-    : note.screen ? screenWire(note.screen)
+    : note.screen ? screenWire(note.screen, { title: true })
     : note.automation ? automation(note.automation)
     : `<div class="pad-note-text"><div class="pad-note-title">${escapeHtml(note.title)}${note.storage ? padStorageTag({ noteId: note.noteId, kind: note.storage }) : ''}</div>${note.bodyLines.length ? `<div class="pad-note-body">${escapeHtml(note.bodyLines.join('\n'))}</div>` : ''}</div>`; // feature: stored-elsewhere (the kind tag)
   return `

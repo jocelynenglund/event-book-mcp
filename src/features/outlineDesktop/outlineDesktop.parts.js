@@ -9,6 +9,7 @@
 
 import { refinedPill } from '../outline/refinedPill.js';
 import { fieldChip } from '../outline/outline.parts.js';
+import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -50,7 +51,9 @@ export function deskRow(view, slots = {}) {
       <span class="od-pill">${esc(view.scenarios)}</span>
       ${view.comments ? `<span class="od-mk">💬 ${view.comments}</span>` : ''}
     </button>
+    ${view.stage ? sliceStageTab(view.stage) : ''} <!-- feature: slice-stage -->
     ${slots.progress ? `<span class="od-row-progress">${slots.progress}</span>` : ''}
+    ${slots.verdict ? `<span class="od-row-verdict">${slots.verdict}</span>` : ''}
   </div>`;
 }
 
@@ -103,7 +106,7 @@ function reasonBox(text, part, editable, scenarioId) {
 }
 
 // One scenario: header (must have, name, comments, must/nice chip), then Given | When | Then
-export function scenarioColumnsCard(view) {
+export function scenarioColumnsCard(view, slots = {}) {
   const id = esc(view.scenarioId), ed = view.editable;
   const tag = v => ({ ...v, scenarioId: view.scenarioId });
   const given = view.given.length
@@ -132,6 +135,7 @@ export function scenarioColumnsCard(view) {
       <div class="od-col"><span class="od-lbl">When</span>\n${when}</div>
       <div class="od-col"><span class="od-lbl">Then</span>\n${then}</div>
     </div>
+    ${slots.verdict || ''}
   </div>`;
 }
 

@@ -8,7 +8,7 @@ import { doneChapterIds } from '../features/buildVersions/builtChapter.read.js';
 import { isChapterFolded, toggleChapterFolded, setModelSize } from '../features/board/view.js';
 
 // Import feature views
-import { renderEventLog, renderEventLogTitle } from '../features/eventLog/view.js';
+import { renderEventLogList, renderEventLogTitle } from '../features/eventLog/view.js';
 import { renderBoard } from '../features/board/view.js';
 import { renderDetails } from '../features/details/view.js';
 import { renderOutline } from '../features/outline/view.js';
@@ -98,6 +98,14 @@ export function showView(id, arg = null) {
   if (!extraViews.has(id)) return;
   view = id;
   extraViews.get(id).focus?.(arg);
+  window.scrollTo(0, 0);
+  render();
+}
+
+// The Details side of the overview (the stickies and their fields); a phone has no Outline | Details bar, so the book's ⋮ menu opens it
+export function showDetails() {
+  view = 'details';
+  overviewTab = 'details';
   window.scrollTo(0, 0);
   render();
 }
@@ -313,7 +321,7 @@ export function render() {
 
   // Update event log (from eventLog feature)
   document.getElementById('eventLogTitle').innerHTML = renderEventLogTitle();
-  document.getElementById('eventLogList').innerHTML = renderEventLog();
+  renderEventLogList();
   afterRender.forEach(fn => { try { fn(); } catch (e) { /* a feature's problem */ } });
 }
 

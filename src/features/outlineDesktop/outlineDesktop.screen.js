@@ -6,7 +6,7 @@
 // 1100 px it draws nothing and leaves the phone's single column alone. What is open is a device's own setting, not events.
 // ===========================================
 
-import { imprintSealOfOpenBook } from '../imprint/index.js'; // feature: imprint
+import { imprintColophonOfOpenBook } from '../imprint/index.js'; // feature: imprint
 import { outlineChapterRail } from './outlineChapterRail.read.js';
 import { outlineBookCounts } from './outlineBookCounts.read.js';
 import { outlineDeskRow } from './outlineDeskRow.read.js';
@@ -20,9 +20,18 @@ import { sliceProgressChip } from '../buildProgress/progress.parts.js';
 import { drawTraceStrip } from '../fieldTrace/strip.js';
 import { outlineScreenPictures } from '../screenPictures/outlineScreenPictures.read.js'; // feature: screen-pictures
 import { outlineScreenPicturesPart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
+import { outlineStickyDescriptions } from '../stickyDescriptions/outlineStickyDescriptions.read.js'; // feature: sticky-descriptions
+import { outlineStickyDescriptionsPart } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
 import { chapterRail, bookCounts, deskRow, openSlice, sliceFieldChips, scenarioColumnsCard, bookCommentsColumn, commentTargetLink } from './outlineDesktop.parts.js';
 import { ensureOutlineDesktopStyles } from './outlineDesktop.styles.js';
 import { addScenarioInline, editScenarioValue } from './outlineDesktop.command.js';
+import { verifyingEdition } from '../verify/command.js';
+import { scenarioVerdict } from '../verify/scenarioVerdict.read.js';
+import { scenarioOwnVerdict } from '../verify/scenarioOwnVerdict.read.js';
+import { sliceVerdict } from '../verify/sliceVerdict.read.js';
+import { nickname } from '../comments/command.js';
+import { verdictRow, verifyLine, roundsLine, sliceVerdictBadge } from '../outline/outline.parts.js';
+import { focusToggleChip } from '../sliceConnections/sliceConnections.focus.js'; // feature: slice-connections
 import { outlineChapterHeading } from '../outline/outlineChapterHeading.read.js';
 import { builtChapter } from '../buildVersions/builtChapter.read.js';
 import { outlineChapterHead, outlineAddButtons, outlineNewChapterButton, outlineChapterStart, outlineSearchBox, outlineToolbar, builtChapterMark } from '../outline/outline.parts.js';
@@ -31,6 +40,8 @@ import { outlineCanAddChapter } from '../outline/outlineCanAddChapter.read.js';
 import { outlineChapterFirst } from '../outline/outlineChapterFirst.read.js';
 import { outlineSearchField } from '../outline/outlineSearchField.read.js';
 import { outlineToolbarOptions } from '../outline/outlineToolbarOptions.read.js';
+import { stageFilterNote } from '../filter/stageFilterNote.read.js';
+import { stageFilterChip } from '../filter/filter.parts.js';
 import { statusChips } from '../filter/status.js';
 import { isChapterFolded, toggleChapterFolded, isChapterBookmarked } from '../board/view.js';
 import { openFixListSheet } from '../fieldSources/sheet.js';
@@ -63,15 +74,18 @@ const anchorOf = id => `od-ch-${id || 'none'}`;
 // One slice: its row, and opened, its body with its scenarios as columns
 function sliceItem(state, row, ui) {
   const id = row.slice.id, open = openIds.has(id);
+  const edition = verifyingEdition(state); // while verifying an edition: each scenario's verdict row and the slice's verdict
   const view = outlineDeskRow(state, row.slice, { open, trace: ui.trace });
   const slice = outlineOpenSlice(state, id, { editable: ui.editable, adding: adding === id });
   const body = !open ? '' : openSlice(slice, {
     fields: sliceFieldChips(outlineSliceFields(state, id, { trace: ui.trace })),
-    scenarios: slice.scenarioIds.map(sid => `<div class="od-scw${jumped?.scenarioId === sid ? ' od-hl' : ''}">${scenarioColumnsCard(scenarioColumns(state, sid, { editable: ui.editable }))}</div>`).join('\n')
+    scenarios: slice.scenarioIds.map(sid => `<div class="od-scw${jumped?.scenarioId === sid ? ' od-hl' : ''}">${scenarioColumnsCard(scenarioColumns(state, sid, { editable: ui.editable }), { verdict: edition == null ? '' : verdictRow({ verdict: scenarioVerdict(state, edition, sid), own: scenarioOwnVerdict(state, edition, id, sid, nickname()) }) })}</div>`).join('\n')
   });
   const hl = jumped && jumped.sliceId === id && !jumped.scenarioId ? ' od-hl' : '';
   const pictures = outlineScreenPicturesPart(outlineScreenPictures(state, row.slice)?.view); // feature: screen-pictures
-  return `<div class="od-item od-${view.kind}${open ? ' open' : ''}${hl}" id="od-s-${id}">${deskRow(view, { progress: sliceProgressChip(sliceProgress(state, id)) })}${pictures}${body}</div>`;
+  let beneath = '';   // what a feature draws under the slice's row (after its pictures)
+  beneath = outlineStickyDescriptionsPart(outlineStickyDescriptions(state, row.slice)?.view); // feature: sticky-descriptions
+  return `<div class="od-item od-${view.kind}${open ? ' open' : ''}${hl}" id="od-s-${id}">${deskRow(view, { progress: sliceProgressChip(sliceProgress(state, id)), verdict: edition == null ? '' : sliceVerdictBadge(sliceVerdict(state, edition, id)) })}${pictures}${beneath}${body}</div>`;
 }
 
 function chapterSection(state, layout, chapter, ui) {
@@ -91,15 +105,17 @@ function documentHtml(state, layout, ui) {
   const sections = first.chapterFirst ? outlineChapterStart(first) : layout.chapters.map(ch => chapterSection(state, layout, ch, ui)).join('\n');
   const empty = layout.chapters.length ? '' : layout.searching ? `<div class="ol-empty">Nothing matches that search</div>` : layout.filtering ? '<div class="ol-empty">Nothing at that stage</div>' : '';
   const bar = outlineToolbar({ ...outlineToolbarOptions(state, layout, { arrangeable: ui.arrangeable }), fields: false, select: false, openComments: 0, showFields: false, selecting: false });
-  return `${ui.extras.top}${bar}${sections}${empty}${first.chapterFirst ? '' : outlineNewChapterButton(outlineCanAddChapter(state, layout))}`;
+  return `${stageFilterChip(stageFilterNote())}${ui.extras.top}${bar}${sections}${empty}${first.chapterFirst ? '' : outlineNewChapterButton(outlineCanAddChapter(state, layout))}`;
 }
 
-const railHtml = (state, layout) => `${chapterRail(outlineChapterRail(state, layout, { current }))}
+const railHtml = (state, layout) => `${verifyLine(layout.verify)}${roundsLine(layout.rounds)}
+  ${chapterRail(outlineChapterRail(state, layout, { current }))}
   <div class="od-lbl sec">Show</div>
   ${statusChips(layout.stageSlices)}
+  ${/* feature: slice-connections */ focusToggleChip()}
   <div class="od-lbl sec">Book</div>
   ${bookCounts(outlineBookCounts(state))}
-  ${imprintSealOfOpenBook('rail')}<!-- feature: imprint -->
+  ${imprintColophonOfOpenBook('rail')}<!-- feature: imprint -->
 `;
 
 function commentsHtml(state) {
@@ -119,7 +135,7 @@ function commentsHtml(state) {
 // editable (this device can change the book), arrangeable, trace (Field Trace, or null). Returns true when it drew; false (and cleared its columns) when not.
 export function drawOutlineDesktop(container, ctx) {
   const { state, layout } = ctx;
-  const takes = outlineDesktopOn() && !layout.literature && !layout.verify && !layout.rounds;
+  const takes = outlineDesktopOn() && !layout.literature;
   if (!takes) { if (container.querySelector('#odShell')) container.innerHTML = ''; return false; }
   ensureOutlineDesktopStyles();
   if (current === null) current = layout.chapters[0]?.id || '';

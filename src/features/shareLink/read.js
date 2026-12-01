@@ -21,7 +21,7 @@ export function shareLinkSnapshot(source, scope = null, { keepPad = false } = {}
   const slices = Object.fromEntries(Object.entries(book.slices).filter(([id, s]) =>
     !inferred(id) && (whole || (wanted.chapters || []).includes(s.chapterId) || (wanted.slices || []).includes(id))));
   const kept = {
-    elements: book.elements, connections: book.connections, scenarios: book.scenarios, slices,
+    elements: book.elements, connections: book.connections, scenarios: Object.fromEntries(Object.entries(book.scenarios).filter(([, s]) => s.sliceId in slices)), slices,
     sliceOrder: book.sliceOrder.filter(id => id in slices), chapters: book.chapters, chapterOrder: book.chapterOrder, parts: book.parts, arranged: book.arranged,
     flows: book.flows, modelName: book.modelName, modelDescription: book.modelDescription, preface: book.preface,
     tags: book.tags, updateRoles: book.updateRoles, modelSource: book.modelSource, sliceDecisions: book.sliceDecisions, follow: book.follow,

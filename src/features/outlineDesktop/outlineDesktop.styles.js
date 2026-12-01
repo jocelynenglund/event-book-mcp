@@ -43,6 +43,10 @@ button.od-pill { cursor: pointer; }
 .od-row { display: flex; align-items: center; gap: 6px; }
 .od-row-main { flex: 1; min-width: 0; }
 .od-row-progress:empty { display: none; }
+.od-row-verdict { flex: none; padding-right: 8px; }
+.od-sc .ol-vd { flex: none; width: auto; margin: 0; padding: 8px 12px 10px; align-items: center; border-top: 1px solid var(--border); }
+.od-sc .ol-vd-sum { flex: 1; min-width: 0; text-align: left; }
+.od-rail .ol-verify { margin: 0 0 10px; padding: 9px 12px; font-size: 13px; line-height: 1.35; }
 #outlineView.tracing .od-item:not(:has(> .od-row[data-traced])) { opacity: 0.35; }
 #outlineView.tracing .od-row[data-traced] .od-row-main { box-shadow: inset 4px 0 0 var(--trace); }
 .od-row.ol-flash { animation: bd-flash 1.4s ease-out; }

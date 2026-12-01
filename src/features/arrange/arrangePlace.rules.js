@@ -37,7 +37,10 @@ const layoutNow = state => ({ order: state.chapterOrder, parts: partsOf(state) }
 // One place earlier (-1) or later (+1) among the chapters and the part tabs; null at the ends
 export function stepChapter(state, chapterId, by) {
   const slots = chapterSlots(state, chapterId);
-  const now = slots.findIndex(s => sameLayout(placeChapter(state, chapterId, s), layoutNow(state)));
+  // Only the slots just before the chapter's next one (the end, for the last chapter) can leave the order as it is: the rest are
+  // skipped without placing, which made stepping every chapter of a build book (hundreds) cost a replace of the order per slot
+  const next = state.chapterOrder[state.chapterOrder.indexOf(chapterId) + 1] ?? null;
+  const now = slots.findIndex(s => s.before === next && sameLayout(placeChapter(state, chapterId, s), layoutNow(state)));
   return now < 0 || !slots[now + by] ? null : placeChapter(state, chapterId, slots[now + by]);
 }
 

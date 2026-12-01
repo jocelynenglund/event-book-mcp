@@ -24,6 +24,7 @@ import { openModelNameSheet, openSliceInfo, openSliceMenu, onSheetAction as slic
 import { onSheetAction as processorAction } from './sheets/processor.js';
 import { onSheetAction as alternateFlowsAction } from '../alternateFlows/sheet.js'; // feature: alternate-flows
 import { onSheetAction as cloneSliceAction } from '../cloneSlice/sheet.js'; // feature: clone-slice
+import { onSheetAction as sliceConnectionsAction } from '../sliceConnections/sheet.js'; // feature: slice-connections
 import { onSheetAction as storedElsewhereAction } from '../storedElsewhere/sheet.js'; // feature: stored-elsewhere
 import { onSheetAction as modelMdAction } from '../modelMd/sheet.js'; // feature: model-md
 import { onSheetAction as screenPicturesAction } from '../screenPictures/sheet.js'; // feature: screen-pictures
@@ -152,6 +153,7 @@ function revealComment(c) {
 // Taps inside the board sheet: each sheet module answers its own
 const sheetActions = [readSheetAction, newSliceAction, chapterAction, arrangeAction, cellAction, eventsAction, scenariosAction, sliceMenuAction, processorAction, findAction, fieldGapAction, fieldMapAction,
   cloneSliceAction, // feature: clone-slice
+  sliceConnectionsAction, // feature: slice-connections
   alternateFlowsAction, // feature: alternate-flows
   storedElsewhereAction, // feature: stored-elsewhere
   modelMdAction, // feature: model-md

@@ -8,7 +8,7 @@
 // ===========================================
 
 import { fixList } from '../fieldSources/fixList.read.js';
-import { sliceTitle, projectState } from '../../core/projections.js';
+import { sliceTitle, projectState, liveScenarios } from '../../core/projections.js';
 
 export const NOBODY_RECORDS = 'no slice records it';
 
@@ -21,8 +21,8 @@ function unrecorded(state) {
   const readBy = new Map();
   const note = (id, slice) => { if (!readBy.has(id)) readBy.set(id, slice); };
   slices.forEach(s => s.elements.forEach(id => { if (!recorded.has(id)) note(id, s); }));
-  Object.values(state.scenarios || {}).forEach(scn => (scn.given || []).forEach(g => note(g.elementId, state.slices[scn.sliceId])));
-  Object.values(state.scenarios || {}).forEach(scn => { if (scn.then?.eventId) note(scn.then.eventId, state.slices[scn.sliceId]); });
+  liveScenarios(state).forEach(scn => (scn.given || []).forEach(g => note(g.elementId, state.slices[scn.sliceId])));
+  liveScenarios(state).forEach(scn => { if (scn.then?.eventId) note(scn.then.eventId, state.slices[scn.sliceId]); });
   state.connections.filter(c => c.relation === 'trigger').forEach(c => note(c.from, slices.find(s => s.elements.includes(c.to))));
   return [...readBy].filter(([id]) => {
     const e = state.elements[id];

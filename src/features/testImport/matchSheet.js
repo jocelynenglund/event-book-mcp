@@ -10,7 +10,7 @@
 // ===========================================
 
 import * as es from '../../core/eventStore.js';
-import { projectState } from '../../core/projections.js';
+import { projectState, liveScenarios } from '../../core/projections.js';
 import { importMatch, keepBothName } from './match.js';
 import { snapshotEvents } from '../snapshot/command.js';
 import { isBuildBook, buildBookApp } from '../buildVersions/rules.js';
@@ -73,7 +73,7 @@ export function replaceFromImport(shelfId, importId, { fileName = null, matchedB
   if (isBuildBook(events) && st.modelSource?.commit) {
     refused = publishBuildEdition({
       app: buildBookApp(shelf.modelName) || st.modelName, commit: st.modelSource.commit, build: st.modelSource.build ?? null,
-      createdAt: st.modelSource.createdAt || null, scenarios: Object.keys(st.scenarios).length, snapshot
+      createdAt: st.modelSource.createdAt || null, scenarios: liveScenarios(st).length, snapshot
     });
   } else if (es.isFrozenCurrent()) {
     refused = 'Published: start its next draft, then import again';

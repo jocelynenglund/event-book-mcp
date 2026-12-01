@@ -12,7 +12,7 @@ import { initReferences } from './features/references/sheet.js';
 import { startUpdateBanner } from './features/updateBanner/updateBanner.js';   // feature: update-banner
 import { initBackNav, screenRendered } from './features/backNav/backNav.js';   // feature: back-nav
 import { screenOnShow, showChapterPage } from './ui/feed.js';   // feature: back-nav
-import { render as renderFeed, toggleDetailsView, setOverviewTab, showSliceOnBoard, getView, showLibrary, showBoard, showOutline, showPad, showStart, showPreface, startReading, showSlicePage, leaveSlicePage, sliceOpenedFrom, wasInLibrary, isNewVisit, onRender, registerView, showView } from './ui/feed.js';
+import { render as renderFeed, toggleDetailsView, setOverviewTab, showSliceOnBoard, getView, showLibrary, showBoard, showOutline, showDetails, showPad, showStart, showPreface, startReading, showSlicePage, leaveSlicePage, sliceOpenedFrom, wasInLibrary, isNewVisit, onRender, registerView, showView } from './ui/feed.js';
 import { pagesView } from './features/pages/view.js'; // feature: pages
 
 // Features
@@ -20,6 +20,8 @@ import { initBoard, openChapterPicker, toggleFabMenu, openUpdatedByPicker, openP
 import { openEventsSheet } from './features/board/sheets/events.js';
 import { initDetails } from './features/details/view.js';
 import { initOutline } from './features/outline/view.js';
+import { initSliceConnections } from './features/sliceConnections/sliceConnections.focus.js'; // feature: slice-connections
+import { initSliceStage, onStageTap } from './features/sliceStage/sliceStage.sheet.js'; // feature: slice-stage
 import { initPad } from './features/pad/view.js';
 import './features/pad/sketchViews.command.js'; // a screen's { View: fields } boxes follow the view's fields (it listens for field changes)
 import { initUndoShortcut } from './features/undo/shortcut.js';
@@ -45,6 +47,7 @@ import { showToast as toastTitle } from './ui/toast.js';
 import { account, isKept, isReviewerAccount, keepOnServer, serverIdOfModel, holderOf } from './features/sync/client.js';
 import { isAgent } from './features/library/sections.js';
 import { copyText } from './ui/clipboard.js';
+import { openCheckoutLog } from './features/checkoutLog/checkoutLog.ui.js'; // feature: checkout-log
 
 // The book's own menu (⋮ by its title): its name and description; and, for a library book,
 // who reviews it (People…) and review / verify links. A book only on this device can be kept
@@ -68,6 +71,7 @@ function openTitleMenu() {
     <div class="sheet-title">This book</div>
     ${bookInfo(id, st)}
     ${option('name', '✏️', 'Name &amp; description', 'What it is called, what it is for (its preface) and its tags')}
+    ${st.kind === 'literature' ? '' : option('details', '▦', 'Details', 'Every sticky of the book with its fields')}
     ${st.modelDescription ? option('preface', '📖', 'Preface', 'The first page: why this book is being written') : ''}
     ${inLibrary ? option('people', '👥', 'People…', 'Invite reviewers by email; who has joined; remove') : ''}
     ${inLibrary ? option('review', '↗', 'Review &amp; verify…', 'A link for someone without an account: review the plan, or verify the shipped app') : ''}
@@ -82,6 +86,7 @@ function openTitleMenu() {
     ${!canKeep ? '' : account()
       ? option('keep', '☁', 'Keep in your library', 'Saved to the server and checked out here; then invite reviewers and send review links')
       : option('keep', '☁', 'Sign in to keep it in your library', 'Then invite reviewers and send review links', 'data-sync-action')}
+    ${option('checkout-log', '🧾', 'Who worked on this book', 'Each agent, session and person who made changes, and when: tap one to see the history from there')} <!-- feature: checkout-log -->
     ${option('events', '📋', 'Events of this book', 'Its event log: every change, newest first, tap one to copy it')}
     ${option('copy-id', '#', 'Copy book id', `${escapeHtml(bookIdFor(id))}: paste it to an agent (open_model) so it works on this very book`)}
     ${option('close', '▤', 'Close the book', 'Back to the bookshelves')}`);
@@ -104,7 +109,9 @@ function bookInfo(id, st) {
       <div class="bk-name">${escapeHtml(st.modelName || 'Untitled model')}</div>
       <button class="bk-id" data-title-action="copy-id" data-model="${id}" title="Copy it, to give an agent">${escapeHtml(bookIdFor(id))} <span aria-hidden="true">⧉</span></button>
       <div class="bk-meta">${where} · ${n(chapters, 'chapter', 'chapters')} · ${n(slices, st.kind === 'literature' ? 'paragraph' : 'slice', st.kind === 'literature' ? 'paragraphs' : 'slices')}</div>
-    </div>`;
+    </div>
+    <button class="bk-log" data-title-action="checkout-log">Who worked on this book ›</button> <!-- feature: checkout-log -->
+  `;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-title-action]');
@@ -115,7 +122,9 @@ document.addEventListener('click', e => {
   if (a === 'close') window.EventPad.showLibrary();
   else if (a === 'copy-id') { const bookId = bookIdFor(id); copyText(bookId).then(ok => toastTitle(ok ? `Copied ${bookId}` : `Book id: ${bookId}`)); }
   else if (a === 'preface') window.EventPad.showPreface();
+  else if (a === 'details') window.EventPad.showDetails();
   else if (a === 'events') setTimeout(openEventLog, 150);
+  else if (a === 'checkout-log') setTimeout(openCheckoutLog, 150); // feature: checkout-log
   else if (a === 'name') readyToChange(id).then(why => why ? toastTitle(why) : setTimeout(() => openModelNameSheet(), 150));
   else if (a === 'people') setTimeout(() => document.dispatchEvent(new CustomEvent('eventpad:people', { detail: id })), 150);
   else if (a === 'review') setTimeout(() => document.dispatchEvent(new CustomEvent('eventpad:reviews', { detail: id })), 150);
@@ -199,6 +208,7 @@ window.EventPad = {
   showLibrary,
   showBoard,
   showOutline,
+  showDetails,
   showPad,
   showStart,
   showPreface,
@@ -416,6 +426,9 @@ async function init() {
   initBoard();
   initDetails();
   initOutline();
+  initSliceConnections(); // feature: slice-connections
+  initSliceStage(); // feature: slice-stage
+  document.addEventListener('click', onStageTap, true); // feature: slice-stage
   initPad();
   registerView(pagesView); // feature: pages
   initUndoShortcut();
@@ -485,6 +498,10 @@ async function init() {
   const titleMore = document.getElementById('titleMore');
   const homeBtn = document.getElementById('homeBtn');
   homeBtn.addEventListener('click', () => window.EventPad.showLibrary());
+  // On a phone the mark is a ‹ (a plain way back to the bookshelves, through the history like every back link)
+  const phone = window.matchMedia('(max-width: 700px)');
+  const homeName = () => homeBtn.setAttribute('aria-label', phone.matches ? 'Bookshelves' : 'Close the book: back to the bookshelves');
+  homeName(); phone.addEventListener('change', homeName);
   onRender(() => {
     const id = getCurrentModelId();
     titleMore.hidden = document.body.classList.contains('library-mode') || !!reviewOf(id) || !!sharedOf(id);

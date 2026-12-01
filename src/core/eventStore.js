@@ -287,6 +287,16 @@ export function getCurrentModelId() {
 let replayLimit = null;
 export function setReplayLimit(n) { replayLimit = n; }
 
+// What the open book's events are, as one short string: changes whenever they do (an append, an undo, another book, a replay
+// position, a look at a shared copy). The projection is remembered by it (projections.js projectState: feature: projection-cache).
+let previewGen = 0;
+export function streamStamp() {
+  const first = eventStream[0], last = eventStream[eventStream.length - 1];
+  // key says which book and where; first and last are the events themselves, so the stamp is checked by identity, not by ids
+  // (a book's events are the same objects every time it is opened; a test's hand-made events may have no ids, or the same ones)
+  return { key: `${currentModelId}|${previewing ? 'p' + previewGen : ''}|${replayLimit ?? ''}|${eventStream.length}`, first, last };
+}
+
 // Get current stream (read-only copy)
 export function getEventStream() {
   return replayLimit === null ? [...eventStream] : eventStream.slice(0, replayLimit);
@@ -330,11 +340,29 @@ export function openModel(id) {
 // When each book was last opened to read or work in (the board, the outline): the shelves
 // lay the most recent few flat. Per device.
 const OPENED_KEY = 'eventpad_opened';
-export function openedAt() { try { return JSON.parse(localStorage.getItem(OPENED_KEY) || '{}'); } catch (e) { return {}; } }
-export function markOpened(id) {
-  const all = openedAt();
-  all[id] = new Date().toISOString();
-  try { localStorage.setItem(OPENED_KEY, JSON.stringify(all)); } catch (e) { /* this time only */ }
+const WROTE_KEY = 'eventpad_wrote';
+const KEEP_STAMPS = 200;
+const readStamps = key => { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; } };
+// A per-device map id → ISO time, newest 200 kept (the books you have not touched in a long while fall off)
+function stamp(key, id, throttleMs = 0) {
+  const all = readStamps(key), now = Date.now();
+  if (throttleMs && all[id] && now - Date.parse(all[id]) < throttleMs) return;
+  all[id] = new Date(now).toISOString();
+  const ids = Object.keys(all);
+  if (ids.length > KEEP_STAMPS) for (const old of ids.sort((a, b) => all[a].localeCompare(all[b])).slice(0, ids.length - KEEP_STAMPS)) delete all[old];
+  try { localStorage.setItem(key, JSON.stringify(all)); } catch (e) { /* this time only */ }
+}
+export function openedAt() { return readStamps(OPENED_KEY); }
+export function markOpened(id) { stamp(OPENED_KEY, id); }
+// When you last worked in each book on this device: the later of opening it and writing to it here. A book that only a sync from
+// elsewhere changed (the nightly build poster) is not in it. -> { id: { at (ISO), edited: the last thing was a change you made } }
+export function workedOn() {
+  const opened = readStamps(OPENED_KEY), wrote = readStamps(WROTE_KEY), out = {};
+  for (const id of new Set([...Object.keys(opened), ...Object.keys(wrote)])) {
+    const o = opened[id] || '', w = wrote[id] || '';
+    out[id] = w >= o ? { at: w, edited: true } : { at: o, edited: false };
+  }
+  return out;
 }
 
 // A new model, optionally seeded with events (import, duplicate, shared link); opens it
@@ -372,6 +400,7 @@ export function createModel(events = [], { id: givenId = null } = {}) {
 export const isPreviewing = () => previewing;
 export function previewEvents(events) {
   previewing = true;
+  previewGen++;
   replayLimit = null;
   eventStream = [...events];
 }
@@ -433,11 +462,13 @@ export function saveEventStream() {
     streams.set(currentModelId, eventStream);
     queueWrite(currentModelId);
     try { touch(currentModelId); } catch (e) { if (!isQuota(e)) throw e; }
+    stamp(WROTE_KEY, currentModelId, 5000);
     return;
   }
   try {
     localStorage.setItem(streamKey(currentModelId), JSON.stringify(eventStream));
     touch(currentModelId);
+    stamp(WROTE_KEY, currentModelId, 5000);
     warnedFull = false;
   } catch (e) {
     if (!isQuota(e)) throw e;

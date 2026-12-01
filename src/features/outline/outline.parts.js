@@ -13,6 +13,8 @@ import { propLabel } from '../../core/constants.js';
 import { noSourceMark } from '../fieldSources/fieldGaps.parts.js';
 import { alternateFlowTag } from '../alternateFlows/alternateFlows.parts.js'; // feature: alternate-flows
 import { alternateEndingNote } from '../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
+import { outlineStickyDescriptionsPart } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
+import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
 import { outlineScreenPicturesPart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
 
 // What other features add to a row (row.extras: [{ kind, view }], from outlineSliceRow.read.js), each drawn from its own view
@@ -20,6 +22,8 @@ const rowExtras = {
   alternateNote: alternateEndingNote, // feature: clone-slice
   alternateFlow: alternateFlowTag, // feature: alternate-flows
   screenPictures: outlineScreenPicturesPart, // feature: screen-pictures
+  stickyDescriptions: outlineStickyDescriptionsPart, // feature: sticky-descriptions
+  sliceStage: sliceStageTab, // feature: slice-stage
 };
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -116,8 +120,18 @@ export function sliceVerdictBadge(view) {
 }
 
 // One scenario's verdict row: the summary on the left, the round buttons on the right
-function verdictRow(scn) {
+export function verdictRow(scn) {
   return `<div class="ol-vd">${scenarioVerdictSummary(scn.verdict)}${scenarioVerdictButtons(scn.own)}</div>`;
+}
+
+// Two rounds (structure, then text): where the book is, once it's in them. text: Outline Layout's rounds
+export function roundsLine(text) {
+  return text ? `<div class="ol-verify ol-rounds">${escapeHtml(text)}</div>` : '';
+}
+
+// While verifying: how far it's got. v: Outline Layout's verify
+export function verifyLine(v) {
+  return v ? `<div class="ol-verify">Verifying edition ${v.edition}: <b>✓ ${v.works}</b> · <b>✗ ${v.fails}</b> · ${v.untested} to try</div>` : '';
 }
 
 // Must haves are the acceptance criteria: once a slice has some, they're what the outline

@@ -13,6 +13,8 @@
 //   Reply / At / free text / extras → the slice's note ("Reply (name): …"), never lost
 // ===========================================
 
+import { describedInParsed } from '../stickyDescriptions/stickyDescriptions.format.js'; // feature: sticky-descriptions
+
 const DEFAULT_NOTHING = 'accepted, changes nothing';
 export const STORED = 'stored elsewhere';
 
@@ -98,6 +100,7 @@ function stepOf(s, skipped) {
   step.description = notes.join('\n');
   if (!step.description) delete step.description;
   step.fieldsBySticky = fields.filter(f => f.fields.length);
+  step.descriptionsBySticky = describedInParsed(s); // feature: sticky-descriptions
   return step;
 }
 

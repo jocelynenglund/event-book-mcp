@@ -24,7 +24,9 @@ import { conversationOf } from '../comments/sliceConversation.read.js';
 import { stickyFieldGaps } from '../fieldSources/stickyFieldGaps.read.js';
 import { stickyFieldMappings, mappedFrom } from '../fieldMapping/stickyFieldMappings.read.js';
 import { screenInSlice } from '../pad/screenInSlice.read.js';
+import { slicePageStickyDescription } from '../stickyDescriptions/slicePageStickyDescription.read.js'; // feature: sticky-descriptions
 import { slicePageScreenPicture } from '../screenPictures/slicePageScreenPicture.read.js'; // feature: screen-pictures
+import { sliceStage } from '../sliceStage/sliceStage.read.js'; // feature: slice-stage
 
 // A change reads top-down (screen → command → event); a view the other way (events → read model → screen)
 function inFlowOrder(slice, state) {
@@ -105,6 +107,7 @@ function stickyOf(el, sliceId, usageState, gaps, mappings) {
   return {
     ...(wire ? { screen: wire } : {}),
     picture: slicePageScreenPicture(usageState, el), // feature: screen-pictures
+    description: slicePageStickyDescription(usageState, el), // feature: sticky-descriptions
     id: el.id, sliceId, type: el.type, external: !!el.external, stored: !!el.storage, published: publishedOf(el), to: toOf(el), kind: elementLabel(el), name: el.name,
     used: eventUsageOf(el, usageState),
     // A field with no source wears a ⚠ (Sticky Field Gaps): its why and fix, and where it sits
@@ -149,6 +152,7 @@ export function slicePageScreen(state, sliceId, opts = {}) {
     sliceId, type: slice.type, actor, title,
     kicker: { ref: sliceRef(state, sliceId), type: sliceTypeLabels[slice.type] || slice.type, chapter: chapter?.name || null, flow: flow?.name || null },
     usage: sliceUsageOf(slice, state),
+    stage: sliceStage(state, sliceId), // feature: slice-stage
     specTrail: specTrailOf(slice, state),
     waived: slice.waived || null,
     description: slice.description ? descriptionParts(slice.description, state) : null,

@@ -19,3 +19,13 @@ export function renderEventLog() {
   }
   return entries.map(eventLogItem).join('');
 }
+
+// The list is drawn only while the panel is open (a big book's thousands of events were drawn on every render, shut away
+// behind the panel): closed, it is left empty and marked stale; opening the panel draws it from the book as it is then.
+export function renderEventLogList() {
+  const panel = document.getElementById('eventLog'), list = document.getElementById('eventLogList');
+  if (!panel || !list) return;
+  if (!panel.classList.contains('open')) { if (list.innerHTML) list.innerHTML = ''; list.dataset.stale = '1'; return; }
+  delete list.dataset.stale;
+  list.innerHTML = renderEventLog();
+}

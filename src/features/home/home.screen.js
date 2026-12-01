@@ -6,6 +6,7 @@
 //   "This week" (a proof sheet, print runs, the printing log, what is on the press, the editor's tray),
 //   the filter, the shelves as narrow bookcases, the public library, the row for the books not on this device.
 // books: [{ id, updatedAt, events, state? }]; screen: the Library Screen; ui: { foot, fit, folded }; pub: the public shelf or null;
+// (On a wide screen the sign and This week come first in the page so the right column starts at the top; a phone's order is set in home.styles.js.)
 // extras: { donations, samples, now }; the page's own device state comes from home.state.js.
 // ===========================================
 
@@ -27,6 +28,7 @@ import { homeDesk, homeProofSheet, homeWeekToggle, homePrintRuns, homePrintingLo
 import { ensureHomeStyles } from './home.styles.js';
 import { boringOn } from '../boringMode/boring.state.js'; // feature: boring-mode
 import { quietHomePage } from '../boringMode/quiet.screen.js'; // feature: boring-mode
+import { whereFacts } from '../sync/client.js'; // feature: boring-mode: where each kept book lives (the quiet tables' Where column)
 
 const SHOW_ALL = 'Show all →';
 
@@ -36,7 +38,7 @@ export function homePage({ books, screen, ui, pub = null, donations = 0, samples
   const empty = !books.some(b => summaryOf(b).has);
   const loans = Object.fromEntries(screen.books.map(b => [b.id, { status: b.status, device: b.device }]));
   const open = weekOpen();
-  if (!empty && boringOn()) return quietHomePage({ books, screen, ui, pub, donations, retire, now }); // feature: boring-mode: the quiet look (a library with no book of its own keeps the welcome)
+  if (!empty && boringOn()) return quietHomePage({ books, screen, ui, pub, donations, retire, where: whereFacts(), now }); // feature: boring-mode: the quiet look (a library with no book of its own keeps the welcome)
 
   // With nothing printed yet the right column is the public library, not a blank week
   const publicSection = pub && f.pick === 'all'
@@ -74,8 +76,8 @@ export function homePage({ books, screen, ui, pub = null, donations = 0, samples
 
   return `<div class="home" data-home>
     <div class="home-sign-slot" data-slot="house-sign"></div><!-- feature: house -->
-    ${top}
     ${week}
+    ${top}
     ${shelves}
   </div>`;
 }

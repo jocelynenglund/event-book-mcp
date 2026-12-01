@@ -8,7 +8,8 @@ Plan: "Plan: Outline on desktop". From **1100 px** the Outline is three columns;
 
 What stays a sheet: choosing a different command or event for a scenario (✎), a new slice (＋ Do / See / Auto), a chapter's menu, starting a comment (💬), the nickname question.
 Parity with the single column: each row carries the slice's build-progress chip (the Slice progress chip, tap for the steps), an open slice's fields are chips that open the field sheet or trace, and while a field is traced its rows are lit, the others dimmed, and the trace strip shows.
-Not drawn here (single column still has them): Select, verifying an edition and article rounds (those books keep the single column), the bottom bar.
+Verifying an edition and review rounds are drawn here too: the rail carries the existing "Verifying edition N: ✓ a · ✗ b · c to try" line and the rounds line (the Outline's own `verifyLine` / `roundsLine` parts, drawn from Outline Layout), the Show chips become To try / ✓ Works / ✗ Doesn't, each open scenario carries the Outline's own verdict row (✓ / ✗ buttons, ✗ asks what happened; a slot of Scenario Columns) and each row its slice verdict (a slot of the desk row). Literature books keep the single column.
+Not drawn here (single column still has them): Select, the bottom bar.
 
 ## Views (named as the plan's read models) and their components
 
@@ -28,7 +29,7 @@ Tests: `tests/gwt/outline-desktop.test.mjs` (each view's scenarios and each comp
 
 ## Hooks outside this folder
 
-Three lines in `src/features/outline/view.js`, each marked `feature: outline-desktop` (`grep -rn "feature: outline-desktop" src`): the import, the draw (`renderOutline` asks it to draw first; it answers false below 1100 px, verifying and in a literature book), and the listeners (`initOutline`).
+Three lines in `src/features/outline/view.js`, each marked `feature: outline-desktop` (`grep -rn "feature: outline-desktop" src`): the import, the draw (`renderOutline` asks it to draw first; it answers false below 1100 px and in a literature book), and the listeners (`initOutline`).
 `tests/feature-outline-desktop-boundary.test.js` keeps it so.
 
 ## To remove

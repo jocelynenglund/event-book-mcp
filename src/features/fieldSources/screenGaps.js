@@ -23,8 +23,23 @@ const listed = ns => (ns.length > 2 ? `${ns.slice(0, -1).join(', ')} and ${ns[ns
 const SHOWN_COMMANDS = 5;   // when the slice has no command to pick from, the first few of the book
 
 // gap(el, field, why, fix, kind, { fixes }) is rules.js's. commands: the commands of this slice.
+// What a pass over the book's slices asks of every slice, worked out once per replayed state (the book is read, not changed):
+// the book's commands, which slices each sticky sits in, and the screens that have a sketch with what each lists
+const indexes = new WeakMap();
+function indexOf(state) {
+  let ix = indexes.get(state);
+  if (ix) return ix;
+  const els = Object.values(state.elements);
+  const board = els.filter(e => e.type === 'command');
+  const slicesOf = new Map();
+  Object.values(state.slices).forEach(sl => sl.elements.forEach(id => (slicesOf.get(id) || slicesOf.set(id, []).get(id)).push(sl.id)));
+  const sketched = els.filter(e => e.type === 'screen' && e.sketch).map(screen => ({ screen, readModels: parseScreen(screen.sketch).readModels }));
+  indexes.set(state, ix = { board, boardNames: board.map(c => c.name), slicesOf, sketched, boxes: new Map() });
+  return ix;
+}
+
 export function screenGaps(state, slice, screens, commands, gap) {
-  const board = Object.values(state.elements).filter(e => e.type === 'command'), boardNames = board.map(c => c.name);
+  const { board, boardNames } = indexOf(state);
   const inOrder = id => state.sliceOrder.map(s => state.slices[s]).filter(s => s?.elements.includes(id));
   const idOf = name => board.find(c => lower(c.name) === lower(name))?.id;
   screens.filter(s => s.sketch).forEach(screen => {
@@ -55,9 +70,14 @@ export function screenGaps(state, slice, screens, commands, gap) {
 // The boxes of every screen sketch naming this view: [{ whole, fields }]
 // (only screens that sit in a slice with the view: a screen shows the views of its own slices)
 const boxesOf = (state, view) => {
-  const with_ = new Set(Object.values(state.slices).filter(s => s.elements.includes(view.id)).flatMap(s => s.elements));
-  return Object.values(state.elements).filter(e => e.type === 'screen' && e.sketch && with_.has(e.id))
-    .flatMap(screen => parseScreen(screen.sketch).readModels.filter(rm => lower(rm.name) === lower(view.name)));
+  const ix = indexOf(state);
+  let boxes = ix.boxes.get(view.id);
+  if (boxes) return boxes;
+  const here = new Set(ix.slicesOf.get(view.id) || []);
+  boxes = here.size ? ix.sketched.filter(({ screen }) => (ix.slicesOf.get(screen.id) || []).some(id => here.has(id)))
+    .flatMap(({ readModels }) => readModels.filter(rm => lower(rm.name) === lower(view.name))) : [];
+  ix.boxes.set(view.id, boxes);
+  return boxes;
 };
 
 // Is this field of the view listed by a screen's box (or the box is written whole, which shows every field)?

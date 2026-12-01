@@ -13,7 +13,7 @@
 // Pure but for the memory and the remembered copy in localStorage (kept small: only the last two weeks of acts, and the newest few moves).
 // ===========================================
 
-import { projectState } from '../../core/projections.js';
+import { projectState, liveScenarios } from '../../core/projections.js';
 import { rejectedPlan, projectOf, activityFromEvents } from './home.rules.js';
 import { isBuildBook, buildBookApp, appOfPlan, editionRecords } from '../buildVersions/rules.js';
 import { isLiterature } from '../literature/rules.js';
@@ -45,7 +45,7 @@ export function computeSummary({ id, events = [], state: given }) {
   // What waits on the editor in a plan still open (the tray counts the active ones: newest says which)
   let refine = 0, questions = 0;
   if (open) {
-    const withScenarios = new Set(Object.values(state.scenarios || {}).map(s => s.sliceId));
+    const withScenarios = new Set(liveScenarios(state).map(s => s.sliceId));
     refine = Object.values(state.slices).filter(s => !s.refined && !s.built && withScenarios.has(s.id)).length;
     questions = fieldSourcesAll(state).gaps.length;
   }

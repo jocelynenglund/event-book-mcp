@@ -6,6 +6,7 @@
 // ===========================================
 
 import { shotOf } from './shotOf.js';
+import { drawStageTab } from '../sliceStage/sliceStage.canvas.js'; // feature: slice-stage
 import { DISPLAY, BODY, MONO, notes, themes, sliceAccent, wrap, roundRect, drawSwatch, drawGrain, MAX_SIDE } from './render.js';
 
 const W = 1080;
@@ -181,6 +182,7 @@ function drawSliceCard(ctx, card, x, y, t) {
 
   const tx = x + CARD_PAD + 10;
   let ty = y + CARD_PAD;
+  drawStageTab(ctx, slice.stage, x + w - CARD_PAD, y - 9, t, MONO); // feature: slice-stage
   ctx.fillStyle = t.muted; ctx.font = `700 13px ${MONO}`; ctx.textAlign = 'right';
   ctx.fillText(((actor === 'processor' && slice.type !== 'AU' ? '⚙ ' : '') + (kindLabel[slice.type] || slice.type)).toUpperCase(), x + w - CARD_PAD, ty + 6);
   ctx.textAlign = 'left';

@@ -45,13 +45,14 @@ export function homeDesk(v, ui = {}) {
 export function homeProofSheet(v) {
   const card = (c, i) => `
       <div class="hm-card${i > 2 ? ' hm-extra' : ''}${c.n ? '' : ' hm-nil'}" data-card="${c.key}">
-        <b class="hm-n">${c.n}</b>
+        <span class="hm-nrow"><b class="hm-n">${c.n}</b>${c.soFar ? ' <small class="hm-sofar">so far</small>' : ''}</span>
         <span class="hm-lab">${escapeHtml(c.label)}</span>
         ${c.delta ? `<i class="hm-delta hm-${c.delta.dir}">${escapeHtml(c.delta.text)}</i>` : '<i class="hm-delta"></i>'}
+        ${v.blank ? '' : `<small class="hm-last">last week ${c.lastTotal}</small>`}
         ${v.blank ? '<span class="hm-rule" aria-hidden="true"></span>' : bars(c.bars, { w: 4, gap: 2, h: 14 })}
       </div>`;
   return `<div class="hm-proof${v.blank ? ' hm-blank' : ''}" data-component="Home proof sheet" data-key="proof">
-    <div class="hm-bar"><h2 class="hm-h hm-h-week">This week</h2><span class="hm-range">${escapeHtml(v.week)}${v.blank ? '' : ' · vs last week'}</span></div>
+    <div class="hm-bar"><h2 class="hm-h hm-h-week">This week</h2><span class="hm-range">${escapeHtml(v.week)}${v.blank ? '' : ' · vs same time last week'}</span></div>
     <div class="hm-sub"><span>Proof sheet</span><i aria-hidden="true"></i><span>${v.blank ? 'blank' : 'pass'}</span></div>
     <div class="hm-cards">${v.cards.map(card).join('')}</div>
     ${v.note ? `<p class="hm-note">${escapeHtml(v.note)}</p>` : ''}

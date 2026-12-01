@@ -14,6 +14,7 @@ import { setQueryFields } from '../viewQueries/command.js';
 import { parsePropertyText } from '../../core/constants.js';
 import { addStep, addScenario, chapterId, checkScenario, elementByName } from '../planFile/build.js';
 import { setScreenFieldsFromText } from '../screenSelect/screenSelect.command.js'; // feature: screen-select
+import { putDescriptions } from '../stickyDescriptions/stickyDescriptions.command.js'; // feature: sticky-descriptions
 import { parse } from './modelMd.parse.rules.js';
 import { toPlan } from './modelMd.plan.rules.js';
 import { render } from './modelMd.render.rules.js';
@@ -62,6 +63,7 @@ export function importModelMd({ markdown, fileName } = {}) {
             if (step.using && !ol.findByName('readModel', step.using, state())) elementByName('readModel', step.using);
             const sliceId = addStep(step, chId);
             putFields(fieldsBySticky);
+            putDescriptions(step.descriptionsBySticky).forEach(kept => problems.push({ chapter: ch.name, slice: step.name, line: step.name, kept })); // feature: sticky-descriptions
             counts.slices++;
             for (const x of scenarios) {
               try { checkScenario(x); addScenario(state().slices[sliceId], x); counts.scenarios++; }

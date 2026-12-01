@@ -9,10 +9,12 @@
 //   skippedLines: [{ chapter, slice, line, kept }]  (line: the line as written; kept: the part that was not read)
 // ===========================================
 
+import { attachMdDescription } from '../stickyDescriptions/stickyDescriptions.format.js'; // feature: sticky-descriptions
+
 const MARKS = { '🟦': 'command', '🟧': 'event', '🟨': 'external', '🟫': 'stored', '🟩': 'view', '⏹': 'screen', '⚙': 'processor', '⏰': 'time' };
 const STICKY_LINE = /^(🟦|🟧|🟨|🟫|🟩|⏹|⚙|⏰)\uFE0F?\s*(.*)$/u;
 const TEST_LINE = /^(★\s*)?(Given|When|Then|Reply|At)\s*:\s*(.*)$/i;
-export const TYPES = { text: 'string', number: 'number', date: 'date', money: 'decimal', id: 'guid', bool: 'boolean', list: 'array' };
+export const TYPES = { text: 'string', number: 'number', date: 'date', money: 'decimal', id: 'guid', bool: 'boolean', list: 'array', image: 'image' };
 
 // Split at commas that are not inside (), [], {} or "…"
 export function splitTop(text, sep = ',') {
@@ -175,11 +177,13 @@ function parseSlice(s, lines, skip) {
   lines.forEach(raw => {
     const line = raw.trim();
     if (!line) { afterBreak = true; dropName(); return; }
+    if (line.startsWith('>') && !test && attachMdDescription(s, line)) return; // feature: sticky-descriptions (a "> words" line under a sticky)
     if (line.startsWith('#')) { dropName(); pendingName = line.replace(/^#+\s*/, ''); return; }
     const sticky = line.match(STICKY_LINE);
     if (sticky && !TEST_LINE.test(line)) {
       dropName();
       const mark = MARKS[sticky[1]], body = sticky[2].trim();
+      s._lastAt = s._order; // feature: sticky-descriptions (where a "> words" line under this one goes)
       if (mark === 'time') { s.moment = s.moment || body; s._order++; return; }
       if (mark === 'processor') {
         const r = body.match(/^(?:(.*?)\s+)?reads\s+(?:🟩\uFE0F?\s*)?(.+)$/i);

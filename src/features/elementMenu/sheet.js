@@ -26,6 +26,7 @@ import { elementMenuHome } from './elementMenuHome.read.js';
 import { elementMenuProducer } from './elementMenuProducer.read.js';
 import { elementMenuTitle, elementMenuBody, readersSection } from './elementMenu.parts.js';
 import { openBoardSheet } from '../board/sheets/shared.js';
+import { mountDescriptionField } from '../stickyDescriptions/stickyDescriptions.sheet.js'; // feature: sticky-descriptions
 import { openScreenText } from '../pad/screenText.sheet.js';
 
 let currentElementId = null;
@@ -63,6 +64,7 @@ export function openElementMenu(elementId, sliceId = null) {
     options: elementMenuOptions(book, elementId, currentSliceId),
     consumers: elementMenuConsumers(book, elementId)                  // an integration event: who it goes to
   });
+  mountDescriptionField(options, book, elementId); // feature: sticky-descriptions
   const consumersInput = document.getElementById('emConsumers');
   if (consumersInput) {
     consumersInput.onchange = () => saveConsumers(consumersInput);

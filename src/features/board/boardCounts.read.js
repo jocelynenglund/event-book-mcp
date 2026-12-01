@@ -5,7 +5,7 @@
 // folded(id): is this chapter folded (a device setting).
 // ===========================================
 
-import { getBoardGroups } from '../../core/projections.js';
+import { getBoardGroups, liveScenarios } from '../../core/projections.js';
 import { boardChat } from '../comments/read.js';
 
 export function boardCounts(state, { folded = () => false } = {}) {
@@ -19,7 +19,7 @@ export function boardCounts(state, { folded = () => false } = {}) {
       slices: Object.keys(state.slices).length,
       chapters: state.chapterOrder.length,
       events: of('event'), commands: of('command'), readModels: of('readModel'), automations: of('processor'), screens: of('screen'),
-      scenarios: Object.keys(state.scenarios).length,
+      scenarios: liveScenarios(state).length,
       chat: boardChat(state).open, chapterIds, anyOpen: chapterIds.some(id => !folded(id)),
       source: state.modelSource?.commit ? { commit: state.modelSource.commit, build: state.modelSource.build || null } : null
     }

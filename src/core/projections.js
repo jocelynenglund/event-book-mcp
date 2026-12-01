@@ -2,7 +2,7 @@
 // PROJECTIONS (Read Models)
 // ===========================================
 
-import { getEventStream, EventTypes, storedEvents, readModelEvents } from './eventStore.js';
+import { getEventStream, streamStamp, EventTypes, storedEvents, readModelEvents } from './eventStore.js';
 import { byName, fieldKey } from './constants.js';
 import { isSliceEdit, editedSlices } from './sliceEdits.js';
 import { outlineGoalsProject } from '../features/outlineGoals/projection.js'; // feature: outline-goals
@@ -13,6 +13,7 @@ import { projectComponentSnapshots } from '../features/componentSnapshots/compon
 import { projectCloneSlice } from '../features/cloneSlice/cloneSlice.projection.js'; // feature: clone-slice
 import { projectScreenSelect } from '../features/screenSelect/screenSelect.projection.js'; // feature: screen-select
 import { projectScreenPictures } from '../features/screenPictures/screenPictures.projection.js'; // feature: screen-pictures
+import { projectStickyDescriptions } from '../features/stickyDescriptions/stickyDescriptions.projection.js'; // feature: sticky-descriptions
 import { projectStoredElsewhere } from '../features/storedElsewhere/storedElsewhere.projection.js'; // feature: stored-elsewhere
 import { chapterMoved, chaptersArranged, partStarted, partRenamed, partRemoved, chapterRemoved, layoutByName, layoutOnSnapshot } from '../features/arrange/arrangement.js';
 
@@ -80,8 +81,36 @@ export function scenarioShape(scn, state) {
     t?.type === 'event' ? name(t.eventId) : t?.type === 'rejection' ? 'rejected' : t?.type === 'nothing' ? 'nothing' : t?.type === 'readModel' ? name(t.readModelId) : '']);
 }
 
-export function projectState(eventStream = getEventStream()) {
-  
+// How many times events were replayed, and how long that took (the performance guard and ?perf read them)
+let projections = 0, projectionMs = 0;
+export const projectionStats = () => ({ count: projections, ms: projectionMs });
+// feature: projection-cache. The open book's state is remembered by its events' stamp (eventStore.streamStamp), a few books deep, so a
+// screen's many reads and a reopened book replay the history once. Callers read the state, never change it (the way fieldSources
+// already remembers by it). Pass events to replay those instead (never remembered).
+const remembered = new Map();   // stamp key → { first, last, state }, oldest first
+const REMEMBER = 4;
+let cacheHits = 0;
+export const projectionCacheHits = () => cacheHits;
+export function forgetProjections() { remembered.clear(); }
+export function projectState(eventStream) {
+  if (eventStream === undefined) {
+    const { key, first, last } = streamStamp();
+    const hit = remembered.get(key);
+    if (hit && hit.first === first && hit.last === last) { cacheHits++; remembered.delete(key); remembered.set(key, hit); return hit.state; }
+    const state = projectEvents(getEventStream());
+    remembered.delete(key);
+    remembered.set(key, { first, last, state });
+    if (remembered.size > REMEMBER) remembered.delete(remembered.keys().next().value);
+    return state;
+  }
+  return projectEvents(eventStream);
+}
+function projectEvents(eventStream) {
+  projections++;
+  const startedAt = typeof performance !== 'undefined' ? performance.now() : 0;
+  try { return replay(eventStream); } finally { projectionMs += (typeof performance !== 'undefined' ? performance.now() : 0) - startedAt; }
+}
+function replay(eventStream) {
   const state = {
     elements: {},      // id -> element
     slices: {},        // id -> slice
@@ -369,7 +398,7 @@ export function projectState(eventStream = getEventStream()) {
       }
 
       case EventTypes.EditionPublished:
-        state.verdictShapes[event.data.edition ?? 0] = Object.fromEntries(Object.values(state.scenarios).map(s => [s.id, scenarioShape(s, state)]));
+        state.verdictShapes[event.data.edition ?? 0] = Object.fromEntries(liveScenarios(state).map(s => [s.id, scenarioShape(s, state)]));
         break;
 
       case EventTypes.CommentResolved:
@@ -554,6 +583,7 @@ export function projectState(eventStream = getEventStream()) {
       // Done: confirmed against a model built from the tests, at its commit
       case EventTypes.SliceMarkedBuilt:
         if (state.slices[event.data.sliceId]) Object.assign(state.slices[event.data.sliceId], { built: true, builtCommit: event.data.commit || null, builtEdition: event.data.edition ?? null });
+        if (state.slices[event.data.sliceId]) delete state.slices[event.data.sliceId].changedSinceBuilt; // feature: slice-stage
         break;
 
       // Compare: a possible rename answered, against the other shelf
@@ -713,6 +743,7 @@ export function projectState(eventStream = getEventStream()) {
         break;
 
       case EventTypes.SliceBuiltCleared:
+        if (state.slices[event.data.sliceId]?.built) state.slices[event.data.sliceId].changedSinceBuilt = true; // feature: slice-stage
         if (state.slices[event.data.sliceId]) Object.assign(state.slices[event.data.sliceId], { built: false, builtCommit: null, builtEdition: null });
         break;
 
@@ -826,6 +857,7 @@ export function projectState(eventStream = getEventStream()) {
     projectStoredElsewhere(state, event); // feature: stored-elsewhere
     projectScreenSelect(state, event); // feature: screen-select
     projectScreenPictures(state, event); // feature: screen-pictures
+    projectStickyDescriptions(state, event); // feature: sticky-descriptions
   }
 
   // A sticky whose slices were all deleted stays in the book but sits in no slice: its links are not drawn,
@@ -917,14 +949,18 @@ export function chapterFlows(chapterId, state) {
 export function getBoardGroups(state = null) {
   state = state || projectState();
   const ordered = state.sliceOrder.map(id => state.slices[id]).filter(Boolean);
-  const rest = Object.values(state.slices).filter(s => !state.sliceOrder.includes(s.id));
+  const inOrder = new Set(state.sliceOrder);
+  const rest = Object.values(state.slices).filter(s => !inOrder.has(s.id));
   const all = [...ordered, ...rest];
 
+  // each chapter's slices in one pass (a build book has hundreds of chapters: filtering all the slices for each was quadratic)
+  const byChapter = new Map();
+  for (const s of all) { const a = byChapter.get(s.chapterId || null); if (a) a.push(s); else byChapter.set(s.chapterId || null, [s]); }
   const groups = [];
-  const loose = all.filter(s => !s.chapterId);
+  const loose = byChapter.get(null) || [];
   if (loose.length || !state.chapterOrder.length) groups.push({ chapter: null, slices: loose });
   state.chapterOrder.forEach(id => {
-    groups.push({ chapter: state.chapters[id], slices: all.filter(s => s.chapterId === id) });
+    groups.push({ chapter: state.chapters[id], slices: byChapter.get(id) || [] });
   });
   return groups;
 }
@@ -1003,10 +1039,31 @@ export function getScenariosWithoutSlice(state = null) {
   return Object.values(state.scenarios).filter(s => !state.slices[s.sliceId]);
 }
 
+// The book's scenarios: those on a slice that is still in it. A removed slice's scenarios stay in state (Details lists them so they
+// can be moved onto a slice) but are not part of the book: no count, list, proof or export includes them.
+export function liveScenarios(state = null) {
+  state = state || projectState();
+  return Object.values(state.scenarios || {}).filter(s => state.slices?.[s.sliceId]);
+}
+
 // Get scenarios for a slice
 export function getScenariosForSlice(sliceId, state = null) {
   state = state || projectState();
-  return Object.values(state.scenarios).filter(s => s.sliceId === sliceId);
+  return scenarioIndex(state).get(sliceId) || [];
+}
+
+// The scenarios by slice, worked out once per state: a screen asks for every slice's, and filtering all the book's scenarios for
+// each (thousands of each in a build book) was the board's biggest cost. A state is read, not added to, once it is projected.
+const byIndexed = new WeakMap();
+function scenarioIndex(state) {
+  if (!state.scenarios) return new Map();
+  let map = byIndexed.get(state.scenarios);
+  if (!map) {
+    map = new Map();
+    for (const s of Object.values(state.scenarios)) { const a = map.get(s.sliceId); if (a) a.push(s); else map.set(s.sliceId, [s]); }
+    byIndexed.set(state.scenarios, map);
+  }
+  return map;
 }
 
 // SV: View Slice - SliceDetail read model

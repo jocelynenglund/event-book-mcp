@@ -19,6 +19,7 @@ import { sliceUsageText } from '../usage/view.js';
 import { isChapterFolded, firstAppearances, cardTags, applyFlows, otherFlowOutcome } from '../board/view.js';
 import { scopeOf } from './scope.js';
 import { gwtLines } from './lines.js';
+import { sliceStage } from '../sliceStage/sliceStage.read.js'; // feature: slice-stage
 
 // One sticky of a slice, as the picture draws it
 function cardOf(el, slice, state, { showProps, first, trigger }) {
@@ -59,6 +60,7 @@ export function modelDetailShareShot(state, { scope = null, options = {}, folded
       note: showSliceNotes && slice.description ? slice.description : null,
       scenarios: showScenarios ? getScenariosForSlice(slice.id, state).map(s => scenarioOf(s, state, showValues)) : [],
       scenarioCount: count,
+      stage: options.showStages === false ? null : sliceStage(state, slice.id), // feature: slice-stage
       ...(outline ? {
         // The way its story flows through the lanes: screen → command → event for a change, event → view → screen for a view
         flow: flowNames(slice, state),

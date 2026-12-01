@@ -32,6 +32,35 @@ const oldestBookYear = () => {
 
 // ---------- Sign and banner ----------
 
+// A monogram is centred by its ink, not by its advance box: an italic letter leans to the right of its box, a spaced line carries
+// trailing space, and two interlocked letters are placed by their starts. The ink of each text is measured on a canvas in its own
+// font (the same one the page draws it in), and the monogram is slid so the middle of its ink is the ring's middle.
+let inkCtx = null;
+function inkSpan(t) {
+  inkCtx = inkCtx || document.createElement('canvas').getContext('2d');
+  const cs = getComputedStyle(t);
+  inkCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize)}px ${cs.fontFamily}`;
+  inkCtx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+  inkCtx.textAlign = 'left';
+  const text = t.textContent, m = inkCtx.measureText(text);
+  const fixed = parseFloat(t.getAttribute('textLength')), k = fixed > 0 && m.width > 0 ? fixed / m.width : 1;   // textLength stretches the glyphs too
+  const x = parseFloat(t.getAttribute('x')) || 0, w = m.width * k;
+  const start = t.getAttribute('text-anchor') === 'middle' ? x - w / 2 : x;
+  return { left: start - m.actualBoundingBoxLeft * k, right: start + m.actualBoundingBoxRight * k };
+}
+function centreMarks(root) {
+  root.querySelectorAll('.hs-roundel .hs-m, text.hs-init').forEach(el => {
+    el.removeAttribute('transform');
+    const texts = el.tagName.toLowerCase() === 'g' ? [...el.querySelectorAll('text')] : [el];
+    if (!texts.length || !texts[0].textContent) return;
+    const spans = texts.map(inkSpan);
+    const middle = (Math.min(...spans.map(s => s.left)) + Math.max(...spans.map(s => s.right))) / 2;
+    const target = el.tagName.toLowerCase() === 'g' ? 100 : parseFloat(el.getAttribute('x'));
+    const dx = target - middle;
+    if (Number.isFinite(dx) && Math.abs(dx) > 0.05) el.setAttribute('transform', `translate(${dx.toFixed(2)} 0)`);
+  });
+}
+
 // The sign must fit its words, never cut: the seal's arc, the top lines and the names are measured once the fonts are there.
 // Each is put back to its drawn size first, so that a font arriving later can only make the words fit better.
 function fitWords(root) {
@@ -54,6 +83,7 @@ function fitWords(root) {
     t.style.setProperty('--fit', scale);
     while (t.scrollWidth > t.clientWidth + 1 && scale > 0.3) { scale -= 0.04; t.style.setProperty('--fit', scale.toFixed(2)); }
   });
+  centreMarks(root);
 }
 
 // The banner shows on a phone once the big sign has gone up behind the header
@@ -294,3 +324,6 @@ export function openHouseRegister() {
   if (overlay) { mode = 'register'; draft = {}; drawSheet(); return; }
   openSheet('register');
 }
+
+// What other features call to show the register (the imprint's colophon taps it)
+export const openRegister = openHouseRegister;

@@ -9,6 +9,7 @@ import { pictureLegend } from './legend.js';
 import { measureScenarioCard, scenarioColumns, GWT_CARD } from './gwtLayout.js';
 import { shotOf } from './shotOf.js';
 import { sliceTypeLabels, laneLabels, noteTilt } from '../board/view.js';
+import { drawStageTab } from '../sliceStage/sliceStage.canvas.js'; // feature: slice-stage
 
 export const DISPLAY = '"Fraunces", Georgia, serif';
 export const BODY = '"Atkinson Hyperlegible", system-ui, -apple-system, sans-serif';
@@ -777,6 +778,7 @@ export function renderModelImage(args = {}) {
       ctx.fillText(label, bx + 6, by + 1);
       ctx.restore();
     }
+    drawStageTab(ctx, col.slice.stage, x + L.colW - 12, hy - 14, t, MONO); // feature: slice-stage
     ctx.fillStyle = t.text;
     ctx.font = `700 21px ${DISPLAY}`;
     wrap(ctx, col.slice.title, L.colW - 36, 2)

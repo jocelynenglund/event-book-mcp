@@ -33,6 +33,7 @@ import { getEventStream, historyOf } from '../../core/eventStore.js';
 import { usageButton } from '../usage/view.js';
 import { activeFieldTrace } from '../fieldTrace/traceState.js';
 import { drawTraceStrip } from '../fieldTrace/strip.js';
+import { noteConnectionsDraw, focusToggleChip } from '../sliceConnections/sliceConnections.focus.js'; // feature: slice-connections
 
 // Re-exported for the poster and the other screens
 export { sliceTypeLabels, noteTilt };
@@ -162,6 +163,7 @@ function renderStats(screen) {
     title: bookTitle(screen),
     chips: statusChips(screen.stageSlices),
     usage: usageButton(getEventStream()),
+    focus: focusToggleChip(), // feature: slice-connections
     replay: getEventStream().length > 1 && !document.body.classList.contains('replaying'),
     snapshot: !!historyOf(getEventStream()).snapshot
   });
@@ -226,6 +228,7 @@ export function renderBoard() {
   }
   // One replay of the book per draw: the layout and each part's own view read from it
   const state = projectState();
+  noteConnectionsDraw(state); // feature: slice-connections
   const layout = boardLayout(state, { folded: isChapterFolded, partFolded: isPartFolded, flowOf: shownFlowOf, arrangeable: canArrangeCurrent() });
   // A field being traced: its stickies are numbered, the rest dimmed, and the strip lists the path
   layout.trace = activeFieldTrace(state);

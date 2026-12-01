@@ -6,7 +6,7 @@
 // Local UI state (folds) comes in as a question: folded(id).
 // ===========================================
 
-import { getBoardGroups } from '../../core/projections.js';
+import { getBoardGroups, liveScenarios } from '../../core/projections.js';
 import { reviewRounds, inRounds } from '../article/command.js';
 import { verifyingEdition, verificationResults } from '../verify/command.js';
 import { shows, filtering as staged, filterFor } from '../filter/status.js';
@@ -65,7 +65,7 @@ export function outlineLayout(state, { query = '', folded = () => false } = {}) 
     shown,
     sliceCount: all.length,
     chapterIds,
-    totals: { slices: all.length, chapters: chapterIds.length, scenarios: Object.keys(state.scenarios).length },
+    totals: { slices: all.length, chapters: chapterIds.length, scenarios: liveScenarios(state).length },
     // The slices the status chips count
     stageSlices: all,
     verify: edition == null ? null : { edition, ...verificationResults(state, edition) },

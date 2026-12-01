@@ -5,10 +5,12 @@
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// The pill just left of the ☰ menu: ☁ Sign in (a phone shows only the cloud), or the account chip (☁ and its initial)
+// The pill just left of the ☰ menu: ☁ Sign in (a phone shows only the cloud), or the account chip (☁ and its initial). Inside a book it
+// also shows how saving goes as a ring round the chip (green saved, amber saving, red not saved) and a ✎ when the book is checked out to you.
 export function librarySignInPill(v) {
   const words = v.signedIn ? ` <span class="sy-pill-initial">${escapeHtml(v.initial)}</span>` : ' <span class="sy-pill-text">Sign in</span>';
-  return `<button class="sy-pill${v.signedIn ? ' on' : ''}" id="syAccount" data-component="Library sign-in pill" data-key="${v.action}" data-sync-action="${v.action}" title="${escapeHtml(v.title)}" aria-label="${escapeHtml(v.title)}"><span class="sy-pill-icon" aria-hidden="true">☁</span>${words}</button>`;
+  const holds = v.holds ? '<span class="sy-pill-holds" aria-hidden="true">✎</span>' : '';
+  return `<button class="sy-pill${v.signedIn ? ' on' : ''}" id="syAccount" data-component="Library sign-in pill" data-key="${v.action}${v.ring && v.ring !== 'none' ? ` ${v.ring}` : ''}${v.holds ? ' holds' : ''}" data-sync-action="${v.action}" data-ring="${v.ring || 'none'}" title="${escapeHtml(v.title)}" aria-label="${escapeHtml(v.title)}"><span class="sy-pill-icon" aria-hidden="true">☁</span>${words}${holds}</button>`;
 }
 
 // The chip beside an open book's title: who has it. The words are the icon and label; a phone shows the icon
