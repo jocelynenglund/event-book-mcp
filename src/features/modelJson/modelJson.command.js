@@ -16,6 +16,8 @@ import { parsePropertyText } from '../../core/constants.js';
 import { addStep, addScenario, chapterId, checkScenario, elementByName } from '../planFile/build.js';
 import { setScreenFieldsFromText } from '../screenSelect/screenSelect.command.js'; // feature: screen-select
 import { setAlternateOf } from '../cloneSlice/cloneSlice.command.js'; // feature: clone-slice
+import { jsonDescribed } from '../stickyDescriptions/stickyDescriptions.format.js'; // feature: sticky-descriptions
+import { putDescriptions } from '../stickyDescriptions/stickyDescriptions.command.js'; // feature: sticky-descriptions
 import { describeChapter } from '../outlineGoals/command.js'; // feature: outline-goals
 import { render, MODEL_JSON_FORMAT, MODEL_JSON_VERSION } from './modelJson.render.rules.js';
 
@@ -51,7 +53,10 @@ const eventSpec = e => ({
   ...(e.external ? { external: true } : {}),
   ...(e.storedElsewhere ? { storage: { kind: STORED } } : {}), // feature: stored-elsewhere
 });
-const withFields = (type, s) => (s?.name ? [{ type, name: s.name, fields: list(s.fields) }] : []);
+const withFields = (type, s) => (s?.name ? [{
+  type, name: s.name, fields: list(s.fields),
+  ...jsonDescribed(s), // feature: sticky-descriptions
+}] : []);
 
 function scenarioOf(x) {
   const t = x.then || {};
@@ -82,6 +87,7 @@ function stepOf(s) {
       ...(using ? { using, todo: true } : {}), ...(trigger ? { when: eventSpec(trigger) } : {}) };
     if (kind === 'time') step.description = [`⏰ ${p.trigger || ''}`.trim(), s.description].filter(Boolean).join('\n');
     fields.push(...(trigger ? withFields('event', trigger) : []), ...withFields('command', s.command), ...results.flatMap(e => withFields('event', e)));
+    fields.push(...withFields('processor', p)); // feature: sticky-descriptions
   } else if (kind === 'change') {
     if (!s.command?.name) throw new Error('A change slice needs a command with a name');
     step = { name: s.name, kind: 'do', command: s.command.name, events: events.map(eventSpec), ...(s.screen?.name ? { screen: s.screen.name } : {}) };
@@ -120,6 +126,7 @@ export function importModelJson({ json, fileName } = {}) {
             if (step.using && !ol.findByName('readModel', step.using, state())) elementByName('readModel', step.using);   // an automation reads a view the file has not got yet
             sliceId = addStep(step, chId);
             putFields(fields);
+            putDescriptions(fields).forEach(kept => problems.push({ ...at, line: s.name, kept })); // feature: sticky-descriptions
             counts.slices++;
           } catch (e) { problems.push({ ...at, line: s.name, kept: `not built: ${e.message}` }); continue; }
           if (s.ref) made.set(s.ref, sliceId);

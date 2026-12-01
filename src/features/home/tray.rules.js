@@ -10,6 +10,7 @@
 import { summaryOf } from './bookSummary.js';
 import { plansToCheck } from '../retire/plansToCheck.read.js';
 import { fieldSourcesAll } from '../fieldSources/rules.js';
+import { liveScenarios } from '../../core/projections.js';
 
 export const ACTIVE_DAYS = 30;
 export const activePlan = (newest, now) => (newest || 0) >= now.getTime() - ACTIVE_DAYS * 86400000;
@@ -33,6 +34,6 @@ export function trayBooks(books, { now = new Date(), retire = null } = {}) {
 // Where a slip's action lands in one plan: the first slice waiting for a tick (scenarios, not refined, not built), or the first slice with an open question
 export function firstWaiting(state, slip) {
   if (slip === 'questions') return fieldSourcesAll(state).gaps[0]?.sliceId || null;
-  const withScenarios = new Set(Object.values(state.scenarios || {}).map(s => s.sliceId));
+  const withScenarios = new Set(liveScenarios(state).map(s => s.sliceId));
   return state.sliceOrder.find(id => { const s = state.slices[id]; return s && !s.refined && !s.built && withScenarios.has(id); }) || null;
 }

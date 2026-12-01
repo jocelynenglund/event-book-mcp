@@ -15,6 +15,8 @@ export { isScreenField, screenFieldLabel, requiredHint } from './screenSelect.la
 const BULLET = /^\s*(?:[-•·–—]\s*|\*\s+)/;
 const SELECT_LINE = /^([^[\](){}<>]+?)\s*(\[\s*\]|\(\s*\))\{([^{}]*)\}\s*$/;
 const HIDDEN_LINE = /^<([^<>]+)>\s*(?:\[\s*\]|\(\s*\))?\s*(?:\{[^{}]*\})?\s*$/;
+const IMAGE_LINE = /^!\s*\[\s*([^[\]]*?)\s*\]\s*([*?])?\s*$/;
+const IMAGE_HIDDEN_LINE = /^!\s*<([^<>]+)>\s*$/;
 const MARKED_LINE = /^([^[\](){}<>:*?]+[*?])\s*$/;
 
 // "email*" → { text: 'email', required: true }, "note?" → { text: 'note', required: false }, anything else is as it is
@@ -41,10 +43,23 @@ export function selectPart(inside, view, select) {
 // <requestId>: { type: 'hidden', field, label }
 export const hiddenPart = inside => (camelCase(inside) ? { type: 'hidden', field: camelCase(inside), label: String(inside).trim() } : null);
 
+// ![photoUrl] (also ![photoUrl*], ![photoUrl]?): a field whose value is an image URL -> { type: 'image', field, label, image: true, required? } or null.
+// ![<photoUrl>] and !<photoUrl> are the same field marked hidden: the part says so, and setting it is refused ("an image can't be hidden")
+export function imagePart(inside, after = '') {
+  const raw = String(inside ?? '').trim(), hidden = /^<[^<>]+>$/.test(raw), { text, required } = markOf(hidden ? raw.slice(1, -1) : raw);
+  const tail = after === '*' ? true : after === '?' ? false : undefined;
+  return camelCase(text) ? withRequired({ type: 'image', field: camelCase(text), label: text, image: true, ...(hidden ? { hidden: true } : {}) }, required === undefined ? tail : required) : null;
+}
+// The name an entry of a { View: fields } box marks as an image ("![cover]" -> "cover"), else null
+export const imageName = entry => { const m = String(entry ?? '').trim().match(IMAGE_LINE); return m && camelCase(m[1].replace(/^<|>$/g, '')) ? camelCase(m[1].replace(/^<|>$/g, '')) : null; };
+
 // A whole line that is one field: "- guests []{Guest List}", "size (){Sizes}", "- <requestId>", "- email*", "- note?" → the part, or null
 // (a plain line with no bullet and no mark stays text)
 export function fieldLine(line) {
   const bulleted = BULLET.test(line), bare = String(line ?? '').replace(BULLET, '').trim();
+  const image = bare.match(IMAGE_LINE), imageHidden = bare.match(IMAGE_HIDDEN_LINE);
+  if (image) return imagePart(image[1], image[2]);
+  if (imageHidden) return imagePart(`<${imageHidden[1]}>`);
   const hidden = bare.match(HIDDEN_LINE);
   if (hidden) return hiddenPart(hidden[1]);
   const select = bare.match(SELECT_LINE);
@@ -55,12 +70,13 @@ export function fieldLine(line) {
 
 // What an input part adds to the screen's inputs (parseScreen)
 export const inputExtras = p => ({
+  ...(p.image ? { image: true, ...(p.hidden ? { hidden: true } : {}) } : {}),
   ...(p.type === 'select' ? { select: p.select, from: p.from } : {}), ...(p.type === 'hidden' ? { hidden: true } : {}),
   ...(p.required !== undefined ? { required: p.required } : {})
 });
 
 // A field as the text of a field list says it: "guests []{Guest List}", "size (){Sizes}", "<requestId>", "email*", "note?"; null for a plain name (not one of ours)
-// -> { name, select?, from?, hidden?, required? }
+// -> { name, select?, from?, hidden?, required?, image? }
 export function screenFieldOf(entry) {
   const part = fieldLine(`- ${String(entry ?? '').trim()}`);
   return part ? { name: part.field, ...inputExtras(part) } : null;
@@ -70,6 +86,7 @@ export function screenFieldOf(entry) {
 export function screenFieldText(p) {
   if (!p) return '';
   const mark = p.required === true ? '*' : p.required === false ? '?' : '';
+  if (p.type === 'image' || p.image) return `${p.hidden ? `![<${p.name}>]` : `![${p.name}]`}${mark}`;
   if (p.hidden) return `<${p.name}>`;
   if (p.select) return `${p.name}${mark} ${p.select === 'many' ? '[]' : '()'}{${p.optionsFrom}}`;
   return `${p.name}${mark}`;

@@ -14,6 +14,7 @@ import { screenTextEditor as view } from './screenTextEditor.read.js';
 import { screenTextEditor as draw } from './screenTextEditor.parts.js';
 import { saveScreenText } from './screenSketch.command.js';
 import { suggestShow, suggestClear, suggestKey, initSuggest } from './suggestInput.js';
+import { mountScreenSyntaxHelp } from '../screenSyntaxHelp/screenSyntaxHelp.sheet.js'; // feature: screen-syntax-help
 
 let current = null;   // { elementId, getState }
 
@@ -52,6 +53,7 @@ export function openScreenText(elementId, getState) {
   box.addEventListener('keydown', e => { if (suggestKey(e)) return; if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); } });
   box.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== box) suggestClear(); }, 150));
   initSuggest();
+  mountScreenSyntaxHelp(box); // feature: screen-syntax-help
   document.querySelector('#boardSheetContent').onclick = e => {
     const act = e.target.closest('[data-stx-action]')?.dataset.stxAction;
     if (act === 'save') save();

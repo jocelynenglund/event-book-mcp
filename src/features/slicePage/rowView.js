@@ -14,7 +14,9 @@ import { conversationView } from '../comments/comments.parts.js';
 import { fieldGapMark } from '../fieldSources/fieldGaps.parts.js';
 import { fieldMappingMark } from '../fieldMapping/fieldMapping.parts.js';
 import { screenWire } from '../pad/screenWire.parts.js';
+import { slicePageStickyDescriptionPart } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
 import { slicePageScreenPicturePart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
+import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const external = el => `${el.external ? ' data-external="true"' : ''}${el.storage ? ' data-stored="true"' : ''}${el.published && !el.external ? ' data-published="true"' : ''}`;
@@ -44,6 +46,7 @@ const descriptionOf = parts => parts.map(p => p.url
 export function slicePageHead(head) {
   const button = b => `<button class="sp-tool" data-slice-page="${b.action}" data-slice="${head.sliceId}"${b.pressed === undefined ? '' : ` aria-pressed="${b.pressed}"`}>${escapeHtml(b.label)}</button>`;
   return `<header class="sp-head" data-component="Slice page head" data-key="head" data-slice-type="${head.type}" data-actor="${head.actor}">
+      ${head.stage ? sliceStageTab(head.stage) : ''} <!-- feature: slice-stage -->
       <div class="sp-kicker">${kickerOf(head.kicker)}</div>
       <h1 class="sp-title">${escapeHtml(head.title)}</h1>
       ${usageLineHtml(head.usage)}
@@ -69,6 +72,7 @@ export function slicePageSticky(s) {
     <button class="sp-sticky" data-component="Slice page sticky" data-key="${s.id}" data-type="${s.type}"${external(s)} data-slice-page="element" data-el="${s.id}" data-slice="${s.sliceId}">
       <span class="sp-sticky-kind">${escapeHtml(s.kind)}${usageChipHtml(s.used)}</span>
       <span class="sp-sticky-name">${escapeHtml(s.name)}</span>
+      ${slicePageStickyDescriptionPart(s.description)} <!-- feature: sticky-descriptions -->
       ${s.to ? `<span class="sp-sticky-to">→ ${escapeHtml(s.to)}</span>` : ''}
       ${s.screen ? screenWire(s.screen) : ''}
       ${slicePageScreenPicturePart(s.picture)} <!-- feature: screen-pictures -->

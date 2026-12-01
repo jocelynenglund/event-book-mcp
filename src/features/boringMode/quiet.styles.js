@@ -45,6 +45,9 @@ const CSS = `
 .qt-delta { font-size: 12px; font-style: normal; margin: 4px 0 6px; min-height: 1.2em; color: var(--text-muted); }
 .qt-delta.qt-up { color: #3f7a3a; }
 .qt-delta.qt-down { color: #a4482a; }
+.qt-nrow { display: flex; align-items: baseline; gap: 4px; }
+.qt-sofar { font-size: 12px; color: var(--text-muted); font-weight: 400; margin-left: 2px; }
+.qt-last { display: block; font-size: 11px; color: var(--text-muted); margin: -2px 0 6px; }
 .qt-spark { fill: var(--text-muted); opacity: .8; }
 .qt-nil .qt-num { color: var(--text-muted); }
 .qt-week-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; margin-top: 24px; }
@@ -75,6 +78,11 @@ button.qt-row:hover { background: var(--surface-hover); }
 .qt-open::after { content: ''; position: absolute; inset: 0; }
 .qt-more { position: relative; z-index: 1; border: none; background: none; color: var(--text-muted); font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
 .qt-more:hover { color: var(--text); background: var(--surface-elevated); }
+.qt-where { color: var(--text-muted); font-size: 13px; }
+.qt-wicon { font-style: normal; opacity: .85; }
+.qt-where.qt-pending, .qt-wherenote.qt-pending { color: var(--status-pending); }
+.qt-where.qt-error, .qt-wherenote.qt-error { color: var(--status-error); }
+.qt-wherenote { display: none; font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
 .qt-extra { display: none; }
 .qt-box.hm-open .qt-extra { display: table-row; } /* feature: home: Show all (home.tap.js) toggles hm-open on the group's body */
 .qt-public-extra { margin-top: 12px; }
@@ -86,7 +94,10 @@ button.qt-row:hover { background: var(--surface-hover); }
   .qt-stat:last-child { grid-column: span 2; }
   .qt-week-grid, .qt-cols { grid-template-columns: 1fr; }
   .qt-hide { display: none; }
-  .qt-table th:nth-child(1) { width: auto; }
+  .qt-wherenote { display: block; margin-top: 1px; white-space: normal; }
+  .qt-table td:first-child { white-space: normal; }
+  .qt-table th:nth-child(1) { width: 38%; }
+  .qt-table th:nth-child(5) { width: 22%; }
 }
 `;
 

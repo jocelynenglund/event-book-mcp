@@ -9,6 +9,7 @@ import { getScenariosForSlice, sliceTitle, sliceRef, refinedState } from '../../
 import { sliceActor } from '../board/command.js';
 import { gapCount } from '../fieldSources/rules.js';
 import { sliceComments } from '../comments/read.js';
+import { sliceStage } from '../sliceStage/sliceStage.read.js'; // feature: slice-stage
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const KINDS = { SC: 'do', SV: 'see', AU: 'auto' };
@@ -26,6 +27,7 @@ export function outlineDeskRow(state, slice, { open = false, trace = null } = {}
     summary: must ? `${plural(must, 'must have', 'must haves')}${nice ? ` · ${nice} nice` : ''}` : '',
     scenarios: scenarios.length ? plural(scenarios.length, 'scenario', 'scenarios') : 'no scenarios',
     gaps: gaps ? plural(gaps, 'open question', 'open questions') : '',
+    stage: sliceStage(state, slice.id), // feature: slice-stage
     comments: sliceComments(state, slice.id).open
   };
 }

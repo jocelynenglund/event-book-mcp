@@ -56,6 +56,22 @@ export function firstVisitStartPart(view) {
   </div>`;
 }
 
+// The button on a book's details sheet. view: a Public Book Button view. Nothing when the view says not shown.
+export function publicBookButtonPart(view) {
+  if (!view.shown) return '';
+  return `<button class="ed-btn" data-component="Public book button" data-key="${escapeHtml(view.id)}" data-library-action="public-sheet" data-model="${escapeHtml(view.id)}">${escapeHtml(view.label)}</button>`;
+}
+
+// The sheet's one step while something is in the way: what it is, and its button (none while the book is on loan to someone else)
+export function publicBookStepPart(view) {
+  return `<div class="pl-sheet" data-component="Public book step" data-key="${escapeHtml(view.id)}" data-step="${escapeHtml(view.step)}">
+    <div class="sheet-title">${escapeHtml(view.title)}</div>
+    <p class="pl-line">${escapeHtml(view.line)}</p>
+    ${view.action ? `<button class="sheet-btn" ${view.action.key === 'sign-in' ? 'data-sync-action="signin"' : `data-public-action="step-${escapeHtml(view.action.key)}"`} data-model="${escapeHtml(view.id)}">${escapeHtml(view.action.label)}</button>` : ''}
+    <button class="sheet-btn secondary" data-public-action="close">Not now</button>
+  </div>`;
+}
+
 // The sheet that puts a book in the public library, or says it is there (Update, Take down), or why it can't be
 export function publicBookSheetPart(view) {
   const head = `<div class="sheet-title">Public library <span class="bd-sheet-sub">${escapeHtml(view.name || 'this book')}</span></div>`;

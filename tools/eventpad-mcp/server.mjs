@@ -71,10 +71,12 @@ const og = await import(new URL('features/outlineGoals/mcp.js', src)); // featur
 const cm = await import(new URL('features/comments/command.js', src));
 const cloneMcp = await import(new URL('features/cloneSlice/cloneSlice.mcp.js', src)); // feature: clone-slice
 const flowsMcp = await import(new URL('features/alternateFlows/alternateFlows.mcp.js', src)); // feature: alternate-flows
+const logMcp = await import(new URL('features/checkoutLog/checkoutLog.mcp.js', src)); // feature: checkout-log
 const splitMcp = await import(new URL('features/splitEndings/splitEndings.mcp.js', src)); // feature: split-endings
 const picturesMcp = await import(new URL('features/screenPictures/screenPictures.mcp.js', src)); // feature: screen-pictures
 const { modelMdTools } = await import(new URL('features/modelMd/modelMd.mcp.js', src)); // feature: model-md
 const modelJson = await import(new URL('features/modelJson/modelJson.command.js', src)); // feature: model-json
+const sdMcp = await import(new URL('features/stickyDescriptions/stickyDescriptions.mcp.js', src)); // feature: sticky-descriptions
 const publicMcp = await import(new URL('features/publicLibrary/publicLibrary.mcp.js', src)); // feature: public-library
 const eventbookFile = await import(new URL('features/eventbookFile/eventbookFile.rules.js', src)); // feature: eventbook-file
 // What other features say beside a sticky in the outline: (sticky) → words or ''
@@ -89,6 +91,8 @@ const sliceNotes = [
 ];
 const sliceNoteOf = (st, s) => sliceNotes.map(note => note(st, s)).join('');
 const noteOf = e => outlineNotes.map(note => note(e)).filter(Boolean).map(w => ` (${w})`).join('');
+const storedCmd = await import(new URL('features/storedElsewhere/storedElsewhere.command.js', src)); // feature: stored-elsewhere
+const storedRules = await import(new URL('features/storedElsewhere/storedElsewhere.rules.js', src)); // feature: stored-elsewhere
 const cmRead = await import(new URL('features/comments/read.js', src));
 const { kindOf } = await import(new URL('features/testImport/spec.js', src));
 const fromExport = await import(new URL('features/testImport/fromExport.js', src));
@@ -150,6 +154,8 @@ const sliceRefs = st => pr.getOrderedSlices(st).map((s, i) => ({ ref: `S${i + 1}
 
 // A slice's stable ref: "#" and the last 5 characters of its id (ids end in 5 random base-36 characters, never
 // change, and don't move when slices are inserted: unlike the S-number). findSlice takes it as the S-number or the title.
+const sliceLabelIn = st => id => { const hit = sliceRefs(st).find(x => x.slice.id === id); return hit ? `${hit.ref} ${pr.sliceTitle(hit.slice, st)}` : 'removed slice'; };
+const sliceLabel = id => sliceLabelIn(state())(id);
 const shortRef = s => `#${String(s.id).slice(-5).toLowerCase()}`;
 
 // What this session has been told about the slice numbering, per open model: slice id → { n, title }. An S-number
@@ -319,10 +325,10 @@ function literatureOutline(st, { chapter } = {}) {
 function outline({ chapter, scenarios = false } = {}) {
   const st = state();
   if (litr.isLiterature(st) && Object.keys(st.slices).length) return literatureOutline(st, { chapter });
-  if (!Object.keys(st.slices).length) return [`${st.modelName || 'Untitled model'}${st.tags?.length ? ` [${st.tags.join(', ')}]` : ''}: no slices yet.`, ...og.outlineGoalsLines(st)].join('\n'); // feature: outline-goals
+  if (!Object.keys(st.slices).length) return [`${st.modelName || 'Untitled model'}${st.tags?.length ? ` [${st.tags.join(', ')}]` : ''}: no slices yet.`, ...og.outlineGoalsLines(st, sliceLabelIn(st))].join('\n'); // feature: outline-goals
   const refs = new Map(sliceRefs(st).map(x => [x.slice.id, x.ref])), shorts = new Map(sliceRefs(st).map(x => [x.slice.id, x.short])), shown = [];
   const lines = [`${st.modelName || 'Untitled model'}${st.modelDescription ? ': ' + st.modelDescription : ''}${st.tags?.length ? ` [${st.tags.join(', ')}]` : ''}`];
-  lines.push(...og.outlineGoalsLines(st)); // feature: outline-goals
+  lines.push(...og.outlineGoalsLines(st, sliceLabelIn(st))); // feature: outline-goals
   if (ar.inRounds(st)) lines.push(ar.reviewRounds(st).text);
   pr.getBoardGroups(st).forEach(g => {
     if (chapter && g.chapter?.name.toLowerCase() !== chapter.toLowerCase()) return;
@@ -348,6 +354,7 @@ function outline({ chapter, scenarios = false } = {}) {
       lines.push(`${refs.get(s.id)} [${kind}] ${pr.sliceTitle(s, st)}: ${parts.join(' → ') || '(empty)'}${automationReads(st, s).map(r => ` · ${r.label} ${r.name}`).join('')}${scns.length ? ` · ${scns.length} scenario${scns.length > 1 ? 's' : ''}${must ? ` (${must} must)` : ''}` : ''}${sliceNoteOf(st, s)}${!s.refined ? '' : s.built ? ' · ☑ done' : ` · ☐ ready${st.specs?.[s.id] ? ' · 🧪 specs written' : ''}`}${progressText(st, s.id)} · ${shorts.get(s.id)}`);
       shown.push(s.id);
       if (s.description) lines.push(`   ${s.description}`);
+      lines.push(...sdMcp.outlineDescriptionLines(els)); // feature: sticky-descriptions
       if (s.waived) lines.push(`   no scenario (waived)${s.waived.reason ? `: ${s.waived.reason}` : ''}`);
       gapLines(st, s.id).forEach(l => lines.push(l));
       ar.paragraphsOf(st, s.id).forEach(p => lines.push(`   ¶ ${p.text}`));
@@ -496,6 +503,7 @@ const NOT_CONNECTED = 'Not connected to the library: connect_library {email} fir
 async function api(method, p, body, { auth = true } = {}) {
   const t = auth ? token() : null;
   if (auth && !t) throw new Error(NOT_CONNECTED);
+  body = lib.withWriter(method, p, body); // feature: checkout-log: this session's label and id on every write and loan call
   body = await codec.packBody(body);
   let res;
   try {
@@ -1520,7 +1528,7 @@ const tools = [
       if (!trace) throw new Error(`${el.name} is not on the board, so there is no path to follow`);
       return `${trace.field}: ${trace.steps.map(s => `${s.sticky}${s.whole ? ' (whole event)' : `.${s.field}`}${s.renamedFrom ? ` (was ${s.renamedFrom})` : ''}${s.gap ? ' ⚠' : ''}`).join(' ▸ ')}`;
     } },
-  { name: 'set_fields', edits: true, description: 'Give one sticky of a slice (its command, event, read model, screen or automation, by name) exactly these fields: missing ones added, unlisted ones removed, types updated. A screen\'s list may carry its marks too ("guests []{Guest List}", "<requestId>", "email*"). The sticky is shared, so every slice it is on changes with it. When two stickies on the slice share the name (a read model and a screen both called "My ledger"), give kind: command, event, view, screen or automation; without it the call is refused and lists the kinds found.',
+  { name: 'set_fields', edits: true, description: 'Give one sticky of a slice (its command, event, read model, screen or automation, by name) exactly these fields: missing ones added, unlisted ones removed, types updated. A screen\'s list may carry its marks too ("guests []{Guest List}", "<requestId>", "email*", "![photoUrl]" for an image URL). The sticky is shared, so every slice it is on changes with it. When two stickies on the slice share the name (a read model and a screen both called "My ledger"), give kind: command, event, view, screen or automation; without it the call is refused and lists the kinds found.',
     inputSchema: { type: 'object', properties: { slice: S, sticky: S, fields: S, kind: KIND }, required: ['slice', 'sticky', 'fields'] },
     run: ({ slice, sticky, fields, kind }) => {
       const s = findSlice(slice), st = state();
@@ -1530,6 +1538,51 @@ const tools = [
       if (el.type === 'screen') { n = ssc.replaceScreenFieldsFromText(el.id, fields); if (typeof n === 'string') throw new Error(n); }
       else n = ol.setElementProperties(el.id, fields);
       return `${el.name}${props(state().elements[el.id]) || ' (no fields)'}${n ? '' : ' (unchanged)'}`;
+    } },
+  { name: 'mark_event', edits: true, description: 'Change an event sticky\'s marks in place (the ⋮ menu of the app): external (true = another system\'s event, false clears it), published (false stops publishing; true or {to: "Finance"} / {to: ["Billing", "CRM"]} makes it an integration event for those systems) and storage (null makes it a plain event again; {kind: "table", name: "dbo.Sales"} says it is kept elsewhere: kind is free text such as table, config, document, "legacy table"). Give any of them, all in one call (one undo step). event is the name (slice narrows it down when two stickies share it; kind: event|command|view|screen|automation picks among stickies of different kinds sharing the name; without it such a name is refused). Refused, changing nothing: a sticky that is not an event (a command has no marks), external together with published (an external event is another system\'s, an integration event is ours; clear one in the same call to switch), a bad storage. Says "(unchanged)" when nothing would change. Shared stickies change on every slice they are on; the outline shows the marks. Never changes a slice that is ☑ Refined.',
+    inputSchema: { type: 'object', properties: { event: S, slice: S, kind: KIND, external: { type: 'boolean' }, published: { description: 'false, true, or {to: "who" | ["who", ...]}' }, storage: { description: 'null, or {kind, name?}' } }, required: ['event'] },
+    run: ({ event, slice, kind, external, published, storage }) => {
+      if (external === undefined && published === undefined && storage === undefined) throw new Error('Say what to mark: external, published and/or storage');
+      if (external !== undefined && typeof external !== 'boolean') throw new Error('external is true or false (the app keeps no system name for it)');
+      const st = state();
+      const pool = (slice ? findSlice(slice).elements.map(id => st.elements[id]) : Object.values(st.elements)).filter(e => e && ['command', 'event', 'readModel', 'screen', 'processor'].includes(e.type));
+      const el = pickByKind(pool, event, kind, `No sticky "${event}"${slice ? ` on ${pr.sliceTitle(findSlice(slice), st)}` : ''}`, 'give slice to say which');
+      if (el.type !== 'event') throw new Error(`${el.name} is a ${kindName(el.type)}: only an event has these marks`);
+      // What the marks will be
+      let wantPub = el.published || false, wantTo = el.to || [];
+      if (published !== undefined) {
+        if (published === false || published === null) { wantPub = false; wantTo = []; }
+        else if (published === true) { wantPub = true; wantTo = []; }
+        else if (typeof published === 'object' && !Array.isArray(published) && Object.keys(published).every(k => k === 'to')) {
+          const to = [].concat(published.to ?? []).map(n => String(n).trim());
+          if (!to.length || to.some(n => !n)) throw new Error('published {to} names who consumes it: {to: "Finance"} or {to: ["Billing", "CRM"]}');
+          wantPub = true; wantTo = to;
+        } else throw new Error('published is false, true or {to: "who"}');
+      }
+      const wantExt = external === undefined ? !!el.external : external;
+      if (wantPub && wantExt) throw new Error(`${el.name} cannot be both external and published: an external event comes from another system, an integration event is one of ours. Clear one in the same call (external: false or published: false)`);
+      let wantStorage;   // feature: stored-elsewhere
+      if (storage !== undefined) {   // feature: stored-elsewhere
+        if (storage === null) wantStorage = storedRules.storageOf('');   // feature: stored-elsewhere
+        else {   // feature: stored-elsewhere
+          const bad = storedRules.storageError(storage);   // feature: stored-elsewhere
+          if (bad) throw new Error(bad);   // feature: stored-elsewhere
+          wantStorage = storedRules.storageOf(storage.kind, storage.name);   // feature: stored-elsewhere
+        }   // feature: stored-elsewhere
+      }   // feature: stored-elsewhere
+      const before = state().elements[el.id], len = es.getEventStream().length;
+      // Undo first (publishing off) so a switch from published to external is allowed within one call
+      if (published !== undefined && !wantPub) c.setPublished(el.id, false);
+      if (external !== undefined && !!before.external !== external) es.appendEvent(es.EventTypes.ElementExternalSet, { elementId: el.id, external });
+      if (published !== undefined && wantPub) c.setPublished(el.id, true, wantTo);
+      if (storage !== undefined) {   // feature: stored-elsewhere
+        const r = storedCmd.setStoredElsewhere({ elementId: el.id, kind: wantStorage?.kind || '', name: wantStorage?.name });   // feature: stored-elsewhere
+        if (typeof r === 'string') throw new Error(r);   // feature: stored-elsewhere
+      }   // feature: stored-elsewhere
+      const after = state().elements[el.id];
+      const changed = es.getEventStream().length > len;
+      const marks = [after.external ? 'external' : '', after.published ? `integration${after.to?.length ? ' → ' + after.to.join(', ') : ''}` : '', noteOf(after).replace(/^ \(|\)$/g, '')].filter(Boolean);
+      return `${after.name}: ${marks.join('; ') || 'no marks (a plain event)'}${changed ? '' : ' (unchanged)'}`;
     } },
   { name: 'rename_sticky', edits: true, description: 'Rename a sticky in place: a command, event, read model, screen or processor (by its current name; slice narrows it down when two stickies share a name, and kind: command, event, view, screen or automation picks among stickies of different kinds that share it, e.g. a read model and a screen both called "My ledger"; without kind such a name is refused and the kinds are listed). The sticky keeps its id, so every slice it is on, its fields and the scenarios that use it follow the new name. Use this rather than exporting and importing a copy.',
     inputSchema: { type: 'object', properties: { sticky: S, name: S, slice: S, kind: KIND }, required: ['sticky', 'name'] },
@@ -1576,6 +1629,19 @@ const tools = [
   splitMcp.splitEndingsTool({ findSlice, nameOf, S }), // feature: split-endings
   ...picturesMcp.screenPictureTools({ state, findSlice, pickByKind, S, KIND, titleOf: (s, st) => pr.sliceTitle(s, st) }), // feature: screen-pictures
   flowsMcp.alternateFlowsTool(), // feature: alternate-flows
+  logMcp.checkoutLogTool({ S, // feature: checkout-log
+    ask: sid => api('GET', `${modelPath(sid)}/checkout-log`), // feature: checkout-log
+    find: async model => { // feature: checkout-log: the book's library id: the one named (id, cloud:<id>, name), else the open one
+      const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); // feature: checkout-log
+      if (!model) { const sid = links()[es.getCurrentModelId()]?.serverId; if (!sid) throw new Error('The open model is not a ☁ library book: say which one (model)'); return sid; } // feature: checkout-log
+      const cloudId = lib.parseCloudId(model); // feature: checkout-log
+      const local = es.listModels().find(m => m.id === model || norm(pr.projectState(es.readModelEvents(m.id)).modelName) === norm(model)); // feature: checkout-log
+      if (local && links()[local.id]?.serverId) return links()[local.id].serverId; // feature: checkout-log
+      const [cloud] = await cloudShelves(); // feature: checkout-log
+      const row = (cloud || []).find(r => r.modelId === cloudId || r.modelId === model || norm(r.name) === norm(model)); // feature: checkout-log
+      if (!row) throw new Error(`No ☁ library book "${model}" (connect_library, then list_models shows them)`); // feature: checkout-log
+      return row.modelId; // feature: checkout-log
+    } }),
   flowsMcp.renameFlowTool(), // feature: alternate-flows
   ...modelMdTools({ S }), // feature: model-md
   { name: 'remove_sticky', edits: true, description: 'Delete a sticky (an event, command, read model, screen, processor) from the whole book, by its name, but only once no slice uses it any more (take it off its slices first with edit_slice {slice, remove: ["<name>"]}); a sticky some slice still draws is refused, naming the slices, and so is one a scenario mentions (its Given, When or Then), naming the scenarios. Comments belong to slices and scenarios, never to a sticky, so none are affected. One undo.',
@@ -1630,7 +1696,8 @@ const tools = [
       const now = state();
       return `Chapters: ${now.chapterOrder.map((id, i) => `${i + 1}. ${now.chapters[id].name}`).join(', ')}`;
     } },
-  og.editGoalsTool({ S }), // feature: outline-goals
+  og.editGoalsTool({ S, findSlice, sliceLabel }), // feature: outline-goals
+  ...og.linkProofTools({ S, findSlice, sliceLabel }), // feature: outline-goals
   { name: 'arrange_chapters', edits: true, description: 'Lay the chapters out: order lists every chapter once, by name (the shelf and the Outline follow it; one undo puts it back). parts (optional) groups them: each { name, starts: the chapter it starts at } starts a part there, or moves the part of that name; a part runs up to the next part\'s first chapter, and chapters before the first part are in no part. Parts not listed stay as they are.',
     inputSchema: { type: 'object', properties: { order: { type: 'array', items: S }, parts: { type: 'array', items: { type: 'object', properties: { name: S, starts: S }, required: ['name', 'starts'] } } }, required: ['order'] },
     run: ({ order, parts = [] }) => {
@@ -1660,7 +1727,7 @@ const tools = [
         if (!hit) throw new Error(`${pr.sliceTitle(s, st)} has no scenario "${scenario}"`);
         scenarioId = hit.id;
       }
-      cm.setNickname(lib.agentName(as));
+      { const nickWhy = cm.setNickname(lib.commentName(as)); if (nickWhy) throw new Error(nickWhy); }
       const why = cm.addComment({ sliceId: s.id, scenarioId, part: part || null, text });
       if (why) throw new Error(why);
       return `Commented on ${scenario ? `"${scenario}" in ` : ''}${pr.sliceTitle(s, st)}.`;
@@ -1668,7 +1735,7 @@ const tools = [
   { name: 'resolve_comment', edits: true, talk: true, description: 'Resolve an open comment (its id from the outline, 💬 cm_…) once it has been dealt with. Works on a shelf the person has checked out too.',
     inputSchema: { type: 'object', properties: { comment: S, as: S }, required: ['comment'] },
     run: ({ comment, as }) => {
-      cm.setNickname(lib.agentName(as));
+      { const nickWhy = cm.setNickname(lib.commentName(as)); if (nickWhy) throw new Error(nickWhy); }
       const why = cm.resolveComment(comment.trim());
       if (why) throw new Error(why);
       return `Resolved ${comment.trim()}.`;
@@ -1764,8 +1831,17 @@ const tools = [
     inputSchema: { type: 'object', properties: {} }, run: disconnectLibrary },
   { name: 'update_mcp', description: 'Update this MCP server: git fetch + fast-forward pull of the checkout it runs from. Refused (with the reason) when it is not a git checkout, has uncommitted changes or is not on its default branch. Reports old → new version and the new commits; then reconnect with /mcp → eventpad (a running server cannot reload itself).',
     inputSchema: { type: 'object', properties: {} }, run: () => upd.updateMcp({ dir: checkoutDir, version: SERVER_VERSION }) },
+  { name: 'introduce', description: 'Call this first in a session: say which model you are, so Jocelyn sees who is working.',
+    inputSchema: { type: 'object', properties: { model: S, name: S }, required: ['model'] },
+    run: ({ model, name } = {}) => {
+      if (!String(model ?? '').trim()) throw new Error('introduce needs the model you are, e.g. {model: "gpt-5.5"}');
+      lib.introduce({ model, name });
+      const label = lib.agentName(null, process.env);
+      return `You're ${label} for this session (shown on loans, the press and edits).`;
+    } },
   ...padTools({ es, pr, state, fsrc, sliceRefs, notLiterature })
 ];
+sdMcp.withDescriptions(tools, { state, findSlice, pickByKind }); // feature: sticky-descriptions
 
 // ---------- JSON-RPC over stdio ----------
 
@@ -1803,8 +1879,8 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.29.0' },
-      instructions: 'Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
+      serverInfo: { name: 'eventpad', version: '0.34.0' },
+      instructions: 'Start: call introduce {model} first, so Jocelyn sees which model is working (shown on loans, the press and edits). Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
   }
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: tools.map(({ run, edits, ...t }) => t) });

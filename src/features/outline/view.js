@@ -30,7 +30,7 @@ import { outlineFoldAllState } from './outlineFoldAllState.read.js';
 import { outlineOpenCommentsCount } from './outlineOpenCommentsCount.read.js';
 import { outlineMoveTargets } from './outlineMoveTargets.read.js';
 import { outlineRow, outlineChapterHead, outlinePartHeading, outlineSearchBox, outlineToolbar, outlineAddButtons, outlineNewChapterButton, outlineChapterStart, outlineBookTitle,
-  outlineFoldAll, outlineBarComments, outlineMoveBar, outlineAddSheet, outlineEditSheet, outlineVerdictSheet, scenarioTestersSheet, builtChapterMark } from './outline.parts.js';
+  outlineFoldAll, outlineBarComments, outlineMoveBar, outlineAddSheet, outlineEditSheet, outlineVerdictSheet, scenarioTestersSheet, builtChapterMark, verifyLine, roundsLine } from './outline.parts.js';
 import { outlineStepPlan } from './outlineStepPlan.read.js';
 import { outlineMovePlan } from './outlineMovePlan.read.js';
 import { outlineAddForm } from './outlineAddForm.read.js';
@@ -70,8 +70,9 @@ import { openDrafts } from '../outlineGoals/rules.js'; // feature: outline-goals
 import { shippedLead } from '../buildVersions/rules.js';
 import { builtChapter } from '../buildVersions/builtChapter.read.js';
 import { suggestShow, suggestClear, suggestKey, initSuggest } from '../pad/suggestInput.js';
+import { noteConnectionsDraw } from '../sliceConnections/sliceConnections.focus.js'; // feature: slice-connections
 import { drawOutlineDesktop, initOutlineDesktop } from '../outlineDesktop/outlineDesktop.screen.js'; // feature: outline-desktop
-import { imprintSealOfOpenBook } from '../imprint/index.js'; // feature: imprint
+import { imprintColophonOfOpenBook } from '../imprint/index.js'; // feature: imprint
 
 let selecting = false;
 let query = '';            // the search box: filters slices (and opens folded chapters while it does)
@@ -240,6 +241,7 @@ export function renderOutline() {
   if (!container) return;
   // One replay of the book per draw: the layout and each part's own view read from it
   const state = projectState();
+  noteConnectionsDraw(state); // feature: slice-connections
   // Arrange mode (this device's): only the parts and chapters
   if (isArranging()) { renderArrange(container, state); pinOutline(); return; }
   const built = isBuildBook(getEventStream());
@@ -250,7 +252,11 @@ export function renderOutline() {
   extras = outlineGoalsFor(state, { editable: !isReadOnly() && !built, anyScenarios: layout.totals.scenarios > 0, searching: layout.searching }); // feature: outline-goals
   const rows = {};
   const trace = activeFieldTrace(state);
-  layout.chapters.forEach(ch => ch.rows.forEach(r => { rows[r.slice.id] = outlineSliceRow(state, r.slice, { ...r, trace }); }));
+  // A folded chapter's rows are not drawn: each is worked out only if something asks for it (feature: lazy-folded-rows)
+  layout.chapters.forEach(ch => ch.rows.forEach(r => {
+    if (!ch.folded) { rows[r.slice.id] = outlineSliceRow(state, r.slice, { ...r, trace }); return; }
+    Object.defineProperty(rows, r.slice.id, { enumerable: true, configurable: true, get() { const row = outlineSliceRow(state, r.slice, { ...r, trace }); Object.defineProperty(rows, r.slice.id, { value: row, enumerable: true, configurable: true, writable: true }); return row; } });
+  }));
   screenNow = { layout, rows };
   if (drawOutlineDesktop(container, { state, layout, extras, built, query, editable: !isReadOnly() && !built, arrangeable: canArrangeCurrent(), trace })) { pinOutline(); return; } // feature: outline-desktop
 
@@ -289,7 +295,7 @@ export function renderOutline() {
     ${first.chapterFirst ? outlineChapterStart(first) : sections || (layout.searching ? `<div class="ol-empty">Nothing matches "${escapeHtml(query)}"</div>` : !layout.sliceCount && staged() ? `<div class="ol-empty">No slices yet: start with the goal above, or add a chapter</div>` : staged() ? `<div class="ol-empty">${emptyText()}</div>` : '')}
     ${first.chapterFirst ? '' : outlineNewChapterButton(outlineCanAddChapter(state, layout))}
     ${moveBar}
-    ${imprintSealOfOpenBook('outline')}<!-- feature: imprint -->
+    ${imprintColophonOfOpenBook('outline')}<!-- feature: imprint -->
     ${bottomBar(state, layout)}`;
   container.classList.toggle('tracing', !!trace);
   drawTraceStrip(trace);
@@ -414,16 +420,6 @@ function bottomBar(state, layout) {
     ${statusChips(layout.stageSlices)}
     ${stat(slices, 'slice', 'slices')}${chapters ? stat(chapters, 'chapter', 'chapters') : ''}${stat(scenarios, 'scenario', 'scenarios')}
   </div>`;
-}
-
-// Two rounds (structure, then text): where the book is, once it's in them
-function roundsLine(text) {
-  return text ? `<div class="ol-verify ol-rounds">${escapeHtml(text)}</div>` : '';
-}
-
-// While verifying: how far it's got
-function verifyLine(v) {
-  return v ? `<div class="ol-verify">Verifying edition ${v.edition}: <b>✓ ${v.works}</b> · <b>✗ ${v.fails}</b> · ${v.untested} to try</div>` : '';
 }
 
 // ✗ asks what happened (that note becomes a comment on the scenario)

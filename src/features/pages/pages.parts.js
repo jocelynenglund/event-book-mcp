@@ -14,7 +14,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 const screenBox = (s, ui, lit) => `
         <div class="pg-screen" data-screen="${escapeHtml(s.screenId)}"${lit && ui.highlight?.screenId === s.screenId ? ' data-highlight="true"' : ''}>
-          ${screenWire(s.wire)}
+          ${screenWire(s.wire, { title: true })}
           <div class="pg-screen-label">${s.slice
             ? `<span class="pg-slice"><span class="pg-slice-ref">${escapeHtml(s.slice.ref)}</span> ${escapeHtml(s.slice.title)}</span><button type="button" class="pg-jump" data-pages-action="jump" data-slice="${escapeHtml(s.slice.sliceId)}" aria-label="Go to ${escapeHtml(`${s.slice.ref} ${s.slice.title}`)} on the board" title="Show it on the board">↗</button>`
             : '<span class="pg-slice pg-slice-none">in no slice yet</span>'}</div>

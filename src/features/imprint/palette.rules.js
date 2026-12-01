@@ -22,3 +22,10 @@ export function paletteOf(style, colour) {
 
 // "Lantern Lane Press · est. 2026" (no year: just the name)
 export const sealWords = ({ house, established }) => `${house}${Number.isInteger(established) ? ` · est. ${established}` : ''}`;
+
+// "29 Nov 2026" from an event's ISO time ('' when it has none); read in UTC so it is the same everywhere
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function stampedOn(at) {
+  const d = new Date(at);
+  return Number.isNaN(d.getTime()) ? '' : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}

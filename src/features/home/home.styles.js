@@ -12,10 +12,11 @@ body.library-mode .burger-item.hm-only { display: block; }
 /* The page: a phone stacks the sign slot, the title and desk, This week, the shelves; a wide screen puts the sign and This week in a right column */
 .home { display: flex; flex-direction: column; gap: 6px; }
 .home-sign-slot:empty { display: none; }
-.home-top { min-width: 0; }
-.home-shelves { min-width: 0; }
+.home-top { min-width: 0; order: 1; }
+.hm-week, .hm-publicblock { order: 2; }
+.home-shelves { min-width: 0; order: 3; }
 @media (min-width: 1000px) {
-  /* Two columns that flow on their own: the left (desk, filter, shelves) runs straight up under the desk, the right (sign, This week) stacks beside it */
+  /* Two columns that flow on their own: the left (desk, filter, shelves) runs straight up under the desk, the right (sign, This week) stacks beside it, This week right under the sign whatever the left does (it comes before the left in the page, so a float starts at the top) */
   .home { display: flow-root; }
   .home-top, .home-shelves { margin-right: 412px; }
   .home-sign-slot, .hm-week, .hm-publicblock { float: right; clear: right; width: 380px; box-sizing: border-box; }
@@ -61,6 +62,9 @@ body.library-mode .burger-item.hm-only { display: block; }
 .hm-n { font: 700 22px/1 var(--font-display); }
 .hm-lab { font: 400 9.5px/1.15 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
 .hm-delta { font: italic 600 11px var(--font-display); min-height: 14px; }
+.hm-nrow { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.hm-sofar, .hm-last { font: 400 9px/1.2 var(--font-mono); color: var(--text-muted); letter-spacing: 0; }
+.hm-last { display: block; }
 .hm-up { color: #2c5fa8; } .hm-down { color: #b5541c; } .hm-flat { color: var(--text-muted); }
 .hm-bars { margin-top: auto; fill: #b9a77f; } .hm-bars rect:last-child { fill: var(--jam); } .hm-bars .hm-zero { fill: #d9ccb6; }
 .hm-blank .hm-n, .hm-nil .hm-n { color: #b8ad9a; }

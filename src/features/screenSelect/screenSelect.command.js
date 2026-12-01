@@ -19,12 +19,16 @@ const propOf = (el, name) => (el?.properties || []).find(p => fieldKey(p.name) =
 const same = (p, w) => (p.select || null) === (w.select || null) && (p.select ? p.optionsFrom === w.from : true) && !!p.hidden === !!w.hidden && p.required === w.required;
 
 // One field of a screen: { name, select?, from?, hidden?, required? }; `plain` takes all of it off
+export const IMAGE_HIDDEN = "an image can't be hidden: ![photoUrl] is shown as a picture, so leave out the <…>";
 export function setScreenField(elementId, want) {
   if (projectState().elements[elementId]?.type !== 'screen') return 'Only a screen has pick-one, pick-many and hidden fields';
   if (!canEditCurrent()) return 'Read only: check the book out to change a screen';
+  if (want.image && want.hidden) return IMAGE_HIDDEN;
+  if (want.image && want.select) return "an image can't also pick from a view";
   const wanted = { ...want, ...(want.hidden ? { select: undefined, from: undefined } : {}) };   // <x> with [] or () is hidden only
   let prop = propOf(projectState().elements[elementId], wanted.name);
-  if (!prop) { addProperty(elementId, wanted.name, wanted.select === 'many' && !wanted.hidden ? 'array' : 'string'); prop = propOf(projectState().elements[elementId], wanted.name); }
+  if (!prop) { addProperty(elementId, wanted.name, wanted.image ? 'image' : wanted.select === 'many' && !wanted.hidden ? 'array' : 'string'); prop = propOf(projectState().elements[elementId], wanted.name); }
+  else if (wanted.image && prop.type !== 'image') { updateProperty(elementId, prop.id, { name: prop.name, propertyType: 'image', items: null }); prop = propOf(projectState().elements[elementId], wanted.name); }   // an image URL field
   if (same(prop, wanted)) return null;
   appendEvent(EventTypes.ScreenFieldSet, { elementId, field: prop.name, select: wanted.select || null, optionsFrom: wanted.select ? wanted.from : null, hidden: !!wanted.hidden, required: typeof wanted.required === 'boolean' ? wanted.required : null });
   return null;
@@ -34,14 +38,15 @@ export function setScreenField(elementId, want) {
 export function setScreenFieldsFromSketch(elementId, before, next) {
   const els = projectState().elements;
   if (els[elementId]?.type !== 'screen') return null;
-  const says = text => parseScreen(text).inputs.filter(i => i.select || i.hidden || i.required !== undefined);
+  const says = text => parseScreen(text).inputs.filter(i => i.select || i.hidden || i.image || i.required !== undefined);
   const now = says(next), was = says(before);
   for (const i of now) {
-    const refused = setScreenField(elementId, { name: i.field, select: i.select, from: i.from, hidden: i.hidden, required: i.required });
+    const refused = setScreenField(elementId, { name: i.field, select: i.select, from: i.from, hidden: i.hidden, required: i.required, image: i.image });
     if (refused) return refused;
   }
   for (const i of was.filter(w => !now.some(n => n.field === w.field))) {
     const prop = propOf(projectState().elements[elementId], i.field);
+    if (i.image && prop?.type === 'image') updateProperty(elementId, prop.id, { name: prop.name, propertyType: 'string', items: null });   // the text no longer marks it an image
     if (isScreenField(prop)) appendEvent(EventTypes.ScreenFieldSet, { elementId, field: prop.name, select: null, optionsFrom: null, hidden: false, required: null });
   }
   return null;

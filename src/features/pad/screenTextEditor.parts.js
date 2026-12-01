@@ -18,7 +18,7 @@ export function screenTextEditor(view) {
         placeholder="Basket&#10;{ Product List: sku, name }&#10;[ Quantity ] ( Add )">${escapeHtml(view.text)}</textarea>
       <div class="pad-suggest-slot stx-suggest" id="stxSuggest" hidden></div>
       <div class="stx-live" data-stx-live>
-      <div class="stx-preview">${screenWire(view.wire)}</div>
+      <div class="stx-preview">${screenWire(view.wire, { title: true })}</div>
       ${view.maps.length ? `<div class="stx-maps">${view.maps.map(m => `<div class="stx-map" data-kind="${m.label === '✕' ? 'clear' : 'map'}"><span class="stx-map-label">${escapeHtml(m.label)}</span> <span class="stx-map-text">${escapeHtml(m.text)}</span></div>`).join('')}</div>` : ''}
       </div>
       <div class="stx-actions">

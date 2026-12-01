@@ -21,7 +21,7 @@ const run = fn => { if (busy) return null; busy = true; try { return fn(); } fin
 // After a sketch is set: (elementId, the sketch before, the sketch now) → why it was refused, or null
 export function addSketchFieldsToViews(elementId, before, next) {
   return run(() => {
-    fieldsToAdd(next, liveViews(projectState(), elementId)).forEach(({ view, fields }) => fields.forEach(name => addProperty(view, name, 'string')));
+    fieldsToAdd(next, liveViews(projectState(), elementId)).forEach(({ view, fields, images }) => fields.forEach(name => addProperty(view, name, (images || []).includes(name) ? 'image' : 'string')));   // feature: screen-select (![cover] adds an image field)
     return null;
   });
 }

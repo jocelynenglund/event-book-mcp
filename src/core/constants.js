@@ -2,6 +2,7 @@ import { OutlineGoalsEvents } from '../features/outlineGoals/events.js'; // feat
 import { StoredElsewhereEvents } from '../features/storedElsewhere/storedElsewhere.events.js'; // feature: stored-elsewhere
 import { screenFieldLabel } from '../features/screenSelect/screenSelect.label.js'; // feature: screen-select
 import { ScreenSelectEvents } from '../features/screenSelect/screenSelect.events.js'; // feature: screen-select
+import { StickyDescriptionEvents } from '../features/stickyDescriptions/stickyDescriptions.events.js'; // feature: sticky-descriptions
 import { ScreenPictureEvents } from '../features/screenPictures/screenPictures.events.js'; // feature: screen-pictures
 import { storageLabel } from '../features/storedElsewhere/storedElsewhere.rules.js'; // feature: stored-elsewhere
 // Event Types
@@ -10,6 +11,7 @@ export const EventTypes = {
   ...StoredElsewhereEvents, // feature: stored-elsewhere
   ...ScreenSelectEvents, // feature: screen-select
   ...ScreenPictureEvents, // feature: screen-pictures
+  ...StickyDescriptionEvents, // feature: sticky-descriptions
   // Element events
   ElementCreated: 'ElementCreated',
   ElementDeleted: 'ElementDeleted',
@@ -249,6 +251,7 @@ export const fieldKey = name => String(name ?? '').toLowerCase().replace(/\[\s*\
 
 // A property as written on cards and pictures: arrays get [] ("items[]")
 export function propLabel(p) {
+  if (p.type === 'image') return `${screenFieldLabel(p) || p.name} · image`; // feature: screen-select (an image URL field)
   if (screenFieldLabel(p)) return screenFieldLabel(p); // feature: screen-select
   return p.name + (p.type === 'array' ? '[]' : '') + (p.type === 'array' && p.items?.length ? `{${p.items.join(', ')}}` : '');
 }
@@ -261,7 +264,7 @@ export function splitItemFields(text) {
   return { text: m[1].trim(), items: m[2].split(',').map(s => s.trim()).filter(Boolean) };
 }
 
-export const propertyTypes = ['string', 'number', 'decimal', 'boolean', 'date', 'guid', 'array', 'object'];
+export const propertyTypes = ['string', 'number', 'decimal', 'boolean', 'date', 'guid', 'array', 'object', 'image'];
 
 // Split on commas, but not inside {…} (an array's item fields)
 export function splitEntries(text) {

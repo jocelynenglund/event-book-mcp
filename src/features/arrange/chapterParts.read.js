@@ -7,7 +7,9 @@
 export const NO_PART = '(none)';
 
 export function chapterParts(state) {
-  const slicesIn = id => Object.values(state.slices).filter(s => s.chapterId === id).length;
+  const counts = new Map();
+  Object.values(state.slices).forEach(s => counts.set(s.chapterId, (counts.get(s.chapterId) || 0) + 1));
+  const slicesIn = id => counts.get(id) || 0;
   const starts = new Map(state.parts.map(p => [p.firstChapter, p]));
   const groups = [];
   state.chapterOrder.filter(id => state.chapters[id]).forEach(id => {

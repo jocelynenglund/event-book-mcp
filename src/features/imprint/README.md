@@ -2,7 +2,7 @@
 
 A book carries the mark of the press that made it. Decided with Jocelyn, 2026-11-29: "on book creation it should stamp the press".
 
-- **The event**: `ImprintStamped {house, initials, style, colour, established, at}` in the book's own history: the house's name and its
+- **The event**: `ImprintStamped {house, houseId, initials, style, colour, established, at}` in the book's own history: the house's name and its
   initials, the sign's style and colour, the year. **Never who signed the deed** (`signedBy`), the top line or the trade line.
 - **Stamp Imprint** (`imprint.rules.js` `decideStampImprint`, pure): Given a house (this device's newest deed, read through the house feature's own
   export) → When Stamp Imprint → Then `ImprintStamped`. Refused: no house ("Name your house first"); the book's
@@ -17,12 +17,15 @@ A book carries the mark of the press that made it. Decided with Jocelyn, 2026-11
     replay (they copy a history that already carries its stamp); build books made from test exports; the agent tools (no browser, no house).
 - **Existing books are not stamped by themselves.** A book's details sheet (a button) and its More… menu (a row) offer **Stamp with my press**,
   only when this device has a house and the book's newest stamp is not already that house's.
-- **Shown, quietly**: a small seal ("‹HOUSE› · est. ‹year›", the initials in a roundel in the sign's colours: hanging board = the board colour, iron,
-  stone, bronze) in the outline's title area (above the bottom bar on a phone, in the rail on a desktop) and in the book's details sheet; a tiny
+- **Shown, quietly**: a colophon (a thin rule, "Published by", a 44px seal in the house sign's style: stone engraved, iron a black ring with cream initials, bronze raised, hanging
+  the board colour; the house name in spaced small caps; "est. ‹year› · stamped ‹date›"; all centred; tapping it opens the house register when the stamp is YOURS, else a small read-only card "Stamped by ‹House› · est. ‹year› · ‹date›") in the outline's title area (above the bottom bar on a phone, in the rail on a desktop) and in the book's details sheet; a tiny
   roundel with the initials at the foot of the spine on the shelves; the same line on an "On your desk" cover.
 - **Exports**: the clean model JSON and the Markdown export are built from the model, so they carry no imprint (it is metadata). The `.eventbook` file keeps it (it
   is an event). **Public library**: the server's snapshot drops talk, bookkeeping and identity fields by name and keeps every other event, so the
   stamp stays in a public snapshot: only the house name, initials, style and year show publicly (what the house chose to put on its sign).
+- **Whose stamp** (`isOwnStamp`): `houseId` is the day the house's first deed was signed (the deed's own `at`, which no amendment changes), so a renamed house is still itself. A stamp from
+  before ids has only a name and a year: yours when both match your house. No house of your own: never yours. A book with no stamp shows no colophon, and a look at a public or
+  shared book (a preview) is never stamped and never shows your house: only Take a copy / Add stamps, on the copy.
 - A stamp is allowed on a published (frozen) book too: it changes no model (`ON_PUBLISHED`).
 - **Depends on the house feature, loosely**: `houseNow.js` imports its export when the folder is there; with it gone there is no house and nothing is stamped.
 
@@ -32,8 +35,8 @@ A book carries the mark of the press that made it. Decided with Jocelyn, 2026-11
 |---|---|
 | `imprint.rules.js` | pure: the decision, the newest stamp, initials |
 | `imprint.command.js` | Stamp Imprint on the open book, on a book on the shelves, and on the books an import just added |
-| `imprintSeal.read.js`, `spineImprint.read.js`, `deskCoverImprint.read.js`, `stampWithMyPress.read.js` | the views Imprint Seal, Spine Imprint, Desk Cover Imprint, Stamp With My Press |
-| `imprint.parts.js` | the components Imprint seal, Imprint spine mark, Imprint cover mark, Stamp with my press |
+| `imprintColophon.read.js`, `imprintCard.read.js`, `spineImprint.read.js`, `deskCoverImprint.read.js`, `stampWithMyPress.read.js` | the views Imprint Colophon, Spine Imprint, Desk Cover Imprint, Stamp With My Press |
+| `imprint.parts.js` | the components Imprint colophon, Imprint spine mark, Imprint cover mark, Stamp with my press |
 | `palette.rules.js` | the seal's colours by style |
 | `houseNow.js` | the house now, asked of the house feature (optional) |
 | `index.js` | what screens call (the seal's HTML, the control's HTML, the tap) |

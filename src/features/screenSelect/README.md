@@ -12,8 +12,11 @@ A **screen's field** can now say what it is. In a screen note's text (or the boa
 | `- <requestId>` or `<request id>` | **hidden**: the screen carries it into the command, the person does not see or type it. `<x>` with `[]` / `()` is hidden only |
 | `- email*` or `[ email* ]` | **required** |
 | `- note?` or `[ note? ]` | **optional** |
+| `- ![photoUrl]` or `![photoUrl]` | an **image** field: its value is an image URL. Drawn as a picture placeholder; `![photoUrl]*` / `![photoUrl]?` (or the mark inside) say required or optional. `![<x>]` / `!<x>` (hidden) is refused: "an image can't be hidden" |
 
 The view name may have spaces; it is matched exact first, then ignoring letter case and spacing. `[ x ]` with no `{}` stays a plain input.
+
+An **image** field is an ordinary field typed `image` (in `propertyTypes`; a view's list and the outline show `photoUrl · image`; the plain-text model file and the clean JSON write a screen's as `![photoUrl]`, a view's or command's as `photoUrl: image`). In a sketch's `{ View: title, ![cover] }` box it adds an image field to the view and the box keeps the mark.
 
 ## What is stored
 
@@ -27,6 +30,7 @@ when the text no longer says it.
 
 - **Wireframe** (Pad note, board sticky, slice page, screen editor preview): a pick-one dropdown (the view name muted, ▾) or a pick-many checkbox list ("from ‹View›" caption, 3 placeholder rows), a hidden field greyed and
   dashed with a "hidden" tag, `*` after a required input, "optional" after an optional one (`screenSelect.draw.js`, called by `screenWire.parts.js`).
+- **Image field**: a framed 4:3 placeholder with a mountain-and-sun icon and the field name as caption (`screenSelect.draw.js`, same function everywhere).
 - **Fields lists** (outline, details, cards): `propLabel` wears the mark: `guests ☑ from Guest List`, `size ◉ from Sizes`, `‹requestId› hidden`, `email *`, `note (optional)`.
 - **Completeness**: a select whose view is not a read model in the book is a gap `‹Screen›.‹field›: options from ‹View›, which isn't in the book` (kind `screenSelect`, in the first
   slice the screen is in). When the view exists the field is sourced by it. A hidden or required field needs nothing more: a screen's own fields are not checked for a source, and

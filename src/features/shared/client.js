@@ -33,6 +33,7 @@ const scenarioTypes = new Set(['ScenarioAdded', 'ScenarioDeleted', 'ScenarioRena
 // (the server's EventTypes.Editing); not deleting, moving, chapters, the book's name or editions
 const editorTypes = new Set(['SliceNamed', 'ElementCreated', 'ElementRenamed', 'SliceElementAdded', 'SliceInferred', 'ProducerSet', 'ConsumerAdded',
   'PropertyAdded', 'PropertyUpdated', 'SliceMarkedRefined']);
+editorTypes.add('StickyDescribed'); // feature: sticky-descriptions (an editor describes stickies; the server's EventTypes.Editing says the same)
 export const isEditor = s => s?.role === 'editor';
 export function sharedAllows(s, type) {
   if (type === 'ScenarioTested') return false;

@@ -13,14 +13,14 @@ The server's part is the EventPad module's SignalR hub (`api/EventPad/Features/L
 - While connected the safety-net poll (`sync/client.js`, `pollHeldElsewhere`) slows to every 5 minutes (`setPollOverride`). Lost or never made: the poll is as it was,
   and another try comes after 30 s, 1, 2, then 5 minutes. A reconnect joins the book again (the server forgets groups).
 - Hidden tab, the bookshelves, signed out, another book: the device leaves the hub and the connection is closed.
-- **Live Chip** (`liveChip.read.js` → `liveBooks.parts.js`, drawn by `view.js` beside the save chip): ● Live (green), ↻ Reconnecting, ○ Polling (grey); a tap says what it means. On phones only the dot shows.
+- **Live Chip** (`liveChip.read.js` → `liveBooks.parts.js`, drawn by `sync/view.js` as a row of the account chip's sheet, beside the save chip's; `view.js` gives it the view): ● Live (green), ↻ Reconnecting, ○ Polling (grey); a tap says what it means. A reconnecting link also turns the account chip's dot amber.
 - `@microsoft/signalr` is loaded with a dynamic `import()` the first time a book needs it. The build bundles it into `main.js`; unbundled development has no bare
   imports, so the chip says Polling there. Tests replace the connection with `window.__itsyLiveHub(url, accessToken)`.
 
 ## Hooks outside this folder
 
 Every one is a single line marked `feature: live-books` (`grep -rn "feature: live-books" src tests api`):
-`main.js` (the start), `sync/view.js` (the chip is drawn when the save chip is), `sync/client.js` (the poll's slow-down).
+`main.js` (the start), `sync/view.js` (the chip's row and the dot on the account chip), `sync/client.js` (the poll's slow-down).
 On the server: `EventPadModule.cs` (hub options, `MapHubs`), `Features/Sync/ModelEvents.cs` and `Checkouts.cs` (one `Announce` call each).
 Host setting `EventPadLive__Enabled=false` turns the hub and every broadcast off; clients then show Polling.
 

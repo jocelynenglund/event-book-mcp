@@ -13,7 +13,7 @@ import { renderBookcaseImage } from './bookcaseImage.js';
 import { createShareLink, linkError } from '../shareLink/link.js';
 import { copyText } from '../../ui/clipboard.js';
 import { formatBytes } from '../../ui/bytes.js';
-import { listModels, readModelEvents, bookStamps, modelSize, historyOf, getCurrentModelId, openModel, createModel, duplicateModel, deleteModel, setModelStartIn, openedAt } from '../../core/eventStore.js';
+import { listModels, readModelEvents, bookStamps, modelSize, historyOf, getCurrentModelId, openModel, createModel, duplicateModel, deleteModel, setModelStartIn, openedAt, workedOn, markOpened } from '../../core/eventStore.js';
 import { getNewModelStartIn } from '../../ui/feed.js';
 import { bookState } from '../../core/projections.js';
 import { showSheet, hideAllSheets } from '../../ui/sheets.js';
@@ -40,7 +40,7 @@ import { openBoardSheet } from '../board/sheets/shared.js';
 import { editionsSection } from '../buildVersions/view.js';
 import { readyToRetire } from '../retire/readyToRetire.read.js';
 import { mountHouseSign } from '../house/index.js'; // feature: house
-import { stampNewBook, stampOptionHtml, stampFromShelf, imprintSealHtml } from '../imprint/index.js'; // feature: imprint
+import { stampNewBook, stampOptionHtml, stampFromShelf, imprintColophonHtml } from '../imprint/index.js'; // feature: imprint
 import { retireBox, retiredShelfBox, retireAnywaySheet } from '../retire/retire.parts.js';
 import { retireAnywayConfirm } from '../retire/retireAnywayConfirm.read.js';
 import { retirePlan, retirePlanAnyway } from '../retire/command.js';
@@ -126,8 +126,8 @@ let fontsSettled = false;
 // Every book on this device, as the screen takes them: each with its remembered summary (the facts the shelves and the home page draw
 // from, kept until the book's events change: features/home/bookSummary.js). Its events and state are read only when something asks // feature: home
 // for them (a getter): drawing the shelves from remembered summaries replays no book. (feature: home)
-function bookOnDevice(m, stamp) {
-  const book = { id: m.id, updatedAt: m.updatedAt, stamp };
+function bookOnDevice(m, stamp, worked = {}) {
+  const book = { id: m.id, updatedAt: m.updatedAt, stamp, worked: worked[m.id] || null };
   let events, state;
   Object.defineProperty(book, 'events', { enumerable: true, get: () => events ||= readModelEvents(m.id) });
   Object.defineProperty(book, 'state', { enumerable: true, get: () => state ||= bookState(m.id) });
@@ -135,9 +135,9 @@ function bookOnDevice(m, stamp) {
   return book;
 }
 const booksOnDevice = () => {
-  const stamps = bookStamps(), models = listModels();
+  const stamps = bookStamps(), models = listModels(), worked = workedOn();
   keepSummariesOf(models.map(m => m.id));
-  return models.map(m => bookOnDevice(m, stamps.get(m.id)));
+  return models.map(m => bookOnDevice(m, stamps.get(m.id), worked));
 };
 
 // The editor's tray again, once a plan's check against its app's newer build has finished (they run after the page is drawn)
@@ -247,7 +247,7 @@ function openBookSheet(id) {
       <div class="ed-sheet-where">${escapeHtml(locationText(id))}</div>
       ${f.description ? `<p class="lb-info-text">${escapeHtml(f.description)}</p>` : ''}
       ${tagsRow(f.tags)}
-      ${imprintSealHtml(events, 'sheet')}<!-- feature: imprint -->
+      ${imprintColophonHtml(events, 'sheet')}<!-- feature: imprint -->
       <dl class="ed-facts">
         <dt>Slices</dt><dd class="ed-counts">${d.done} of ${d.total} done · ${d.ready} ready · ${d.sketched} sketched</dd>
         ${build && repoUrl(state) ? `<dt>Code</dt><dd class="ed-code"><a href="${escapeHtml(repoUrl(state))}" target="_blank" rel="noopener">${escapeHtml(repoName(state))} ↗</a></dd>` : ''}
@@ -256,26 +256,28 @@ function openBookSheet(id) {
         ${f.judged ? (r => `<dt>Verified</dt><dd class="ed-verified">✓ ${r.works} · ✗ ${r.fails} · ${r.untested} to try</dd>`)(verificationResults(state, e.edition)) : ''}
       </dl>
       <p class="lb-meta ed-meta">${bookMeta(listModels().find(m => m.id === id) || { id }, state, events)}</p>
-      ${whyText ? `<p class="ed-why">${escapeHtml(whyText)}</p>` : ''}
       ${build ? '' : retireBox(readyToRetire(events, id))}
       ${usageSection(events)}
       ${build ? '' : pressSection(state, id)}
-      ${build ? '' : rejectSection(rejectMenuEntry(state), id)}<!-- feature: reject-plan -->
       ${build ? '' : replaceHistory(events, id)}
-      ${supersedeButton(supersedeMenuEntry(events, id))}<!-- feature: supersede -->
       ${build && buildBookApp(name) === 'eventpad' && account()?.admin ? '<div class="us-insight pu-insight" id="puInsight"></div>' : ''}
       ${editionsSection(events, id, booksOnDevice())}
-      <div class="ed-actions">
-        <button class="ed-btn primary" data-library-action="open" data-model="${id}">Open</button>
+      <div class="ed-actions ed-primary"><button class="ed-btn primary" data-library-action="open" data-model="${id}">Open</button></div>
+      <div class="ed-actions ed-grid">
         <button class="ed-btn" data-library-action="compare-book" data-model="${id}">Compare…</button>
         ${stampOptionHtml(id, 'button')}<!-- feature: imprint -->
         ${!kept && !build ? `<button class="ed-btn" data-sync-action="keep" data-model="${id}">Keep on server (private)</button>` : ''}
         ${kept && !build ? `<button class="ed-btn" data-review-action="open" data-model="${id}">Review &amp; verify…</button>` : ''}
         ${kept && !build && !isReviewerAccount() ? `<button class="ed-btn" data-people-action="open" data-model="${id}">People…</button>` : ''}
-        ${publicBookButton(id, { kept: !!kept && mine && !isReviewerAccount(), build })}<!-- feature: public-library -->
+        ${publicBookButton(id, { build })}<!-- feature: public-library: build books get none (the press makes them from tests; nobody donates one) -->
         ${build ? '' : publish}
         ${e.published && !build ? `<button class="ed-btn" data-library-action="next-draft" data-model="${id}" ${next ? 'disabled' : ''}>Start next draft</button>` : ''}
         <button class="ed-btn" data-library-action="${isProppedUp(id) ? 'put-back' : 'prop-up'}" data-model="${id}">${isProppedUp(id) ? 'Put back' : 'Prop up'}</button>
+      </div>
+      ${whyText ? `<p class="ed-why ed-caption">${escapeHtml(whyText)}</p>` : ''}
+      <div class="ed-actions ed-quiet-row">
+        ${build ? '' : rejectSection(rejectMenuEntry(state), id)}<!-- feature: reject-plan -->
+        ${supersedeButton(supersedeMenuEntry(events, id))}<!-- feature: supersede -->
         <button class="ed-btn quiet" data-library-action="menu" data-model="${id}">More…</button>
       </div>
       ${next ? `<p class="ed-why">The ${ordinal(e.edition + 1)} edition is already a draft on your shelves.</p>` : ''}
@@ -575,8 +577,9 @@ function replaceHistory(events, id) {
 
 // The catalog's books
 function catalogBooks() {
+  const worked = workedOn();   // feature: catalog recency (the same per-device times as Recent / On Your Desk)
   return shelves({ velocity: null }).books.map(b => ({ id: b.id, name: b.title, description: b.description, tags: b.tags,
-    chapters: b.chapters, shelf: shelfOf[b.id] || 'Drafts', slices: b.slices, updatedAt: b.updatedAt }));
+    chapters: b.chapters, shelf: shelfOf[b.id] || 'Drafts', slices: b.slices, updatedAt: b.updatedAt, worked: worked[b.id] || null }));
 }
 
 function handleClick(e) {
@@ -587,7 +590,7 @@ function handleClick(e) {
   const id = t.dataset.model || menuModelId;
   if (homeTap(t, a, { render: renderLibrary, books: booksOnDevice, after: markShelfRows })) return; // feature: home
   if (boringTap(t, a, { render: renderLibrary })) return; // feature: boring-mode
-  if (a === 'open') { hideAllSheets(); openModel(id); window.EventPad.showStart(); }
+  if (a === 'open') { hideAllSheets(); openModel(id); markOpened(id); window.EventPad.showStart(); }
   else if (a === 'catalog') openCatalog(catalogBooks());
   else if (a === 'missing-open') openMissingBooks();
   else if (a === 'velocity') { toggleVelocity(); renderLibrary(); }

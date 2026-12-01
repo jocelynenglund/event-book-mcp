@@ -16,19 +16,23 @@ import { screenWire } from '../pad/screenWire.parts.js';
 import { screenPageChips } from '../pages/pages.parts.js'; // feature: pages
 import { screenComponentsStrip } from '../componentSnapshots/componentSnapshots.parts.js'; // feature: component-snapshots
 import { screenPictureOnCardPart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
+import { stickyDescriptionMark } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
 import { alternateOfChip, endingsLabel } from '../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
+import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
 
 // What other features add to a sticky (card.extras: [{ kind, view }], from boardLaneStickies.read.js), each drawn from its own view
 const cardExtras = {
   pageChips: screenPageChips, // feature: pages
   screenComponents: screenComponentsStrip, // feature: component-snapshots
   screenPicture: screenPictureOnCardPart, // feature: screen-pictures
+  stickyDescription: stickyDescriptionMark, // feature: sticky-descriptions
 };
 
 // What other features add to a slice's header (col.extras: [{ kind, view }], from boardSliceHeaderFields.read.js), each drawn from its own view
 const headerExtras = {
   alternateOf: alternateOfChip, // feature: clone-slice
   endings: endingsLabel, // feature: clone-slice
+  sliceStage: sliceStageTab, // feature: slice-stage
 };
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -189,12 +193,12 @@ export function boardChapterHead(chapter, ui = {}) {
         ${chapter.flows.map(f => `<button class="bd-flow ${chapter.shownFlow === f.id ? 'active' : ''}" data-action="show-flow" data-chapter="${chapter.id}" data-flow="${f.id}">↳ ${escapeHtml(f.name)}</button>`).join('')}
       </div>` : '';
   return `
-    <div class="bd-chapter ${chapter.flows.length ? 'has-flows' : ''}" data-component="Board chapter header" data-key="${chapter.id}" ${at(ui.col, 1, Math.max(chapter.slices, 1))}>
+    <div class="bd-chapter ${chapter.flows.length ? 'has-flows' : ''}${chapter.slices <= 1 ? ' bd-chapter-narrow' : ''}" data-component="Board chapter header" data-key="${chapter.id}" ${at(ui.col, 1, Math.max(chapter.slices, 1))}>
       ${ui.draggable ? chapterGrip(chapter, 'bd-grip-head', '⠿') : ''}<button class="bd-chapter-fold" aria-label="Fold ${escapeHtml(chapter.name)}" data-action="fold" data-chapter="${chapter.id}">‹</button>
       <button class="bd-chapter-label" data-action="chapter-menu" data-chapter="${chapter.id}" title="${escapeHtml(chapter.name)}">
         <span class="ch-more" aria-hidden="true">⋮</span>
         <span class="bd-chapter-namebox" data-full="${escapeHtml(chapter.name)}"><span class="bd-chapter-name">${ui.bookmarked ? '<span class="ch-mark" aria-label="Bookmarked">🔖</span> ' : ''}${escapeHtml(chapter.name)}</span></span>
-        <span class="bd-chapter-count">${plural(chapter.slices, 'slice', 'slices')}</span>
+        <span class="bd-chapter-count" title="${plural(chapter.slices, 'slice', 'slices')}">${plural(chapter.slices, 'slice', 'slices')}</span>
         ${noSourceMark(chapter.noSource, { tidy: chapter.tidy, chapter: chapter.id })}
       </button>
       <button class="bd-chapter-add" aria-label="Add a slice to ${escapeHtml(chapter.name)}" data-action="new-slice" data-chapter="${chapter.id}">＋</button>${chips}
@@ -256,7 +260,7 @@ export function boardStats(screen, ui = {}) {
   const find = '<button data-component="Board find button" class="bd-fold-all bd-find" data-find-open aria-label="Find a slice">🔍 Find</button>';
   const snapshot = ui.snapshot ? `<span class="bd-stat" title="Imported or shared without history: there is no history before the snapshot">📸 snapshot${s.source
     ? ` @ ${escapeHtml(s.source.commit.slice(0, 7))}${s.source.build ? ` · build ${escapeHtml(s.source.build)}` : ''}` : ''}</span>` : '';
-  return `<div ${root}>${title}${find}${books}${replay}${comments}${ui.usage || ''}${ui.chips || ''}${[
+  return `<div ${root}>${title}${find}${books}${replay}${comments}${ui.focus || ''}${ui.usage || ''}${ui.chips || ''}${[
     stat(s.slices, 'slice', 'slices'),
     s.chapters ? stat(s.chapters, 'chapter', 'chapters') : '',
     stat(s.events, 'event', 'events', 'event'),

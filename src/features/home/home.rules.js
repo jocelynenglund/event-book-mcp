@@ -15,6 +15,23 @@ const DAY = 86400000;
 // A plan turned down stays on the shelf, set aside
 export const rejectedPlan = state => !!state.rejected; // feature: reject-plan
 export const projectOf = name => String(name || '').split(' · ')[0].trim() || 'Untitled model';
+// Which words lead a desk cover: the big title and the small line under it (On your desk and boring mode's Recent share this).
+// Only the names the app itself makes are taken apart: " · built", " · plan" and " · plan: <title>". Any other name keeps its first part big:
+//   "Transit · built" -> Transit / built      "Barrio · plan" -> Barrio / plan
+//   "Lantern · plan: Add a missed entry" -> Add a missed entry / Lantern · plan
+//   "Shared expenses · from the public library · as of 1 Dec 2026" -> Shared expenses / from the public library · as of 1 Dec 2026
+//   "Wishbook · Card payments" -> Wishbook / Card payments      "Notes" -> Notes / (nothing)
+export function coverWords(name) {
+  const full = String(name || '').trim() || 'Untitled model';
+  const i = full.indexOf(' · ');
+  if (i < 0) return { title: full, sub: '' };
+  const app = full.slice(0, i).trim(), rest = full.slice(i + 3).trim();
+  if (!app || !rest) return { title: full, sub: '' };
+  if (rest === 'built' || rest === 'plan') return { title: app, sub: rest };
+  const plan = /^plan:\s*(.+)$/i.exec(rest);
+  if (plan) return { title: plan[1].trim(), sub: `${app} · plan` };
+  return { title: app, sub: rest };
+}
 export const projectKey = name => projectOf(name).toLowerCase();
 
 const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());

@@ -5,6 +5,7 @@
 // ===========================================
 
 import { gapCount } from '../fieldSources/rules.js';
+import { liveScenarios } from '../../core/projections.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -13,7 +14,7 @@ export function outlineBookCounts(state) {
   const gaps = gapCount(state, ids);
   return {
     slices: plural(ids.length, 'slice', 'slices'),
-    scenarios: plural(Object.keys(state.scenarios).length, 'scenario', 'scenarios'),
+    scenarios: plural(liveScenarios(state).length, 'scenario', 'scenarios'),
     gaps: gaps ? plural(gaps, 'open question', 'open questions') : 'no open questions', hasGaps: gaps > 0
   };
 }

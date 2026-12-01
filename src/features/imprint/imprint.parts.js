@@ -1,16 +1,23 @@
 // ===========================================
-// IMPRINT - the components: the seal on a book's title area, the mark at the foot of a spine, the line on a desk cover and the
-// "Stamp with my press" control. Each draws only from the view it is handed (Imprint Seal, Spine Imprint, Desk Cover Imprint,
+// IMPRINT - the components: the colophon on a book's title area, the mark at the foot of a spine, the line on a desk cover and the
+// "Stamp with my press" control. Each draws only from the view it is handed (Imprint Colophon, Spine Imprint, Desk Cover Imprint,
 // Stamp With My Press), marks its root with data-component and data-key, and touches nothing of the books. (feature: imprint, see README.md)
 // ===========================================
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const colours = v => `--im-bg:${v.bg};--im-ink:${v.ink};--im-ring:${v.ring}`;
 
-// The seal on the title area: the initials in the sign's colours, then "‹HOUSE› · est. ‹year›". view: Imprint Seal
-export function imprintSealPart(view, key = 'seal') {
+// The colophon: a thin rule, "Published by", the seal in the sign's style (stacked, centred), the house name in spaced small caps, then
+// "est. ‹year› · stamped ‹date›". Tapping it opens the house register when the stamp is yours, else the read-only card. view: Imprint Colophon
+export function imprintColophonPart(view, key = 'colophon', cardHtml = '') {
   if (!view) return '';
-  return `<span class="im-seal" data-component="Imprint seal" data-key="${esc(key)}" data-style="${esc(view.style)}" style="${colours(view)}" title="Stamped by ${esc(view.house)}"><span class="im-mono">${esc(view.initials)}</span> <span class="im-words">${esc(view.words)}</span></span>`;
+  return `<div class="im-colophon" data-component="Imprint colophon" data-key="${esc(key)}" data-style="${esc(view.style)}" style="${colours(view)}" role="button" tabindex="0" data-imprint-action="${view.action === 'register' ? 'register' : 'card'}" title="${esc(view.house)}: ${view.action === 'register' ? 'open the house register' : 'who stamped this book'}"><span class="im-by">Published by</span><span class="im-sealdisc"><span class="im-mono">${esc(view.initials)}</span></span><span class="im-name">${esc(view.house)}</span>${view.line ? `<span class="im-line">${esc(view.line)}</span>` : ''}${view.action !== 'register' && cardHtml ? `<template class="im-card-template">${cardHtml}</template>` : ''}</div>`;
+}
+
+// The read-only card (a sheet's content): the seal and who stamped the book. No register, nothing to edit. view: Imprint Card
+export function imprintCardPart(view) {
+  if (!view) return '';
+  return `<div class="im-card" data-component="Imprint card" data-key="card" data-style="${esc(view.style)}" style="${colours(view)}"><span class="im-sealdisc"><span class="im-mono">${esc(view.initials)}</span></span><span class="im-cardtext">${esc(view.text)}</span></div>`;
 }
 
 // A tiny mark at the foot of a spine: the initials. view: Spine Imprint

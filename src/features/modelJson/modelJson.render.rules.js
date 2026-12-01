@@ -18,7 +18,7 @@ export const MODEL_JSON_VERSION = 1;
 // A field as one short string: "name", "name: type", "?name" (a view's query), "name[]{a, b}" (a list), and a screen's
 // "<hidden>", "name*" (required), "name?" (optional), "name []{View}" / "name (){View}" (pick many / one from a view)
 export function fieldText(e, p) {
-  if (isScreenField(p)) return screenFieldText(p);   // feature: screen-select
+  if (isScreenField(p) || (p.type === 'image' && e?.type === 'screen')) return screenFieldText(p);   // feature: screen-select
   const q = isQueryField(e, p.name) ? '?' : '';
   if (p.type === 'array') return `${q}${p.name}[]${p.items?.length ? `{${p.items.join(', ')}}` : ''}`;
   return `${q}${p.name}${p.type && p.type !== 'string' ? `: ${p.type}` : ''}`;
@@ -31,7 +31,11 @@ const values = v => (v && Object.keys(v).length ? { ...v } : undefined);
 
 export function render(state) {
   const el = id => state.elements[id];
-  const sticky = e => compact({ name: e.name, fields: (e.properties || []).map(p => fieldText(e, p)) });
+  const sticky = e => compact({
+    name: e.name,
+    description: e.description, // feature: sticky-descriptions
+    fields: (e.properties || []).map(p => fieldText(e, p))
+  });
   const event = e => compact({
     ...sticky(e),
     external: e.external || undefined,
@@ -66,7 +70,15 @@ export function render(state) {
     if (slice.type === 'SV') {
       const view = of('readModel')[0];
       kind = 'view';
-      if (view) { parts.view = compact({ name: view.name, fields: (view.properties || []).map(p => fieldText(view, p)), list: view.list || undefined }); subject = view.name; }
+      if (view) {
+        parts.view = compact({
+          name: view.name,
+          description: view.description, // feature: sticky-descriptions
+          fields: (view.properties || []).map(p => fieldText(view, p)),
+          list: view.list || undefined
+        });
+        subject = view.name;
+      }
       parts.events = of('event').map(event);
     } else {
       const proc = of('processor')[0], commands = of('command'), screens = of('screen');
@@ -74,7 +86,12 @@ export function render(state) {
         const triggers = processorTriggers(state, proc.id), reads = processorReads(state, proc.id);
         if (/^⏰ /.test(comments[0] || '')) moment = comments.shift().slice(2).trim();
         kind = moment ? 'time' : 'automation';
-        parts.processor = compact({ name: proc.name, reads: reads.map(r => r.name), trigger: moment || triggers[0]?.name });
+        parts.processor = compact({
+          name: proc.name,
+          description: proc.description, // feature: sticky-descriptions
+          reads: reads.map(r => r.name),
+          trigger: moment || triggers[0]?.name
+        });
         if (commands[0]) parts.command = sticky(commands[0]);
         parts.events = [...(moment ? [] : triggers.slice(0, 1).map(t => event(el(t.id)))), ...of('event').filter(e => !triggers.some(t => t.id === e.id)).map(event)];
       } else {

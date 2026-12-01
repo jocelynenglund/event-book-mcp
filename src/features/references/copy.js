@@ -9,6 +9,7 @@
 import { carriedEvents } from '../../core/carriedEvents.js';
 import { EventTypes, fieldKey } from '../../core/constants.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
+import { liveScenarios } from '../../core/projections.js';
 
 const fresh = prefix => prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
 const keyOf = el => el.type + '|' + String(el.name).trim().toLowerCase();
@@ -23,7 +24,7 @@ export function chapterEvents(state, chapterId, { target = null, name = null } =
 
   const slices = state.sliceOrder.map(id => state.slices[id]).filter(s => s?.chapterId === chapterId);
   const sliceIds = new Set(slices.map(s => s.id));
-  const scenarios = Object.values(state.scenarios).filter(sc => sliceIds.has(sc.sliceId));
+  const scenarios = liveScenarios(state).filter(sc => sliceIds.has(sc.sliceId));
 
   // Every card the chapter uses: in its slices, or named by its scenarios
   const elementIds = new Set(slices.flatMap(s => s.elements));

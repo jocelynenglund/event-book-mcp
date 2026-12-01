@@ -14,6 +14,7 @@ export const scenarioEdits = new Set([T.ScenarioDeleted, T.ScenarioRenamed, T.Sc
 // Every slice the sticky named in the event sits in: its fields, its name, its kind
 export const elementEdits = new Set([T.PropertyAdded, 'PropertyUpdated', T.PropertyRemoved, T.PropertyGeneratedSet,
   T.ElementRenamed, T.ElementListSet, T.ElementTodoSet, T.ElementExternalSet, T.ElementPublishedSet]);
+elementEdits.add(T.StickyDescribed); // feature: sticky-descriptions (describing a sticky edits every slice it is on)
 
 export function isSliceEdit(event) {
   return sliceEdits.has(event.type) || scenarioEdits.has(event.type) || elementEdits.has(event.type) ||

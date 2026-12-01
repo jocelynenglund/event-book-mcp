@@ -67,11 +67,13 @@ export function criterionSheet(view) {
       `<button class="og-chip${c.tagged ? ' on' : ''}" data-goals-action="toggle-chapter" data-chapter="${esc(c.chapterId)}" aria-pressed="${c.tagged}">${esc(c.name)}</button>`).join('')
       : '<span class="og-hint">The book has no chapters yet.</span>'}</div>
     ${adding ? '' : `<div class="bd-sheet-label">Proven by</div>
-    <div class="og-proofs">${view.proofs.length ? view.proofs.map(p => `<button class="og-pick${p.linked ? ' on' : ''}" data-goals-action="toggle-proof" data-scenario="${esc(p.scenarioId)}" aria-pressed="${p.linked}">
-        <span class="og-pick-name">${p.stale ? '☆' : '★'} ${esc(p.name)}</span><span class="og-pick-where">${esc(p.sliceTitle)}${p.stale ? ' · no longer a must have' : ''}</span></button>`).join('')
+    <div class="og-proofs">${view.proofs.length ? view.proofs.map(p => `<button class="og-pick${p.linked ? ' on' : ''}${p.gone ? ' gone' : ''}" data-goals-action="toggle-proof" data-scenario="${esc(p.scenarioId)}" aria-pressed="${p.linked}">
+        <span class="og-pick-name">${p.stale ? '☆' : '★'} ${esc(p.name)}</span><span class="og-pick-where">${esc(p.gone ? 'no longer in the book · tap to unlink' : p.sliceTitle)}${p.stale && !p.gone ? ' · no longer a must have' : ''}</span></button>`).join('')
       : '<span class="og-hint">No must-have scenarios yet. Mark a scenario ★ must have in the Outline to let it prove a criterion.</span>'}</div>`}
-    <button class="sheet-btn" data-goals-action="save-criterion">${adding ? 'Add criterion' : 'Save'}</button>
-    ${adding ? '' : '<button class="sheet-btn danger" data-goals-action="remove-criterion">Remove criterion</button>'}
+    <div class="og-actions">
+      <button class="sheet-btn" data-goals-action="save-criterion">${adding ? 'Add criterion' : 'Save'}</button>
+      ${adding ? '' : '<button class="sheet-btn secondary og-remove" data-goals-action="remove-criterion">Remove criterion</button>'}
+    </div>
   </div>`;
 }
 

@@ -10,9 +10,10 @@ import { getBoardGroups, getScenariosForSlice, sliceTitle } from '../../core/pro
 import { processorReads, processorTriggers } from '../board/processorReads.js';
 import { isScreenField } from '../screenSelect/screenSelect.label.js'; // feature: screen-select
 import { screenFieldText } from '../screenSelect/screenSelect.rules.js'; // feature: screen-select
+import { mdDescriptionText, mdDescriptionLines } from '../stickyDescriptions/stickyDescriptions.format.js'; // feature: sticky-descriptions
 import { queryParametersOf } from '../viewQueries/queryFields.js';
 
-const TYPE_WORD = { number: 'number', date: 'date', decimal: 'money', guid: 'id', boolean: 'bool', array: 'list' };
+const TYPE_WORD = { number: 'number', date: 'date', decimal: 'money', guid: 'id', boolean: 'bool', array: 'list', image: 'image' };
 const DEFAULT_NOTHING = 'accepted, changes nothing';
 
 // A name as a sticky line carries it: no brackets, commas or colons (they would end it)
@@ -31,10 +32,12 @@ const valuesText = values => Object.entries(values || {}).filter(([, v]) => v !=
 export function render(state, { notation = 'v1.1' } = {}) {
   const v11 = notation !== 'v1';
   const el = id => state.elements[id];
-  const field = p => isScreenField(p) ? screenFieldText(p) : `${clean(p.name)}${v11 && TYPE_WORD[p.type] ? `: ${TYPE_WORD[p.type]}` : ''}`;   // feature: screen-select (a screen's pick-one, hidden and required fields)
+  const field = (p, e) => isScreenField(p) || (p.type === 'image' && e?.type === 'screen') ? screenFieldText(p) : `${clean(p.name)}${v11 && TYPE_WORD[p.type] ? `: ${TYPE_WORD[p.type]}` : ''}`;   // feature: screen-select (a screen's pick-one, hidden and required fields)
+  let after = () => '';   // what follows a sticky's line (a feature may add lines under it)
+  after = e => mdDescriptionText(e, v11); // feature: sticky-descriptions
   const sticky = (mark, e, extra = '') => {
     const fields = (e.properties || []).filter(p => !(e.queryFields && e.queryFields[String(p.name).toLowerCase()]) && !queryParametersOf(e).includes(p.name));
-    return ` ${mark} ${clean(e.name)}${e.list ? '[]' : ''}(${fields.map(field).join(', ')})${extra}`;
+    return ` ${mark} ${clean(e.name)}${e.list ? '[]' : ''}(${fields.map(p => field(p, e)).join(', ')})${extra}${after(e)}`;
   };
   const eventMark = e => (!v11 ? '🟧' : e.external ? '🟨' : e.storage ? '🟫' : '🟧');
 
@@ -90,6 +93,7 @@ export function render(state, { notation = 'v1.1' } = {}) {
         else {
           triggers.slice(0, 1).forEach(t => out.push(sticky(eventMark(el(t.id)), el(t.id))));
           if (reads.length) out.push(` ⚙️ ${clean(proc.name) !== clean(name) ? `${clean(proc.name)} ` : ''}reads 🟩 ${clean(reads[0].name)}`);
+          if (reads.length) out.push(...mdDescriptionLines(proc, v11)); // feature: sticky-descriptions
         }
         commands.forEach(c => out.push(sticky('🟦', c)));
         own.filter(e => !triggers.some(t => t.id === e.id)).forEach(e => out.push(sticky(eventMark(e), e)));

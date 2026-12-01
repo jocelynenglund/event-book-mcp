@@ -66,6 +66,7 @@
   --ink-soft: var(--text-muted);
   --muted: var(--text-muted);
   --jam: #e0703a;
+  --status-ok: #1a8f4a; --status-pending: #d99a1c; --status-error: #c2410c;
   --sans: var(--font-body);
 }
 
@@ -989,6 +990,8 @@ body.board-mode { padding-bottom: 0; }
   width: 24px; height: 14px; border-radius: 3px;
   border: 1.5px solid currentColor; opacity: 0.3;
 }
+/* A screen sticky that is in several slices wears its 🔗 N badge where the little screen-frame icon sits: the icon steps aside */
+.bd-card[data-type="screen"]:has(.bd-card-places)::before { display: none; }
 .bd-card-kind {
   font: 700 9.5px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.72;
 }
@@ -1838,10 +1841,12 @@ input, textarea, select { font-size: max(16px, 1em); }
 .bd-stats {
   height: 26px; display: flex; align-items: center; gap: 14px; padding: 0 14px;
   overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+  scroll-snap-type: x mandatory; scroll-padding-inline: 14px;
   font: 700 10px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
   border-bottom: 1px solid var(--border); background: var(--bg);
 }
 .bd-stats:empty { display: none; }
+.bd-stats > *, .bd-stats > [data-component] > * { scroll-snap-align: start; } /* it rests with an item at its left edge, never one cut in half */
 .bd-stat { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
 .bd-stat[data-type]::before { content: ''; width: 8px; height: 8px; border-radius: 2px; border: 1px solid rgba(80, 55, 20, 0.2); }
 .bd-stat[data-type="event"]::before { background: var(--note-event); }
@@ -2866,6 +2871,18 @@ body.library-mode .burger-bookshelves { display: none; }
 .ed-btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
 .ed-btn.quiet { border-style: dashed; }
 .ed-btn:disabled { opacity: 0.45; cursor: default; }
+/* The details sheet's actions: Open on its own row, a grid of equal buttons, then the quieter ones as text */
+.ed-actions.ed-primary .ed-btn { flex: 1 1 100%; }
+.ed-actions.ed-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.ed-grid .ed-btn { min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.2; }
+.ed-grid .ed-btn:disabled { opacity: 1; color: var(--text-muted); background: transparent; border-style: dashed; }
+.ed-caption { margin: 6px 0 0; font-size: 12px; text-align: center; }
+.ed-actions.ed-quiet-row { justify-content: center; align-items: center; gap: 4px 12px; margin-top: 6px; }
+.ed-quiet-row .ed-btn, .ed-quiet-row summary.ed-btn { flex: 0 0 auto; min-width: 0; padding: 8px 10px; border: 0; background: none; color: var(--text-muted); font: 600 14px var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-align: center; }
+.ed-quiet-row .rj-section { margin: 0; } /* feature: reject-plan */
+.ed-quiet-row .rj-section[open] { flex: 1 1 100%; } /* feature: reject-plan */
+.ed-quiet-row .rj-section[open] .ed-btn:not(summary) { width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-decoration: none; } /* feature: reject-plan */
+.rt-box .ed-btn { flex: 0 1 auto; min-width: 0; padding: 8px 10px; border: 0; background: none; color: var(--text-muted); font: 600 14px var(--font-body); text-decoration: underline; text-underline-offset: 3px; }
 .ed-meta { margin: 6px 0 0; font: 700 10px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 .cp-keep-btn { margin-left: 8px; padding: 7px 12px; border-radius: 8px; border: 1px dashed var(--ink); background: none; color: var(--ink); font: 600 14px var(--font-body); cursor: pointer; }
 .cp-publish { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 14px var(--font-body); }
@@ -3128,7 +3145,13 @@ body.neat { --font-display: var(--font-body); --font-mono: var(--font-body); }
 .hd-home b { font-weight: 700; }
 .hd-home img { border-radius: 5px; }
 .hd-home:hover, .hd-home:focus-visible { background: var(--surface-hover); color: var(--text); }
-@media (max-width: 480px) { .hd-home span { display: none; } .hd-home { padding: 2px; } .hd-home img { width: 26px; height: 26px; } }
+@media (max-width: 480px) { .hd-home .hd-name { display: none; } .hd-home { padding: 2px; } .hd-home img { width: 26px; height: 26px; } }
+/* Inside a book on a phone the mark is a plain ‹ to the bookshelves (the logo stays the logo on the shelves, and on wider screens) */
+.hd-home .hd-back { display: none; }
+@media (max-width: 700px) {
+  body:not(.library-mode) .hd-home img, body:not(.library-mode) .hd-home .hd-name { display: none; }
+  body:not(.library-mode) .hd-home .hd-back { display: grid; place-items: center; width: 34px; height: 34px; font: 400 30px/1 system-ui, sans-serif; color: var(--text); padding-bottom: 3px; box-sizing: border-box; }
+}
 
 /* Long-pressed: the book lifts off the shelf before its card opens */
 .ed-spine { transition: transform 0.18s ease, box-shadow 0.18s ease; -webkit-touch-callout: none; user-select: none; }
@@ -3172,9 +3195,9 @@ body:has(#overviewView[style*="none"]) #outlineOverlay { display: none; }
 
 /* Share: an arrow at the end of the book's title line */
 .header .title-row .model-title { flex: 0 1 auto; }
-.title-share { flex: none; margin-left: auto; width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: 12px;
-  border: none; background: var(--text); color: var(--bg); cursor: pointer; }
-.title-share:hover, .title-share:focus-visible { opacity: 0.85; }
+.title-share { flex: none; margin-left: auto; width: 38px; height: 38px; display: inline-grid; place-items: center; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+.title-share:hover, .title-share:focus-visible { background: var(--surface-hover); }
 body.library-mode .title-share { display: none; }
 
 
@@ -3758,6 +3781,8 @@ body.read-only .lt-sugg-bar { display: none; }
   .ov-tabs { position: static; }
   .ov-tabs::before { display: none; }
 }
+/* A phone has the header's Outline tab and the book's ⋮ menu (Details): no second bar under it */
+@media (max-width: 700px) { .ov-tabs { display: none; } }
 
 /* Retire built plans: the plan's mark and Retire, the folded Retired shelf, an edition's Built from */
 .rt-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
@@ -3966,8 +3991,20 @@ button.ola-name:hover { background: var(--surface-hover); border-radius: 6px; }
 .fg-count { font: 600 11px var(--font-body); color: var(--muted, #6b6b6b); white-space: nowrap; }
 .fg-guide { margin: 2px 0 8px; color: var(--muted, #6b6b6b); font-size: 12.5px; }
 .fg-where { margin: 0 0 6px; }
-.bd-chapter-label { flex-wrap: wrap; }
-.bd-chapter-label .fg-count { flex-basis: 100%; white-space: normal; }
+/* Every open chapter's header has one layout at every width: ⋮ · name (one line, … when it is cut) · count on the first row,
+   the "fields with no source" line under the name. The first row has a fixed height and the buttons hang from the top, so
+   a short chapter and a long one put their ⋮, ‹, name and rule at the same heights. */
+.bd-chapter { align-items: flex-start; }
+.bd-chapter-fold, .bd-chapter-add, .bd-grip-head { align-self: flex-start; margin-top: 1px; }
+.bd-chapter-add { margin-top: 0; }
+.bd-chapter-label {
+  display: grid; grid-template-columns: auto minmax(0, max-content) auto; grid-template-rows: 26px auto; align-items: center;
+  column-gap: 8px; flex: 0 1 auto; min-width: 0;
+}
+.bd-chapter-label .ch-more { grid-column: 1; grid-row: 1; }
+.bd-chapter-label .bd-chapter-namebox { grid-column: 2; grid-row: 1; }
+.bd-chapter-label .bd-chapter-count { grid-column: 3; grid-row: 1; }
+.bd-chapter-label .fg-count { grid-column: 2 / -1; grid-row: 2; white-space: normal; justify-self: start; }
 .ol-pills .fg-count { align-self: center; padding: 0 4px; }
 .fg-sheet .fg-why, .fg-sheet .fg-fix { margin: 6px 0; font-size: 15px; line-height: 1.4; }
 .fg-sheet .fg-hint { margin: 6px 0 12px; font-size: 12px; color: var(--text-muted); }
@@ -4014,17 +4051,28 @@ button.ol-field.has-gap:hover, button.ol-field.has-gap:focus-visible { backgroun
 .pr-query span { flex: 1 1 220px; }
 .pr-query .sheet-btn[aria-pressed="true"] { font-weight: 700; }
 
+/* A one-slice chapter is a narrow column: on a computer its name gets the room. The count is clipped away (it stays in the DOM and as the
+   count's tooltip), the ⠿ grip shows on hover or focus over the name's end, and ＋ sits at the far right. The name may take two lines. */
+@media (min-width: 481px) {
+  .bd-chapter-narrow .bd-chapter-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bd-chapter-narrow .bd-grip-head { position: absolute; right: 34px; top: 0; z-index: 3; opacity: 0; background: var(--surface); transition: opacity .12s; }
+  .bd-chapter-narrow:hover .bd-grip-head, .bd-chapter-narrow:focus-within .bd-grip-head { opacity: 1; }
+  .bd-chapter-narrow .bd-chapter-label { grid-template-rows: minmax(26px, auto) auto; align-items: start; }
+  .bd-chapter-narrow .bd-chapter-label .ch-more { align-self: start; margin-top: 3px; }
+  .bd-chapter-narrow .bd-chapter-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; line-height: 1.1; margin-top: 1px; }
+  .bd-chapter-narrow .bd-chapter-label { flex: 1 1 0; grid-template-columns: auto minmax(0, max-content) 1fr; }
+}
+
 /* ═══════════ PHONES: THE OPEN CHAPTER HEADER ON ONE ROW ═══════════ */
-/* ⠿ ‹ ⋮ name ＋ share one row; the name takes up to two lines (no hover to unfurl it here); the slice count and the
-   "fields with no source" line sit under the name, at its left edge. The small buttons keep a 40px tap area. */
+/* ⠿ ‹ ⋮ name ＋ share one row; the name keeps to one line (… when cut; its full name is the tooltip and the chapter menu's title);
+   the slice count and the "fields with no source" line sit under the name, at its left edge. The small buttons keep a 40px tap area. */
 @media (max-width: 480px) {
-  .bd-chapter { align-items: center; gap: 4px; }
-  .bd-chapter-label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 2px; align-items: start; align-content: center; flex: 1 1 0; min-width: 0; min-height: 40px; position: relative; z-index: 1; }
-  .bd-chapter-label .ch-more { grid-column: 1; grid-row: 1; align-self: start; padding: 0 3px 0 0; line-height: 1.1; height: 1.1em; font-size: 17px; }
-  .bd-chapter-label .bd-chapter-namebox { grid-column: 2; grid-row: 1; }
-  .bd-chapter-label .bd-chapter-count, .bd-chapter-label .fg-count { grid-column: 2; margin-top: 2px; }
-  .bd-chapter-label .fg-count { flex-basis: auto; }
-  .bd-chapter-name { font-size: 17px; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+  .bd-chapter { gap: 4px; }
+  .bd-chapter-label { flex: 1 1 0; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 26px auto auto; column-gap: 2px; align-content: start; min-height: 40px; position: relative; z-index: 1; }
+  .bd-chapter-label .ch-more { padding: 0 3px 0 0; line-height: 1; font-size: 17px; }
+  .bd-chapter-label .bd-chapter-count { grid-column: 2; grid-row: 2; }
+  .bd-chapter-label .fg-count { grid-column: 2; grid-row: 3; margin-top: 2px; }
+  .bd-chapter-name { font-size: 17px; }
   .bd-chapter-add { margin-left: 0; }
   .bd-grip-head, .bd-chapter-fold, .bd-chapter-add { position: relative; }
   .bd-grip-head::after, .bd-chapter-fold::after, .bd-chapter-add::after { content: ''; position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; transform: translate(-50%, -50%); }
@@ -4195,9 +4243,7 @@ body.pad-mode { overflow: hidden; }
 .pad-note[data-colour="screen"] { width: 240px; height: auto; min-height: 150px; padding: 0; align-items: stretch; justify-content: flex-start; text-align: left; background: #fff; color: #2b241c; border: 1px solid #b4ad9e; border-radius: 6px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08), 0 8px 14px -8px rgba(60, 40, 10, 0.4); }
 .pad-note[data-colour="screen"] .pad-note-input { margin: 10px 12px; width: calc(100% - 24px); text-align: left; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .pad-wire { width: 100%; display: flex; flex-direction: column; text-align: left; color: #2b241c; font: 400 11px/1.3 var(--font-body); }
-.pad-wire-bar { display: flex; align-items: center; gap: 8px; padding: 0 8px; height: 22px; flex: none; background: #ece8df; border-bottom: 1px solid #c9c2b3; }
-.pad-wire-dots { display: flex; gap: 3px; }
-.pad-wire-dots i { width: 6px; height: 6px; border-radius: 50%; background: #bdb6a6; }
+.pad-wire-bar { display: flex; align-items: center; padding: 0 10px; height: 22px; flex: none; border-bottom: 1px solid #c9c2b3; }
 .pad-wire-title { font-weight: 700; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pad-wire-body { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; }
 .pad-wire[data-empty="true"] .pad-wire-body { min-height: 60px; }
@@ -4546,6 +4592,16 @@ body.browsing-shared.header-hidden:not(.library-mode) .header > .sc-banner { dis
 .burger-menu { display: flex; align-items: center; gap: 6px; }
 .sy-pill { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 13px var(--font-body); cursor: pointer; white-space: nowrap; }
 .sy-pill.on .sy-pill-initial { font-weight: 800; }
+.sy-pill { position: relative; }
+/* Inside a book: how saving goes is the chip's border, a 2px ring (green saved, amber saving, red not saved); a check-out mark shows when the book is checked out to you */
+.sy-pill[data-ring="ok"] { border: 2px solid var(--status-ok); }
+.sy-pill[data-ring="pending"] { border: 2px solid var(--status-pending); }
+.sy-pill[data-ring="error"] { border: 2px solid var(--status-error); }
+.sy-pill-holds { font-size: 13px; margin-left: -2px; color: var(--text-muted); }
+/* The account sheet's "This book" rows: who has it, whether it is saved, whether it hears changes live */
+.sy-book-rows { display: grid; gap: 8px; margin: 4px 0 14px; }
+.sy-book-rows .sy-chip { display: flex; align-items: center; gap: 8px; width: 100%; max-width: none; padding: 11px 14px; font-size: 14px; text-align: left; white-space: normal; }
+.sy-book-rows .sy-chip .sy-chip-text { display: inline; }
 @media (max-width: 480px) {
   .sy-pill { padding: 0 9px; }
   .sy-pill .sy-pill-text { display: none; }
@@ -4578,3 +4634,7 @@ button.snap-thumb { cursor: pointer; } /* feature: component-snapshots */
 .spx-actions { display: flex; flex-direction: column; gap: 8px; } /* feature: screen-pictures */
 .spx-current { align-self: center; width: 120px; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); line-height: 0; cursor: zoom-in; } /* feature: screen-pictures */
 .od-item > .spx-row { margin: 2px 0 6px 52px; }  /* feature: screen-pictures */
+.ss-image { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: 0 0 auto; width: 96px; aspect-ratio: 4 / 3; box-sizing: border-box; padding: 4px; border: 1.5px solid #8f877a; border-radius: 4px; background: #f3f1ec; color: #8f877a; } /* feature: screen-select */
+.ss-image-icon { width: 38%; height: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; } /* feature: screen-select */
+.ss-image-caption { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; color: #5a5144; } /* feature: screen-select */
+.ss-image[data-dim="true"] { opacity: 0.45; } /* feature: screen-select */

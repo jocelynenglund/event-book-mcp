@@ -10,3 +10,6 @@ let read = () => null;
 import('../house/house.command.js').then(m => { read = m.theHouse; }, () => { /* no house feature: no house */ });
 
 export const houseNow = () => { try { return read(); } catch (e) { return null; } };
+
+// The colophon's tap: the house's register, when there is a house feature
+export const openRegisterNow = () => import('../house/index.js').then(m => m.openRegister(), () => { /* no house feature */ });

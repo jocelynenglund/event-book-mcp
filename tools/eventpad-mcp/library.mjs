@@ -49,14 +49,51 @@ export function scrub(text, ...tokens) {
   return out;
 }
 
-// An agent signs as ItsyBOT, with its session's name when it has one: the tool's `as`, else
-// EVENTPAD_AGENT_NAME (the MCP can't see Claude Code's session name), else plain "ItsyBOT"
+// The session label the agent gave with introduce {model, name}: kept in memory for this server process only
+let introduced = { model: '', name: '' };
+// An opaque id of this session (random per server process, new again with introduce): sent with every write and loan call, so the
+// library's checkout log tells two sessions of the same agent apart (feature: checkout-log)
+const newSession = () => 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); // feature: checkout-log
+let sessionId = newSession(); // feature: checkout-log
+export const sessionOf = () => sessionId; // feature: checkout-log
+export const introduce = ({ model = '', name = '' } = {}) => {
+  introduced = { model: String(model ?? '').trim().slice(0, 30), name: String(name ?? '').trim().slice(0, 40) };
+  sessionId = newSession(); // feature: checkout-log
+  return introduced;
+};
+
+// An agent signs as ItsyBOT, with its session's name and model when it has them: the tool's `as` (which wins
+// alone), else introduce's name or EVENTPAD_AGENT_NAME (the MCP can't see Claude Code's session name) and the
+// introduced model, else plain "ItsyBOT". The whole label is at most 60 characters: the name gives way first.
 export const agentName = (as = null, env = process.env) => {
-  const n = String(as || env.EVENTPAD_AGENT_NAME || '').trim().slice(0, 40);
-  return n ? `ItsyBOT · ${n}` : 'ItsyBOT';
+  const explicit = String(as || '').trim().slice(0, 40);
+  if (explicit) return `ItsyBOT · ${explicit}`;
+  const model = introduced.model;
+  let name = (introduced.name || String(env.EVENTPAD_AGENT_NAME || '').trim()).slice(0, 40).trim();
+  const base = 'ItsyBOT';
+  if (!model) return name ? `${base} · ${name}` : base;
+  const room = 60 - `${base} · `.length - ` · ${model}`.length;
+  name = name.slice(0, Math.max(0, room)).trim();
+  return name ? `${base} · ${name} · ${model}` : `${base} · ${model}`;
+};
+
+// A comment's nickname is capped at 24 characters by the app (MAX_NICKNAME), so a comment is signed with the
+// name only, never the model: "ItsyBOT · Codex". The model shows on loans, the press and edits.
+const COMMENT_NICKNAME_MAX = 24;
+export const commentName = (as = null, env = process.env) => {
+  const explicit = String(as || '').trim().slice(0, 40);
+  if (explicit) return `ItsyBOT · ${explicit}`.slice(0, COMMENT_NICKNAME_MAX).trim();
+  const name = (introduced.name || String(env.EVENTPAD_AGENT_NAME || '').trim()).slice(0, 40).trim();
+  return (name ? `ItsyBOT · ${name}` : 'ItsyBOT').slice(0, COMMENT_NICKNAME_MAX).trim();
 };
 // The device an agent connects as (its loans read "On loan to ItsyBOT · Harry")
 export const deviceName = (as = null, env = process.env) => agentName(as, env);
+
+// Every write and loan call says who makes it: the session's label and its id (feature: checkout-log). A body the server doesn't
+// know the fields of (an older server) ignores them.
+export const isWriteCall = (method, p) => method === 'POST' && /^\/models\/[^/]+\/(events|checkout|takeover|checkin)$/.test(String(p).split('?')[0]); // feature: checkout-log
+export const withWriter = (method, p, body, env = process.env) => // feature: checkout-log
+  isWriteCall(method, p) ? { ...(body || {}), label: agentName(null, env), session: sessionId } : body; // feature: checkout-log
 
 // POST /auth/verify's body
 export const verifyBody = (email, code, as = null, env = process.env) => ({ email, code: String(code).trim(), deviceName: deviceName(as, env), deviceKind: DEVICE_KIND });

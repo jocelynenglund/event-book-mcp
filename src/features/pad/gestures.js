@@ -13,6 +13,7 @@ import { S, $, clamp, MIN_ZOOM, MAX_ZOOM, HOLD_MS, AREA_HOLD_MS, MOVE_PX, DOUBLE
 import { stageBox, toWorld, applyView, drawBar, zoomAt } from './padViewport.js';
 import { showToast } from '../../ui/toast.js';
 import { endEdit, startNoteHere, linkSelected } from './noteEditing.js';
+import { bookHolderAction, checkOutHere } from '../sync/view.js';
 
 // ---------- gestures ----------
 
@@ -92,9 +93,8 @@ export function onDown(e) {
 function readOnlyToast(g) {
   if (g.toasted) return;
   g.toasted = true;
-  const chip = document.getElementById('syCheckout');
-  const out = chip?.dataset.syncAction === 'checkout';
-  showToast(out ? 'Read-only: check it out to move notes' : 'Read-only: this book can’t be changed here', out ? { action: 'Check out', onAction: () => chip.click() } : {});
+  const out = bookHolderAction() === 'checkout';
+  showToast(out ? 'Read-only: check it out to move notes' : 'Read-only: this book can’t be changed here', out ? { action: 'Check out', onAction: () => checkOutHere().catch(e => showToast(e.message || 'Could not check it out')) } : {});
 }
 
 // The rectangle starts where the press was

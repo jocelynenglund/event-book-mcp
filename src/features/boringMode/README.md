@@ -13,7 +13,7 @@ What changes (the playful look is untouched; off puts it back):
   `quietProjects.read.js`, a row narrows the shelves), **Activity** (the printing log: `quietActivity.read.js`), **In progress** (on the press:
   `quietInProgress.read.js`) and **To do** (the editor's tray: "Refine · 280 in 22 plans ›", `quietTodo.read.js`; each row goes where the slip goes).
 - **The shelves** → plain tables, Published / Drafts / (On loan / Shared with me) / Public library, each with its count and "Show all N →":
-  title, project, kind, edited, status, and a ⋮ that opens the book's details and actions (the same menu a spine's ⋯ opens). The row opens the
+  title, project, kind, **where** (▭ This device, ☁ Library, ✎ Checked out, ⇄ On loan to ‹holder›, ⚠ Not saved; a line under the title on a phone; `whereFacts()` in `sync/client.js`, no book read), edited, status, and a ⋮ that opens the book's details and actions (the same menu a spine's ⋯ opens). The row opens the
   book (`quietShelves.read.js`). The filter (All / Published / Drafts / Reference, tags, the project chip), the Retired shelf, the books not on
   this device and the Reference shelf are the home page's own components, restyled by the page.
 - Sans-serif throughout, only the app's tokens (so dark mode follows), no paper, stamps, typewriter, wood or tilt.
