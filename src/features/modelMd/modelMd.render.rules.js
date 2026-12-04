@@ -12,6 +12,7 @@ import { isScreenField } from '../screenSelect/screenSelect.label.js'; // featur
 import { screenFieldText } from '../screenSelect/screenSelect.rules.js'; // feature: screen-select
 import { mdDescriptionText, mdDescriptionLines } from '../stickyDescriptions/stickyDescriptions.format.js'; // feature: sticky-descriptions
 import { queryParametersOf } from '../viewQueries/queryFields.js';
+import { mdContextSuffix } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 const TYPE_WORD = { number: 'number', date: 'date', decimal: 'money', guid: 'id', boolean: 'bool', array: 'list', image: 'image' };
 const DEFAULT_NOTHING = 'accepted, changes nothing';
@@ -114,7 +115,9 @@ export function render(state, { notation = 'v1.1' } = {}) {
   const lines = [`# ${String(state.modelName || 'Untitled model').replace(/\n/g, ' ')}`];
   if (state.modelDescription) lines.push('', ...state.modelDescription.split('\n').filter(l => l.trim() && !/^#|^```/.test(l)));
   getBoardGroups(state).filter(g => g.slices.length).forEach(g => {
-    lines.push('', `## ${g.chapter?.name || 'Slices'}`, '', '```', g.slices.map(sliceBlock).join('\n\n'), '```');
+    let heading = g.chapter?.name || 'Slices';
+    heading += g.chapter ? mdContextSuffix(state, g.chapter.id) : ''; // feature: chapter-context
+    lines.push('', `## ${heading}`, '', '```', g.slices.map(sliceBlock).join('\n\n'), '```');
   });
   return `${lines.join('\n')}\n`;
 }

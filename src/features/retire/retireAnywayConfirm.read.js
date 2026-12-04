@@ -4,10 +4,12 @@
 // ===========================================
 
 import { projectState, sliceTitle } from '../../core/projections.js';
+import { externalSlice } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 export function retireAnywayConfirm(events, modelId = null) {
   const state = projectState(events);
-  const slices = state.sliceOrder.map(id => state.slices[id]).filter(Boolean);
+  let slices = state.sliceOrder.map(id => state.slices[id]).filter(Boolean);
+  slices = slices.filter(s => !externalSlice(state, s)); // feature: chapter-context
   const open = slices.filter(s => !s.built);
   const unconfirmed = open.map(s => sliceTitle(s, state));
   // What an agent noted for these slices (retire_plan evidence): shown with each, never a reason to retire

@@ -11,12 +11,14 @@ import { sliceProgress } from '../buildProgress/sliceProgress.read.js';
 import { alternateOfMarkExtra } from '../cloneSlice/alternateOfMark.read.js'; // feature: clone-slice
 import { sliceEndingsLabelExtra } from '../cloneSlice/sliceEndingsLabel.read.js'; // feature: clone-slice
 import { sliceStageExtra } from '../sliceStage/sliceStage.read.js'; // feature: slice-stage
+import { sliceWorkLinks } from '../workItemLinks/sliceWorkLinks.read.js'; // feature: work-item-links
 
 // What other features add to a slice's header: (state, slice) → { kind, view } or null (the header draws each, by its kind: board.parts.js)
 const headerExtraViews = [
   alternateOfMarkExtra, // feature: clone-slice
   sliceEndingsLabelExtra, // feature: clone-slice
   sliceStageExtra, // feature: slice-stage
+  sliceWorkLinks, // feature: work-item-links
 ];
 
 export const sliceTypeLabels = { SC: 'State change', SV: 'State view', AU: 'Automation' };

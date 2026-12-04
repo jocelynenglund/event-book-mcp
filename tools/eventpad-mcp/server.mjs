@@ -74,6 +74,9 @@ const flowsMcp = await import(new URL('features/alternateFlows/alternateFlows.mc
 const logMcp = await import(new URL('features/checkoutLog/checkoutLog.mcp.js', src)); // feature: checkout-log
 const splitMcp = await import(new URL('features/splitEndings/splitEndings.mcp.js', src)); // feature: split-endings
 const picturesMcp = await import(new URL('features/screenPictures/screenPictures.mcp.js', src)); // feature: screen-pictures
+const workLinksMcp = await import(new URL('features/workItemLinks/workItemLinks.mcp.js', src)); // feature: work-item-links
+const ccMcp = await import(new URL('features/chapterContext/chapterContext.mcp.js', src)); // feature: chapter-context
+const ccCommand = await import(new URL('features/chapterContext/chapterContext.command.js', src)); // feature: chapter-context
 const { modelMdTools } = await import(new URL('features/modelMd/modelMd.mcp.js', src)); // feature: model-md
 const modelJson = await import(new URL('features/modelJson/modelJson.command.js', src)); // feature: model-json
 const sdMcp = await import(new URL('features/stickyDescriptions/stickyDescriptions.mcp.js', src)); // feature: sticky-descriptions
@@ -336,7 +339,9 @@ function outline({ chapter, scenarios = false } = {}) {
     const refined = g.slices.filter(s => s.refined).length;
     const part = st.parts.find(p => p.firstChapter === g.chapter?.id);
     if (part) lines.push('', `# Part: ${part.name}`);
-    lines.push('', `## ${g.chapter ? g.chapter.name : 'Not in a chapter'}${g.slices.length ? ` · ${pr.refinedLabel(refined, g.slices.length)}` : ''}`);
+    let tag = '';   // what a feature says after the chapter's name
+    if (g.chapter) tag = ccMcp.contextTagText(st, g.chapter.id); // feature: chapter-context
+    lines.push('', `## ${g.chapter ? g.chapter.name : 'Not in a chapter'}${tag}${g.slices.length ? ` · ${pr.refinedLabel(refined, g.slices.length)}` : ''}`);
     if (g.chapter) lines.push(...og.chapterGoalsLines(st, g.chapter.id)); // feature: outline-goals
     g.slices.forEach(s => {
       const els = shownStickies(st, s);
@@ -376,7 +381,7 @@ const gapLines = (st, sliceId) => {
   const mine = gaps.filter(g => g.sliceId === sliceId), prose = tidy.filter(t => t.sliceId === sliceId);
   return mine.length || prose.length ? ['   Open questions (information completeness: a planning guide, not a block):',
     ...mine.map(g => `   ? no source: ${g.sticky}${g.field === '(the event)' ? '' : `.${g.field}`}: ${g.why} (fix: ${g.fix})`),
-    ...prose.map(t => `   ? tidy: ${t.sticky}: fields written as prose (${t.fields.map(f => `"${f}"`).join(', ')}) (fix: tidy|${t.elementId})`)] : [];
+    ...prose.map(t => `   ? tidy: ${t.sticky}: field names with notes in them (${t.fields.map(f => `"${f}"`).join(', ')}) (fix: tidy|${t.elementId})`)] : [];
 };
 // "2 open questions", for the reply to an edit: what the slices it touched are missing (empty when nothing is)
 const gapNote = (st, sliceIds) => { const text = fsrc.completenessText(fsrc.gapCount(st, sliceIds), fsrc.tidyCount(st, sliceIds)); return text ? `\n${text} (a planning guide, not a block: the outline lists them, fix_gaps offers the fixes)` : ''; };
@@ -1330,8 +1335,8 @@ const tools = [
     inputSchema: { type: 'object', properties: { chapter: S, scenarios: { type: 'boolean' } } }, run: outline },
   { name: 'add_steps', edits: true,
     description: 'Add steps to a chapter (made if new), in order. The reply names each new slice (S-number and #ref) and ends with "Numbering changed:" listing every slice it shifted (S7 → S8 <title> (#ref)): use the ref from then on. Each step: kind "do" (screen?, command, event|events), "see" (events, readModel, list?, screen?) or "auto" (when? event, external?, using? readModel, todo?, processor, command, result|events). An event is a name or {name, storage?, table?, external?, published?, to?}: storage {kind, name?} says the event is not saved as events but kept elsewhere: kind is free text ("table", "config", "document", "legacy table"…), name the table or file (e.g. {kind: "config", name: "pricing.json"}); every kind is drawn the same brown way and is a source of fields; table: "<name>" is the older way to say a legacy table; external says another system records it (inbound), published: true marks one of OUR events as an integration event, published to other systems (outbound, a contract: its fields are what they rely on; an external event cannot also be published) and to: ["Billing", "CRM"] names who consumes it; on a do or see step with one event, storage / table / published / to beside it are shorthand (external: true also for several). list: true on a see step makes the read model a list of rows. Marks are set once on a reused sticky. Optional per step: name, fields (e.g. "orderId, size, items[]"; go on its command/event or read model; "orderRef ← Order placed.orderId" (or <-) is the field orderRef, which comes from the field orderId of the sticky Order placed, already in the book: it is mapped, so it has a source; a read-model field written ?name is a query parameter: the caller asks the view with it, so it needs no event source), screenFields (on a step with a screen: the screen\'s own fields, e.g. "guests []{Guest List}, size (){Sizes}, <requestId>, email*, note?": X []{View} picks many from the view called View, X (){View} picks one, <x> is hidden (carried into the command, never shown), x* is required and x? optional; a view that isn\'t in the book is a gap), description, scenarios: [...] (Given/When/Then scenarios added to that slice in the same call, the shape add_scenarios takes). Any other key on a step is an error that lists the accepted ones: nothing is dropped silently, and nothing is added when one is wrong. Stickies with the same name are reused.',
-    inputSchema: { type: 'object', properties: { chapter: S, steps: { type: 'array', items: { type: 'object' } } }, required: ['steps'] },
-    run: ({ chapter, steps }) => {
+    inputSchema: { type: 'object', properties: { chapter: S, context: { ...S, description: 'Optional: the context (system or module) to put the chapter in' }, steps: { type: 'array', items: { type: 'object' } } }, required: ['steps'] },
+    run: ({ chapter, steps, ...rest }) => {
       notLiterature('steps');
       // Everything is checked before anything is added: a key it would drop, or a scenario it could not add, is an error
       steps.forEach((step, i) => {
@@ -1341,6 +1346,7 @@ const tools = [
         (step.scenarios || []).forEach(checkScenario);
       });
       const chId = chapterId(chapter);
+      if (rest.context) ccCommand.putChapterContext(chId, String(rest.context), false); // feature: chapter-context
       let made = 0;
       const ids = steps.map(s => { const id = addStep(s, chId); (s.scenarios || []).forEach(x => { addScenario(state().slices[id], x); made++; }); return id; });
       const st = state();
@@ -1453,7 +1459,7 @@ const tools = [
       if (refined === true) { const refused = c.markSliceRefined(s.id); if (refused) throw new Error(`${pr.sliceTitle(s, state())} can't be marked refined: ${refused}`); }
       return `Updated ${nameOf(state().slices[s.id])}.${scenariosNow(state().slices[s.id])}${readsNote}`;
     } },
-  { name: 'fix_gaps', description: 'The information completeness gaps of the open model (a slice, a chapter, or the whole book), each with its why and its one-tap fixes, every fix named by an id for apply_fix: add a field to the sticky it comes from, put a command\'s field on its screen (screenfield|<screen>|<field>), hide it there (screenhidden|<screen>|<field>: the page carries it) or mark it generated by the system (generated|<command>|<field>; the likeliest of the three is listed first), draw an event into a slice, read an existing view (an automation: readview|<processor>|<read model>, instead of waking on its trigger event), set it by the system, remove it, map a field from another sticky\'s field (map|<sticky>|<field>: say which with map|<sticky>|<field>|<from sticky>|<from field>, or use map_field), or tidy fields written as prose (pages[] (pageId, finishedAt) split on its commas), or split a slice that shows alternate outcomes ("A and B look like alternate outcomes": splitendings|<slice>, "Split into endings", the same as split_endings), or merge two stickies of one type and one name ("Two stickies are both called X": merge|<keeper>|<twin>, "Merge them": the keeper takes the place of the twin everywhere, gains its fields, and the twin goes; one undo). The same list the person sees when they tap the count in the app. Slices that are ☑ Refined are listed but apply_fix will not change them.',
+  { name: 'fix_gaps', description: 'The information completeness gaps of the open model (a slice, a chapter, or the whole book), each with its why and its one-tap fixes, every fix named by an id for apply_fix: add a field to the sticky it comes from, put a command\'s field on its screen (screenfield|<screen>|<field>), hide it there (screenhidden|<screen>|<field>: the page carries it) or mark it generated by the system (generated|<command>|<field>; the likeliest of the three is listed first), draw an event into a slice, read an existing view (an automation: readview|<processor>|<read model>, instead of waking on its trigger event), set it by the system, remove it, map a field from another sticky\'s field (map|<sticky>|<field>: say which with map|<sticky>|<field>|<from sticky>|<from field>, or use map_field), or tidy field names with notes in them (pages[] (pageId, finishedAt) split on its commas; "name = how"; "name (optional)"), keeping the names and moving the notes onto them, or split a slice that shows alternate outcomes ("A and B look like alternate outcomes": splitendings|<slice>, "Split into endings", the same as split_endings), or merge two stickies of one type and one name ("Two stickies are both called X": merge|<keeper>|<twin>, "Merge them": the keeper takes the place of the twin everywhere, gains its fields, and the twin goes; one undo). The same list the person sees when they tap the count in the app. Slices that are ☑ Refined are listed but apply_fix will not change them.',
     inputSchema: { type: 'object', properties: { slice: S, chapter: S }, required: [] },
     run: ({ slice, chapter } = {}) => {
       const st = state();
@@ -1477,7 +1483,7 @@ const tools = [
       });
       return lines.join('\n');
     } },
-  { name: 'apply_fix', edits: true, description: 'Do one fix from fix_gaps (its id as the list gives it): add the field to the sticky it comes from, put it on the screen, hide it on the screen, mark it generated, draw the event into the slice, set the field by the system (how: new id, the clock, computed from…), remove the field, or tidy fields written as prose. One undo-able step, the same code the buttons in the app run. Never changes a slice that is ☑ Refined (only the person does) and says so.',
+  { name: 'apply_fix', edits: true, description: 'Do one fix from fix_gaps (its id as the list gives it): add the field to the sticky it comes from, put it on the screen, hide it on the screen, mark it generated, draw the event into the slice, set the field by the system (how: new id, the clock, computed from…), remove the field, or tidy field names with notes in them (keeps the names, moves the notes onto them). One undo-able step, the same code the buttons in the app run. Never changes a slice that is ☑ Refined (only the person does) and says so.',
     inputSchema: { type: 'object', properties: { fix: S, how: S }, required: ['fix'] },
     run: ({ fix, how }) => {
       const label = fixl.fixList(state(), { all: true }).groups.flatMap(g => g.rows).flatMap(r => r.fixes).find(f => f.id === fix)?.label || fix;
@@ -1627,6 +1633,8 @@ const tools = [
   cloneMcp.cloneSliceTool({ findSlice, nameOf, S }), // feature: clone-slice
   ...publicMcp.publicLibraryTools({ api, connected: () => !!token(), app: APP, kept: keptBooks, stateOf: serverStateOf }), // feature: public-library
   splitMcp.splitEndingsTool({ findSlice, nameOf, S }), // feature: split-endings
+  ...workLinksMcp.workItemLinkTools({ state, findSlice, nameOf, S }), // feature: work-item-links
+  ...ccMcp.chapterContextTools({ state, S }), // feature: chapter-context
   ...picturesMcp.screenPictureTools({ state, findSlice, pickByKind, S, KIND, titleOf: (s, st) => pr.sliceTitle(s, st) }), // feature: screen-pictures
   flowsMcp.alternateFlowsTool(), // feature: alternate-flows
   logMcp.checkoutLogTool({ S, // feature: checkout-log
@@ -1879,7 +1887,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.34.0' },
+      serverInfo: { name: 'eventpad', version: '0.36.0' },
       instructions: 'Start: call introduce {model} first, so Jocelyn sees which model is working (shown on loans, the press and edits). Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
   }
   if (method === 'ping') return reply(id, {});

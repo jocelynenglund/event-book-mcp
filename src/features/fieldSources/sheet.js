@@ -1,7 +1,7 @@
 // ===========================================
 // FIELD SOURCES - The sheets a ⚠ and a count open
 // Tap a field's ⚠ (on the board, the slice page, the Outline's chips): why it has no source, the fix, and Set by
-// the system…, which asks how and records it; Comes from… maps it to another sticky's field; Trace follows it through the book. A piece of a field written as prose opens the tidy sheet instead.
+// the system…, which asks how and records it; Comes from… maps it to another sticky's field; Trace follows it through the book. A piece of a field name with a note in it opens the tidy sheet instead.
 // Tap a count (a chapter's, a slice's): the fix list, every gap with its one-tap fixes (Add the field where it comes
 // from, Draw the event in, Set by the system…, Remove it), and Copy for an agent. A fix is one undo-able step; the
 // list draws again without it. No browser dialogs. A read-only book shows the why and the fix only.

@@ -8,10 +8,12 @@
 
 import { projectState } from '../../core/projections.js';
 import { appOfPlan } from '../buildVersions/rules.js';
+import { externalSlice } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 export function readyToRetire(events, modelId = null) {
   const state = projectState(events);
-  const slices = state.sliceOrder.map(id => state.slices[id]).filter(Boolean);
+  let slices = state.sliceOrder.map(id => state.slices[id]).filter(Boolean);
+  slices = slices.filter(s => !externalSlice(state, s)); // feature: chapter-context
   const built = slices.filter(s => s.built);
   const retired = state.retired;
   const full = slices.length > 0 && built.length === slices.length;

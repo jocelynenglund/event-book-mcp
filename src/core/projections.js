@@ -14,6 +14,8 @@ import { projectCloneSlice } from '../features/cloneSlice/cloneSlice.projection.
 import { projectScreenSelect } from '../features/screenSelect/screenSelect.projection.js'; // feature: screen-select
 import { projectScreenPictures } from '../features/screenPictures/screenPictures.projection.js'; // feature: screen-pictures
 import { projectStickyDescriptions } from '../features/stickyDescriptions/stickyDescriptions.projection.js'; // feature: sticky-descriptions
+import { projectWorkItemLinks } from '../features/workItemLinks/workItemLinks.projection.js'; // feature: work-item-links
+import { projectChapterContext } from '../features/chapterContext/chapterContext.projection.js'; // feature: chapter-context
 import { projectStoredElsewhere } from '../features/storedElsewhere/storedElsewhere.projection.js'; // feature: stored-elsewhere
 import { chapterMoved, chaptersArranged, partStarted, partRenamed, partRemoved, chapterRemoved, layoutByName, layoutOnSnapshot } from '../features/arrange/arrangement.js';
 
@@ -857,6 +859,8 @@ function replay(eventStream) {
     projectStoredElsewhere(state, event); // feature: stored-elsewhere
     projectScreenSelect(state, event); // feature: screen-select
     projectScreenPictures(state, event); // feature: screen-pictures
+    projectWorkItemLinks(state, event); // feature: work-item-links
+    projectChapterContext(state, event); // feature: chapter-context
     projectStickyDescriptions(state, event); // feature: sticky-descriptions
   }
 

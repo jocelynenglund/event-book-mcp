@@ -38,6 +38,7 @@ export function showKindCard(swatch, state, editable) {
 export function openGuide(state, editable) {
   hideKindCard();
   openBoardSheet(guideBox(guideView(state, { editable })));
+  document.querySelector('#boardSheet .sheet')?.scrollTo(0, 0);   // the sheet keeps its scroll from the last time: the guide opens at its title
 }
 
 // A press on a swatch held for HOLD_MS (touch): the card, and `held()` says the press was one, so the tap or drag it would be is not

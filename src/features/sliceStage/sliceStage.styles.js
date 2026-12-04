@@ -2,15 +2,15 @@
 // Kept in this folder, not in styles.css, so removing the folder removes the look too. A small folder tab on the top edge, to the right.
 
 const CSS = `
-:root { --stage-muted: var(--text-muted); --stage-refined: var(--accent); --stage-building: #1d6fa5; --stage-done: #1a8f4a; --stage-look: #c0392b; --stage-ink: var(--accent-text); }
+:root { --stage-muted: var(--text-muted); --stage-refined: var(--ink-fill); --stage-building: #1d6fa5; --stage-done: #1a8f4a; --stage-look: #c0392b; --stage-ink: var(--ink-on); }
 .ss-tab { font: 700 10px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; cursor: pointer;
   border: 1px solid var(--stage-c, var(--stage-muted)); border-radius: 0 0 6px 6px; border-top: 0; background: var(--surface); color: var(--stage-c, var(--stage-muted));
   padding: 3px 8px 3px; display: inline-flex; align-items: center; gap: 4px; }
 .ss-tab[data-stage="sketch"], .ss-tab[data-stage="toRefine"] { --stage-c: var(--stage-muted); border-style: dashed; }
 .ss-tab[data-stage="refined"] { --stage-c: var(--stage-refined); background: var(--stage-refined); color: var(--stage-ink); }
-.ss-tab[data-stage="building"] { --stage-c: var(--stage-building); background: var(--stage-building); color: #fff; }
-.ss-tab[data-stage="built"], .ss-tab[data-stage="verified"] { --stage-c: var(--stage-done); background: var(--stage-done); color: #fff; }
-.ss-tab[data-stage="needsLook"] { --stage-c: var(--stage-look); background: var(--stage-look); color: #fff; }
+.ss-tab[data-stage="building"] { --stage-c: var(--stage-building); background: var(--stage-building); color: var(--stage-on, #fff); }
+.ss-tab[data-stage="built"], .ss-tab[data-stage="verified"] { --stage-c: var(--stage-done); background: var(--stage-done); color: var(--stage-on, #fff); }
+.ss-tab[data-stage="needsLook"] { --stage-c: var(--stage-look); background: var(--stage-look); color: var(--stage-on, #fff); }
 .ss-mark { font-weight: 700; opacity: .85; }
 /* On the board: hangs down from the top edge of the slice's header, inside it, at the right (Jocelyn: it stuck out over the chapter's name) */
 .bd-head { position: relative; }

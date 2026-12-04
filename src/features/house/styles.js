@@ -111,72 +111,72 @@ body.hs-banner-on .lb-jump { top: calc(var(--header-h, 56px) + var(--lb-head-h, 
 .dd-scrim { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: auto; padding: 24px 12px; background: rgba(43, 36, 28, .55); }
 .dd { --dd-ink: #1f2433; --dd-red: #b3382b; --dd-paper: #f8f0dc; --dd-type: 'Special Elite', 'Courier Prime', ui-monospace, monospace; width: min(720px, 100%); }
 .dd-paper { position: relative; color: var(--dd-ink); font: 400 15.5px/2.15 var(--dd-type); padding: 84px 40px 30px; border-radius: 3px; overflow: hidden;
-  background: radial-gradient(ellipse at 20% 10%, rgba(255, 255, 255, .6), transparent 50%), radial-gradient(ellipse at 90% 95%, rgba(150, 110, 50, .18), transparent 55%),
+  background: radial-gradient(ellipse at 20% 10%, var(--c-bg-ffffff-a06), transparent 50%), radial-gradient(ellipse at 90% 95%, rgba(150, 110, 50, .18), transparent 55%),
     repeating-linear-gradient(0deg, rgba(120, 90, 40, .025) 0 1px, transparent 1px 3px), var(--dd-paper);
   box-shadow: 0 1px 0 #fff8e6 inset, 0 0 0 1px #d8c8a2, 0 2px 0 #e9dcbc, 0 3px 0 #cdbb92, 0 30px 50px -18px rgba(0, 0, 0, .65); }
 .dd-paper::before { content: ""; position: absolute; inset: 12px; border: 1px solid rgba(60, 45, 25, .35); outline: 1px solid rgba(60, 45, 25, .2); outline-offset: 3px; pointer-events: none; }
 .dd-paper > * { position: relative; }
 .dd-paper > .dd-wm, .dd-paper > .dd-rubber, .dd-paper > .dd-done { position: absolute; }
-.dd-wm { left: 50%; top: 52%; width: 430px; margin: -215px 0 0 -215px; opacity: .07; pointer-events: none; color: #3a2f1e; }
-.dd-wm text { fill: #3a2f1e; font: italic 700 62px var(--font-display); }
-.dd-sub { text-align: center; font-size: 12px; letter-spacing: .2em; color: #6a5d44; line-height: 1.4; margin: 6px 0 10px; }
+.dd-wm { left: 50%; top: 52%; width: 430px; margin: -215px 0 0 -215px; opacity: .07; pointer-events: none; color: var(--c-fg-3a2f1e); }
+.dd-wm text { fill: var(--c-bg-3a2f1e); font: italic 700 62px var(--font-display); }
+.dd-sub { text-align: center; font-size: 12px; letter-spacing: .2em; color: var(--c-fg-6a5d44); line-height: 1.4; margin: 6px 0 10px; }
 .dd-title { margin: 2px 0 4px; font: 400 26px/1.1 var(--dd-type); letter-spacing: .28em; text-align: center; text-transform: uppercase; color: var(--dd-ink); }
 .dd-rule { height: 6px; border-top: 1px solid var(--dd-ink); border-bottom: 2px solid var(--dd-ink); margin: 6px 0 14px; opacity: .7; }
 .dd-text { margin: 0 0 4px; }
-.dd-f { font: 400 15.5px var(--dd-type); color: #16305f; background: none; border: 0; border-bottom: 1.5px dotted #6a5d44; border-radius: 0; padding: 0 3px; outline: 0; text-align: center; min-width: 0; max-width: 100%; }
-.dd-f::placeholder { color: #a89c80; }
-.dd-f:focus { background: rgba(255, 235, 160, .45); }
+.dd-f { font: 400 15.5px var(--dd-type); color: var(--c-fg-16305f); background: none; border: 0; border-bottom: 1.5px dotted var(--c-bd-6a5d44); border-radius: 0; padding: 0 3px; outline: 0; text-align: center; min-width: 0; max-width: 100%; }
+.dd-f::placeholder { color: var(--c-fg-a89c80); }
+.dd-f:focus { background: var(--c-bg-ffeba0-a045); }
 .dd-stamps { display: inline-flex; gap: 6px; vertical-align: middle; align-items: center; flex-wrap: wrap; }
-.dd-chip { box-sizing: border-box; min-width: 34px; height: 30px; border: 1.5px solid #6a5d44; border-radius: 2px; padding: 0 5px; background: none; color: var(--dd-ink); display: inline-grid; place-items: center; cursor: pointer; }
+.dd-chip { box-sizing: border-box; min-width: 34px; height: 30px; border: 1.5px solid var(--c-bd-6a5d44); border-radius: 2px; padding: 0 5px; background: none; color: var(--dd-ink); display: inline-grid; place-items: center; cursor: pointer; }
 .dd-letters input { width: 3.1ch; border: 0; background: none; outline: 0; padding: 0; margin: 0; text-align: center; color: inherit; font: 700 14px var(--dd-type); text-transform: uppercase; }
 .dd-stamp { box-sizing: border-box; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--c); background: none; display: inline-grid; place-items: center; transform: rotate(var(--r, 0deg)); cursor: pointer; }
 .dd-stamp i { width: 16px; height: 16px; border-radius: 50%; background: var(--c); }
-.dd-stamp[data-deed-colour="cream"] { border-color: #a89868; }
+.dd-stamp[data-deed-colour="cream"] { border-color: var(--c-bd-a89868); }
 .dd-stamp.on { box-shadow: 0 0 0 2px var(--dd-paper), 0 0 0 3.5px var(--dd-ink); }
-.dd-preview { float: right; width: 196px; margin: 0 0 6px 14px; text-align: center; font: 400 10.5px/1.3 var(--dd-type); letter-spacing: .1em; color: #6a5d44; text-transform: uppercase; --k: 1; }
-.dd-pvwall { position: relative; width: 196px; height: 150px; overflow: hidden; border: 1px solid #cdbb92; border-radius: 2px; background: rgba(255, 255, 255, .35); }
+.dd-preview { float: right; width: 196px; margin: 0 0 6px 14px; text-align: center; font: 400 10.5px/1.3 var(--dd-type); letter-spacing: .1em; color: var(--c-fg-6a5d44); text-transform: uppercase; --k: 1; }
+.dd-pvwall { position: relative; width: 196px; height: 150px; overflow: hidden; border: 1px solid var(--c-bd-cdbb92); border-radius: 2px; background: var(--c-bg-ffffff-a035); }
 .dd-pv.hs { position: absolute; left: 50%; top: 50%; width: 380px; margin: 0; --s: .5; transform: translate(-50%, -50%) scale(calc(var(--s) * var(--k)));
   font: 400 16px/1.2 var(--font-body); letter-spacing: normal; text-transform: none; color: var(--ink, inherit); pointer-events: none; }
 .dd-pv[data-style="hanging"] { --s: .44; }
 .dd-pvcap { margin-top: 4px; }
 .dd-ths { display: inline-flex; gap: 8px; vertical-align: middle; flex-wrap: wrap; }
-.dd-th { display: inline-block; text-align: center; padding: 4px 4px 2px; border: 1.5px solid #cdbb92; border-radius: 3px; background: rgba(255, 255, 255, .35); cursor: pointer;
-  font: 400 10px/1.2 var(--dd-type); letter-spacing: .08em; color: #6a5d44; text-transform: uppercase; }
+.dd-th { display: inline-block; text-align: center; padding: 4px 4px 2px; border: 1.5px solid var(--c-bd-cdbb92); border-radius: 3px; background: var(--c-bg-ffffff-a035); cursor: pointer;
+  font: 400 10px/1.2 var(--dd-type); letter-spacing: .08em; color: var(--c-fg-6a5d44); text-transform: uppercase; }
 .dd-th svg { display: block; }
 .dd-th i { font-style: normal; display: block; margin-top: 2px; }
-.dd-th.on { border-color: #1f2433; box-shadow: 0 0 0 2px #f8f0dc, 0 0 0 3.5px #1f2433; color: #1f2433; background: rgba(255, 255, 255, .6); }
+.dd-th.on { border-color: var(--c-bd-1f2433); box-shadow: 0 0 0 2px #f8f0dc, 0 0 0 3.5px #1f2433; color: var(--c-fg-1f2433); background: var(--c-bg-ffffff-a06); }
 .dd-rubber { top: 26px; right: 30px; transform: rotate(8deg); border: 3px double var(--dd-red); color: var(--dd-red); font: 700 11px/1.25 'Courier Prime', var(--dd-type); letter-spacing: .14em;
   text-align: center; padding: 5px 9px; opacity: .78; mix-blend-mode: multiply; border-radius: 4px; }
 .dd-rubber b { display: block; font-size: 15px; letter-spacing: .22em; }
 .dd-sig { display: flex; gap: 22px; align-items: flex-end; margin-top: 34px; flex-wrap: wrap; clear: both; }
 .dd-line { position: relative; flex: 1 1 220px; display: block; border-bottom: 1.5px solid var(--dd-ink); min-height: 40px; }
-.dd-line span { position: absolute; left: 0; top: -14px; font: 400 11px var(--dd-type); color: #7a6d52; line-height: 1.2; }
-.dd-sigink { width: 100%; box-sizing: border-box; border: 0; background: none; outline: 0; padding: 0 6px; font: 400 26px/1.5 'Homemade Apple', cursive; color: #16305f; transform: rotate(-3deg); transform-origin: left bottom; }
-.dd-sigink::placeholder { font: 400 14px var(--dd-type); color: #b3a687; transform: none; }
+.dd-line span { position: absolute; left: 0; top: -14px; font: 400 11px var(--dd-type); color: var(--c-fg-7a6d52); line-height: 1.2; }
+.dd-sigink { width: 100%; box-sizing: border-box; border: 0; background: none; outline: 0; padding: 0 6px; font: 400 26px/1.5 'Homemade Apple', cursive; color: var(--c-fg-16305f); transform: rotate(-3deg); transform-origin: left bottom; }
+.dd-sigink::placeholder { font: 400 14px var(--dd-type); color: var(--c-fg-b3a687); transform: none; }
 .dd-date { font-size: 14px; white-space: nowrap; }
 .dd-why { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--dd-red); }
 .dd-acts { display: flex; gap: 12px; justify-content: flex-end; align-items: center; margin-top: 18px; }
-.dd-signbtn { font: 400 22px 'Homemade Apple', cursive; padding: 8px 30px 6px; border-radius: 6px; border: 0; cursor: pointer; background: linear-gradient(#1f3a6e, #16285a); color: #f3e9c9;
+.dd-signbtn { font: 400 22px 'Homemade Apple', cursive; padding: 8px 30px 6px; border-radius: 6px; border: 0; cursor: pointer; background: linear-gradient(var(--c-bg-1f3a6e), var(--c-bg-16285a)); color: var(--c-fg-f3e9c9);
   box-shadow: 0 3px 0 #0d1838, 0 8px 14px -6px rgba(10, 20, 60, .7), inset 0 1px 0 rgba(255, 255, 255, .2); }
 .dd-signbtn:disabled { opacity: .45; cursor: not-allowed; box-shadow: 0 3px 0 #0d1838; }
-.dd-notnow { font: 400 14px var(--dd-type); background: none; border: 0; color: #6a5d44; text-decoration: underline dotted; cursor: pointer; padding: 8px; }
+.dd-notnow { font: 400 14px var(--dd-type); background: none; border: 0; color: var(--c-fg-6a5d44); text-decoration: underline dotted; cursor: pointer; padding: 8px; }
 .dd-done { display: none; left: 50%; top: 62%; transform: rotate(-14deg); border: 4px solid var(--dd-red); color: var(--dd-red); font: 700 38px/1 'Courier Prime', var(--dd-type); letter-spacing: .2em;
   padding: 6px 18px; opacity: .72; mix-blend-mode: multiply; border-radius: 6px; z-index: 3; margin-left: -120px; }
 .dd[data-stage="signed"] .dd-done { display: block; animation: dd-thud .35s ease-out; }
-.dd[data-stage="signed"] .dd-signbtn { background: linear-gradient(#3d7a4f, #2c5a3a); font: 400 17px var(--dd-type); padding: 10px 24px; box-shadow: 0 3px 0 #1c3a26; opacity: 1; cursor: default; }
+.dd[data-stage="signed"] .dd-signbtn { background: linear-gradient(var(--c-bg-3d7a4f), var(--c-bg-2c5a3a)); font: 400 17px var(--dd-type); padding: 10px 24px; box-shadow: 0 3px 0 #1c3a26; opacity: 1; cursor: default; }
 @keyframes dd-thud { from { transform: rotate(-14deg) scale(1.6); opacity: 0; } to { transform: rotate(-14deg) scale(1); opacity: .72; } }
 .sp { width: min(560px, 100%); }
 .sp-paper { padding: 40px 34px 24px; line-height: 1.6; }
 .sp-sec { clear: both; margin: 10px 0 0; }
-.sp-sec h3 { margin: 0 0 4px; font: 400 13px var(--dd-type); letter-spacing: .22em; text-transform: uppercase; color: #6a5d44; }
+.sp-sec h3 { margin: 0 0 4px; font: 400 13px var(--dd-type); letter-spacing: .22em; text-transform: uppercase; color: var(--c-fg-6a5d44); }
 .sp-colours { margin-top: 6px; font-size: 13px; }
-.sp-line { display: block; font-size: 13px; color: #6a5d44; margin: 2px 0; }
+.sp-line { display: block; font-size: 13px; color: var(--c-fg-6a5d44); margin: 2px 0; }
 .sp-line .dd-f { width: min(100%, 24ch); text-align: left; }
-.sp-save, .sp-rename { font: 400 14px var(--dd-type); padding: 6px 14px; border-radius: 3px; border: 1.5px solid var(--dd-ink); background: rgba(255, 255, 255, .5); color: var(--dd-ink); cursor: pointer; margin-top: 6px; }
+.sp-save, .sp-rename { font: 400 14px var(--dd-type); padding: 6px 14px; border-radius: 3px; border: 1.5px solid var(--dd-ink); background: var(--c-bg-ffffff-a05); color: var(--dd-ink); cursor: pointer; margin-top: 6px; }
 .sp-save:disabled { opacity: .4; cursor: not-allowed; }
 .sp-rename { margin-top: 0; }
 .sp .dd-acts { justify-content: space-between; }
-.hr-link { font: 400 13px var(--dd-type); background: none; border: 0; color: #6a5d44; text-decoration: underline dotted; cursor: pointer; padding: 8px; }
+.hr-link { font: 400 13px var(--dd-type); background: none; border: 0; color: var(--c-fg-6a5d44); text-decoration: underline dotted; cursor: pointer; padding: 8px; }
 .dd .hr-paper { padding: 78px 34px 24px; line-height: 1.7; min-height: 0; }
 .hr-paper .dd-title { font-size: 20px; letter-spacing: .18em; }
 .hr-lines { list-style: none; margin: 14px 0 6px; padding: 0; }
@@ -195,6 +195,14 @@ body.hs-banner-on .lb-jump { top: calc(var(--header-h, 56px) + var(--lb-head-h, 
   .dd-rubber { top: 12px; right: 12px; font-size: 9px; padding: 3px 6px; } .dd-rubber b { font-size: 12px; }
   .dd-paper::before { inset: 7px; } .dd-done { font-size: 26px; left: 50%; top: 72%; margin-left: -80px; }
   .dd-acts { flex-direction: row-reverse; justify-content: space-between; }
+}
+
+/* ----- evening paper (feature: appearance): the iron bracket gets a faint light edge on a dark page; the deed is dim parchment ----- */
+:root[data-theme="dark"] .hs-bracket { filter: drop-shadow(0 0 .7px rgba(232, 214, 176, .75)); }
+:root[data-theme="dark"] .dd { --dd-ink: #e9e1d0; --dd-red: #e8887c; --dd-paper: #2e2820; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hs-bracket { filter: drop-shadow(0 0 .7px rgba(232, 214, 176, .75)); }
+  :root:not([data-theme="light"]) .dd { --dd-ink: #e9e1d0; --dd-red: #e8887c; --dd-paper: #2e2820; }
 }
 `;
 

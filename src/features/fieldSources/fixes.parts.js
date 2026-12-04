@@ -59,6 +59,7 @@ export function tidySheetBody(view) {
     <div class="fg-sheet fx-sheet fx-tidy-sheet" data-component="Tidy sheet" data-key="${view.elementId}">
       <div class="fg-kicker">Information completeness</div>
       <div class="sheet-title">Tidy the fields of ${escapeHtml(view.sticky)}</div>
+      <p class="fg-hint fx-tidy-explain">Tidy keeps the names and moves the notes onto them.</p>
       <div class="fx-tidy-head"><span>Before</span><span>After</span></div>
       ${view.rows.map(r => `
       <div class="fx-tidy-row"><span class="fx-before">${escapeHtml(r.before)}</span><span class="fx-after">${r.after ? escapeHtml(r.after) : '<i>removed</i>'}</span>${r.note ? `<span class="fx-note">${escapeHtml(r.note)}</span>` : ''}</div>`).join('')}

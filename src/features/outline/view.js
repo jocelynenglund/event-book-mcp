@@ -27,6 +27,14 @@ import { outlineCanAddChapter } from './outlineCanAddChapter.read.js';
 import { outlineChapterFirst } from './outlineChapterFirst.read.js';
 import { outlineBookName } from './outlineBookName.read.js';
 import { outlineFoldAllState } from './outlineFoldAllState.read.js';
+import { chapterWorkLink } from '../workItemLinks/chapterWorkLink.read.js'; // feature: work-item-links
+import { chapterWorkLinkChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
+import { chapterContextTag } from '../chapterContext/chapterContextTag.read.js'; // feature: chapter-context
+import { chapterContextTagChip, outlineContextHeadingBand, groupByContextToggle } from '../chapterContext/chapterContext.parts.js'; // feature: chapter-context
+import { outlineContextHeading } from '../chapterContext/outlineContextHeading.read.js'; // feature: chapter-context
+import { outlineContextGroups } from '../chapterContext/outlineContextGroups.read.js'; // feature: chapter-context
+import { groupByContextOption } from '../chapterContext/groupByContextOption.read.js'; // feature: chapter-context
+import { groupedByContext } from '../chapterContext/chapterContext.sheet.js'; // feature: chapter-context
 import { outlineOpenCommentsCount } from './outlineOpenCommentsCount.read.js';
 import { outlineMoveTargets } from './outlineMoveTargets.read.js';
 import { outlineRow, outlineChapterHead, outlinePartHeading, outlineSearchBox, outlineToolbar, outlineAddButtons, outlineNewChapterButton, outlineChapterStart, outlineBookTitle,
@@ -245,7 +253,8 @@ export function renderOutline() {
   // Arrange mode (this device's): only the parts and chapters
   if (isArranging()) { renderArrange(container, state); pinOutline(); return; }
   const built = isBuildBook(getEventStream());
-  const layout = outlineLayout(state, { query, folded: isChapterFolded });
+  let layout = outlineLayout(state, { query, folded: isChapterFolded });
+  if (groupedByContext()) layout = outlineContextGroups(state, layout); // feature: chapter-context
   // A literature book's outline is its paragraphs and sentences: no scenarios, stickies or add steps
   if (layout.literature) { screenNow = { layout, rows: {} }; renderLiteratureOutline(container); return; }
   let extras = { top: '', chapter: () => '' };   // what other features put on top of the Outline and under each chapter's heading
@@ -271,16 +280,22 @@ export function renderOutline() {
     const heading = outlineChapterHeading(state, chapter, { built, searching: layout.searching });
     const head = chapter.loose
       ? (layout.hasChapters ? outlineChapterHead(heading) : '')
-      : outlineChapterHead(heading, { searching: layout.searching, bookmarked: isChapterBookmarked(chapter.id) });
+      : outlineChapterHead(heading, { searching: layout.searching, bookmarked: isChapterBookmarked(chapter.id),
+        links: chapterWorkLinkChip(chapterWorkLink(state, chapter.id)), // feature: work-item-links
+        context: chapterContextTagChip(chapterContextTag(state, chapter.id)), // feature: chapter-context
+      });
     const body = chapter.folded ? ''
       : chapter.rows.length
         ? chapter.rows.map(r => outlineRow(rows[r.slice.id], rowUi(rows[r.slice.id]))).join('')
         : `<div class="ol-empty">No slices yet — add the first step below, or move some here</div>`;
     const add = chapter.folded || selecting || layout.filtering ? '' : outlineAddButtons(outlineAddKinds(state, { chapterId: chapter.id || '' }));
-    const part = chapter.partHeading ? outlinePartHeading(partHeadingView(state, chapter.partHeading), { editable: !isReadOnly() }) : '';
+    let part = chapter.partHeading ? outlinePartHeading(partHeadingView(state, chapter.partHeading), { editable: !isReadOnly() }) : '';
+    if (chapter.contextGroup !== undefined) part = outlineContextHeadingBand(outlineContextHeading(state, chapter.contextGroup)); // feature: chapter-context
     return `${part}<section class="ol-section">${head}${builtChapterMark(builtChapter(state, chapter.id))}${extras.chapter(chapter)}${body}${add}</section>`;
   }).join('');
 
+  let groupToggle = '';   // a switch a feature adds to the toolbar
+  groupToggle = groupByContextToggle(groupByContextOption(state, { on: groupedByContext() })); // feature: chapter-context
   const moveBar = selecting ? outlineMoveBar({ ...outlineMoveTargets(state), selected: selected.size }) : '';
 
   // The search box is made once and kept, so typing never loses focus; the rest redraws
@@ -289,7 +304,7 @@ export function renderOutline() {
   container.querySelector('#olBody').innerHTML = `
     ${stageFilterChip(stageFilterNote())}
     ${extras.top}
-    ${outlineToolbar({ ...outlineToolbarOptions(state, layout, { arrangeable: canArrangeCurrent() }), showFields, selecting })}
+    ${outlineToolbar({ ...outlineToolbarOptions(state, layout, { arrangeable: canArrangeCurrent() }), showFields, selecting, groupToggle })}
     ${verifyLine(layout.verify)}
     ${roundsLine(layout.rounds)}
     ${first.chapterFirst ? outlineChapterStart(first) : sections || (layout.searching ? `<div class="ol-empty">Nothing matches "${escapeHtml(query)}"</div>` : !layout.sliceCount && staged() ? `<div class="ol-empty">No slices yet: start with the goal above, or add a chapter</div>` : staged() ? `<div class="ol-empty">${emptyText()}</div>` : '')}
@@ -304,7 +319,7 @@ export function renderOutline() {
 
 // Not checked out here: expanding, folding, fields and scenarios still open; a slice's row
 // opens its page, a scenario its slice's scenarios to read; anything that would change it does nothing
-const readOnlyReads = new Set(['field-gap', 'field-menu', 'field-trace', 'fix-list', 'chapter-menu', 'jump', 'open-slice', 'gwt', 'expand', 'collapse-all', 'comment', 'next-comment', 'testers', 'progress-history', 'verdict', 'verdict-save', 'nice', 'values-one', 'fields-one', 'fields', 'fold', 'search-clear', 'share-slice', 'add-scenario']);
+const readOnlyReads = new Set(['field-gap', 'field-menu', 'field-trace', 'fix-list', 'chapter-menu', 'jump', 'open-slice', 'gwt', 'expand', 'collapse-all', 'comment', 'next-comment', 'testers', 'progress-history', 'verdict', 'verdict-save', 'nice', 'values-one', 'fields-one', 'fields', 'fold', 'search-clear', 'share-slice', 'add-scenario', 'desc-more']);
 function readOnlyTap(a, t) {
   if (readOnlyReads.has(a)) return false;
   if (a === 'edit') { hideAllSheets(); openSliceMenu(t.dataset.slice); }   // read-only: only sharing
@@ -320,6 +335,15 @@ function handleClick(e) {
   const a = t.dataset.outlineAction;
   const id = t.dataset.slice;
   if (isReadOnly() && readOnlyTap(a, t)) return;
+  if (a === 'desc-more') {
+    // The full description in place (this slice only, not remembered): the wrap's data-open says which
+    const wrap = t.closest('.ol-desc-wrap');
+    const open = wrap.dataset.open !== 'true';
+    wrap.dataset.open = String(open);
+    t.setAttribute('aria-expanded', String(open));
+    t.textContent = open ? 'less ▴' : 'more ▾';
+    return;
+  }
   if (a === 'up' || a === 'down') { stepSlice(id, a === 'up' ? -1 : 1); render(); }
   else if (a === 'jump') { hideAllSheets(); window.EventPad.showSliceOnBoard(id); }
   else if (a === 'progress-history') openProgressHistory(id);

@@ -27,7 +27,13 @@ export async function ensureFonts() {
 
 // Sticky-note fills, shared by both themes
 export const notes = {
-  screen:    { fill: '#fffdf8', text: '#2b241c', stroke: '#cdbfa6' },
+  screen:    { fill: '#fffdf8', text: '#2b241c', stroke: '#cdbfa6', muted: '#75675a', refusal: '#b4442f' },
+  // Pad-only: the scenario note and the screen note's window (picturePalette.js holds the same, per sticky style)
+  scenario:  { fill: '#ebe6dc', text: '#2b241c', stroke: '#d9ccb6' },
+  window:    { fill: '#ffffff', text: '#2b241c', stroke: '#b4ad9e', muted: '#5a5144', rule: '#c9c2b3', input: '#8f877a', pill: '#ffffff', inputText: '#7a7266' },
+  // The Pad's red and white notes (the page's own stickies; the board has none)
+  red:       { fill: '#f6a5a5', text: '#3a0f0f' },
+  white:     { fill: '#ffffff', text: '#1f1f1f' },
   processor: { fill: '#d9c8f5', text: '#2a1a4d' },
   command:   { fill: '#a9cdf5', text: '#0e2a4a' },
   readModel: { fill: '#b6e3a8', text: '#163b10' },
@@ -43,17 +49,23 @@ export const notes = {
 export const themes = {
   // Paper wall
   light: {
-    bg: '#f6f1e7', grain: 'rgba(120, 90, 40, 0.10)', text: '#2b241c', muted: '#75675a',
+    dark: false, card: '#fffdf8', reject: '#c0392b', padArrow: '#2f6fcf', made: '#2f6a24', onMuted: '#ffffff', accent: null, bg: '#f6f1e7', grain: 'rgba(120, 90, 40, 0.10)', text: '#2b241c', muted: '#75675a',
     line: '#d9ccb6', arrow: '#6e6050', shadow: 'rgba(80, 55, 20, 0.30)',
     lanes: ['#efe7d8', '#e8e6dc', '#f3e2cd', '#ebe6dc']
   },
   // Chalkboard: same notes pinned to a warm dark board
   dark: {
-    bg: '#211d18', grain: 'rgba(255, 240, 210, 0.05)', text: '#f6f1e7', muted: '#b3a693',
+    dark: true, card: '#2b2620', reject: '#f0825a', padArrow: '#7db1ff', made: '#8fd49a', onMuted: '#211d18', accent: null, bg: '#211d18', grain: 'rgba(255, 240, 210, 0.05)', text: '#f6f1e7', muted: '#b3a693',
     line: '#3d362c', arrow: '#cbbfa9', shadow: 'rgba(0, 0, 0, 0.45)',
     lanes: ['#2a251f', '#272620', '#33271b', '#25221d']
   }
 };
+
+// A picture's look: a palette made by picturePalette() (theme, sticky colours, accent), or just 'light' / 'dark': the paper wall or the
+// chalkboard with the stickies as they always were. Renderers draw from this alone and read nothing of the page's own theme.
+export function lookOf(theme) {
+  return theme && typeof theme === 'object' ? theme : { ...(themes[theme] || themes.light), notes, accent: null };
+}
 
 export const sliceAccent = { SC: '#5b9be6', SV: '#6cbf5a', AU: '#a58be0' };
 
@@ -155,12 +167,22 @@ function arrow(ctx, x, y1, y2, color) {
   arrowHead(ctx, x, y2, 0, dir);
 }
 
+// Neon stickies: a vivid edge with a soft glow in the kind's hue, as on the page (n.edge is set by the neon table only)
+export function edgeGlow(ctx, n, x, y, w, h, r, blur = 10) {
+  if (!n.edge) return;
+  ctx.save();
+  roundRect(ctx, x, y, w, h, r);
+  ctx.shadowColor = n.edge; ctx.shadowBlur = blur; ctx.strokeStyle = n.edge; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+}
+
 // A scenario line's swatch, in its sticky's colour; an event stored elsewhere gets a dashed edge, an integration event a dark right edge
-export function drawSwatch(ctx, x, y, size, line) {
-  const n = line.stored ? notes.stored : line.external ? notes.external : line.published ? notes.published : notes[line.type] || notes.screen;
+export function drawSwatch(ctx, x, y, size, line, set = notes) {
+  const n = line.stored ? set.stored : line.external ? set.external : line.published ? set.published : set[line.type] || set.screen;
   ctx.save();
   roundRect(ctx, x, y, size, size, 2);
   ctx.fillStyle = n.fill; ctx.fill();
+  if (n.edge) { ctx.strokeStyle = n.edge; ctx.lineWidth = 1; ctx.stroke(); }
   if (line.stored) { ctx.setLineDash([2.5, 1.5]); ctx.strokeStyle = 'rgba(60, 30, 8, 0.6)'; ctx.lineWidth = 1; ctx.stroke(); }
   else if (line.published) { ctx.clip(); ctx.fillStyle = '#3b2410'; ctx.fillRect(x + size - Math.max(3, size / 4), y, size, size); }
   ctx.restore();
@@ -193,14 +215,17 @@ export function measureCard(ctx, card) {
 }
 
 function drawCard(ctx, card, m, x, y, tilt, t) {
-  const n = (card.kind === 'event' && card.stored ? notes.stored : card.kind === 'event' && card.external ? notes.external : card.kind === 'event' && card.published ? notes.published : notes[card.kind]) || notes.screen;
+  const n = (card.kind === 'event' && card.stored ? t.notes.stored : card.kind === 'event' && card.external ? t.notes.external : card.kind === 'event' && card.published ? t.notes.published : t.notes[card.kind]) || t.notes.screen;
+
+  // The dashed and ruled marks are dark ink on paper, the kind's own edge colour on a neon sticky
+  const ink = a => n.edge || `rgba(22, 59, 16, ${a})`;
 
   // A to-do list seen again: a slim dashed reference, not a second full card
   if (m.slim) {
     ctx.save();
     roundRect(ctx, x, y, L.cardW, m.h, 6);
     ctx.globalAlpha = 0.55; ctx.fillStyle = n.fill; ctx.fill(); ctx.globalAlpha = 1;
-    ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(22, 59, 16, 0.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = ink(0.55); ctx.lineWidth = 1.5; ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = n.text; ctx.textBaseline = 'top';
     ctx.font = `700 ${L.nameSize}px ${DISPLAY}`;
@@ -219,7 +244,7 @@ function drawCard(ctx, card, m, x, y, tilt, t) {
     [[9, 9], [4.5, 4.5]].forEach(([dx, dy]) => {
       roundRect(ctx, dx, dy, L.cardW, m.h, 3);
       ctx.fillStyle = n.fill; ctx.fill();
-      ctx.strokeStyle = 'rgba(22, 59, 16, 0.3)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = ink(0.3); ctx.lineWidth = 1; ctx.stroke();
     });
   }
 
@@ -231,20 +256,21 @@ function drawCard(ctx, card, m, x, y, tilt, t) {
   ctx.fillStyle = n.fill;
   ctx.fill();
   ctx.restore();
+  edgeGlow(ctx, n, 0, 0, L.cardW, m.h, 3);
   // An integration event: a solid dark right edge with a ↗ tab
   if (card.kind === 'event' && card.published) {
     ctx.save();
     roundRect(ctx, 0, 0, L.cardW, m.h, 3); ctx.clip();
-    ctx.fillStyle = '#3b2410'; ctx.fillRect(L.cardW - 5, 0, 5, m.h);
+    ctx.fillStyle = n.edge || '#3b2410'; ctx.fillRect(L.cardW - 5, 0, 5, m.h);
     roundRect(ctx, L.cardW - 24, 7, 24, 20, 4); ctx.fill();
-    ctx.fillStyle = '#ffe3c2'; ctx.font = `700 14px ${MONO}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    ctx.fillStyle = n.edge ? n.fill : '#ffe3c2'; ctx.font = `700 14px ${MONO}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
     ctx.fillText('\u2197', L.cardW - 12, 17.5);
     ctx.restore();
   }
   // Stored elsewhere: a dashed darker edge, like the board's sticky
   if (card.kind === 'event' && card.stored) {
     roundRect(ctx, 0.75, 0.75, L.cardW - 1.5, m.h - 1.5, 3);
-    ctx.setLineDash([6, 4]); ctx.strokeStyle = 'rgba(60, 30, 8, 0.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = n.edge || 'rgba(60, 30, 8, 0.5)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.setLineDash([]);
   }
   if (n.stroke) {
@@ -264,7 +290,7 @@ function drawCard(ctx, card, m, x, y, tilt, t) {
   if (m.todo) {
     ctx.save();
     roundRect(ctx, 0, 0, L.cardW, m.h, 3); ctx.clip();
-    ctx.strokeStyle = 'rgba(22, 59, 16, 0.13)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = n.edge ? n.edge + '33' : 'rgba(22, 59, 16, 0.13)'; ctx.lineWidth = 1;
     for (let ly = 22; ly < m.h; ly += 22) { ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(L.cardW, ly); ctx.stroke(); }
     ctx.restore();
   }
@@ -316,14 +342,14 @@ function drawCard(ctx, card, m, x, y, tilt, t) {
       const w = Math.max(...tag.lines.map(l => ctx.measureText(l).width)) + 14;
       const th = tag.lines.length * 14 + 3;
       roundRect(ctx, 12, ty, w, th, 4);
-      const eventFill = (tag.external ? notes.external : notes.event).fill;
+      const eventFill = (tag.external ? t.notes.external : t.notes.event).fill;
       if (tag.kind === 'completes' || tag.kind === 'trigger') {
-        ctx.fillStyle = notes.screen.fill; ctx.fill();
+        ctx.fillStyle = t.notes.screen.fill; ctx.fill();
         ctx.strokeStyle = '#e0a060'; ctx.lineWidth = 1.5; ctx.stroke();
       } else {
-        ctx.fillStyle = tag.kind === 'reads' ? notes.readModel.fill : eventFill; ctx.fill();
+        ctx.fillStyle = tag.kind === 'reads' ? t.notes.readModel.fill : eventFill; ctx.fill();
       }
-      ctx.fillStyle = tag.kind === 'reads' ? notes.readModel.text : notes.event.text;
+      ctx.fillStyle = tag.kind === 'reads' ? t.notes.readModel.text : t.notes.event.text;
       tag.lines.forEach((line, i) => ctx.fillText(line, 19, ty + 3 + i * 14));
       ty += th + 3;
     });
@@ -351,9 +377,9 @@ function drawStrip(ctx, strip, x, y, t) {
   const label = `✓ ${strip.count} ${strip.count === 1 ? 'scenario' : 'scenarios'}`;
   const w = ctx.measureText(label).width + 24;
   roundRect(ctx, x, y, w, STRIP.chip, STRIP.chip / 2);
-  ctx.fillStyle = notes.screen.fill; ctx.fill();
-  ctx.strokeStyle = notes.screen.stroke; ctx.lineWidth = 1.2; ctx.stroke();
-  ctx.fillStyle = '#75675a';
+  ctx.fillStyle = t.notes.screen.fill; ctx.fill();
+  ctx.strokeStyle = t.notes.screen.stroke; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = t.notes.screen.muted;
   ctx.fillText(label, x + 12, y + STRIP.chip / 2 + 1);
   // The stack of given events
   if (strip.givens.length) {
@@ -365,11 +391,11 @@ function drawStrip(ctx, strip, x, y, t) {
       ctx.shadowColor = i === 0 ? t.shadow : 'transparent'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
       roundRect(ctx, x + i * 5, sy + i * 5, sw - 10, sh, 4);
       ctx.globalAlpha = 0.55;   // faded: the stack is context, not the slice's own stickies
-      ctx.fillStyle = notes.event.fill; ctx.fill();
+      ctx.fillStyle = t.notes.event.fill; ctx.fill();
       ctx.restore();
       if (i) { ctx.strokeStyle = 'rgba(80, 55, 20, 0.28)'; ctx.lineWidth = 1; ctx.stroke(); }
     }
-    ctx.fillStyle = notes.event.text;
+    ctx.fillStyle = t.notes.event.text;
     ctx.globalAlpha = 0.7;
     ctx.font = `700 9.5px ${MONO}`;
     ctx.letterSpacing = '0.8px';
@@ -389,16 +415,17 @@ function measureGwt(ctx, scn, showValues = false, width = L.cardW) {
 
 // An index card: the scenario's name, then its Given / When / Then blocks
 function drawGwt(ctx, m, x, y, tilt, t) {
-  const ink = notes.screen.text, muted = '#75675a', G = GWT_CARD;
+  const ink = t.notes.screen.text, muted = t.notes.screen.muted, G = GWT_CARD;
   ctx.save();
   ctx.translate(x + m.w / 2, y + m.h / 2);
   ctx.rotate(tilt * Math.PI / 180 * 0.5);
   ctx.translate(-m.w / 2, -m.h / 2);
   ctx.shadowColor = t.shadow; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
   roundRect(ctx, 0, 0, m.w, m.h, 4);
-  ctx.fillStyle = notes.screen.fill; ctx.fill();
+  ctx.fillStyle = t.notes.screen.fill; ctx.fill();
   ctx.shadowColor = 'transparent';
-  ctx.strokeStyle = notes.screen.stroke; ctx.lineWidth = 1; ctx.stroke();
+  ctx.strokeStyle = t.notes.screen.stroke; ctx.lineWidth = 1; ctx.stroke();
+  edgeGlow(ctx, t.notes.screen, 0, 0, m.w, m.h, 4, 8);
 
   ctx.fillStyle = ink;
   ctx.font = `700 15px ${BODY}`;
@@ -411,7 +438,7 @@ function drawGwt(ctx, m, x, y, tilt, t) {
     } else if (it.kind === 'chip') {
       const e = it.entry;
       roundRect(ctx, G.pad, it.y + 2, G.swatch, G.swatch, 2);
-      drawSwatch(ctx, G.pad, it.y + 2, G.swatch, e);
+      drawSwatch(ctx, G.pad, it.y + 2, G.swatch, e, t.notes);
       ctx.fillStyle = ink; ctx.font = `700 13px ${BODY}`;
       it.lines.forEach((w, i) => ctx.fillText(w, G.pad + G.swatch + 6, it.y + i * G.chipLine));
     } else if (it.kind === 'value') {
@@ -423,7 +450,7 @@ function drawGwt(ctx, m, x, y, tilt, t) {
       ctx.fillStyle = muted; ctx.font = `500 11.5px ${MONO}`;
       ctx.fillText(it.text, G.pad + G.indent, it.y + 1);
     } else {
-      ctx.fillStyle = it.tone === 'refusal' ? '#b4442f' : it.tone === 'rows' ? ink : muted;
+      ctx.fillStyle = it.tone === 'refusal' ? t.notes.screen.refusal : it.tone === 'rows' ? ink : muted;
       ctx.font = `${it.tone === 'refusal' ? 700 : 500} 13px ${BODY}`;
       it.lines.forEach((w, i) => ctx.fillText(w, G.pad + it.x, it.y + i * G.valueLine));
     }
@@ -442,7 +469,7 @@ export function renderSlides(args = {}) {
   const ids = shot.chapters.flatMap(g => g.slices.map(s => s.sliceId));
   const pages = [];
   for (let i = 0; i < ids.length; i += SLIDE.perSlide) pages.push(ids.slice(i, i + SLIDE.perSlide));
-  const t = themes[opts.theme] || themes.light;
+  const t = lookOf(opts.theme);
   return pages.map((page, i) => {
     const art = renderModelImage({
       ...opts, portrait: true, shot: pageOf(shot, page, i === 0),
@@ -536,11 +563,11 @@ function pageOf(shot, ids, first) {
 export function renderModelImage(args = {}) {
   const { shot = shotOf(args), theme = 'light', pageNote = '', side = null, portrait = false } = args;
   let scale = args.scale ?? 2;
-  const t = themes[theme] || themes.light;
+  const t = lookOf(theme);
   // A book with usage: each slice's count beside its kind, and the window's total by the credit
   const usage = shot.usage;
   const usedMax = usage ? usage.max : 0;
-  const groups = shot.chapters.map(g => ({ ...g, chapter: g.chapterId ? { id: g.chapterId, name: g.name } : null, flow: g.flow ? { name: g.flow } : null }));
+  const groups = shot.chapters.map(g => ({ ...g, chapter: g.chapterId ? { id: g.chapterId, name: g.name, context: g.context } : null, flow: g.flow ? { name: g.flow } : null }));
   const slices = groups.filter(g => !g.folded).flatMap(g => g.slices);
   const chapterH = groups.some(g => g.chapter && !g.folded) ? 58 : 0;
 
@@ -722,6 +749,7 @@ export function renderModelImage(args = {}) {
     ctx.font = `700 26px ${DISPLAY}`;
     const [label] = wrap(ctx, flow ? `${chapter.name} · ↳ ${flow.name}` : chapter.name, x1 - x0 - 8, 1);
     ctx.fillText(label, x0 + 4, ly - 34);
+    if (chapter.context) { ctx.fillStyle = t.muted; ctx.font = `700 13px ${MONO}`; ctx.fillText(chapter.context, x0 + 4, ly - 12); } // feature: chapter-context
     ctx.strokeStyle = t.text;
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
@@ -771,9 +799,9 @@ export function renderModelImage(args = {}) {
       ctx.font = `700 10px ${MONO}`;
       const bw = ctx.measureText(label).width + 12, bx = x + 42 + kindW + 10, by = hy - 2;
       roundRect(ctx, bx, by, bw, 15, 4);
-      if (n) { ctx.globalAlpha = 0.25 + 0.75 * heatOf(n, usedMax) / 4; ctx.fillStyle = notes.event.fill; ctx.fill(); ctx.globalAlpha = 1; }
+      if (n) { ctx.globalAlpha = 0.25 + 0.75 * heatOf(n, usedMax) / 4; ctx.fillStyle = t.notes.event.fill; ctx.fill(); ctx.globalAlpha = 1; }
       else ctx.setLineDash([3, 2]);
-      ctx.strokeStyle = n ? notes.event.fill : t.muted; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = n ? t.notes.event.fill : t.muted; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = n ? t.text : t.muted;
       ctx.fillText(label, bx + 6, by + 1);
       ctx.restore();
@@ -871,9 +899,9 @@ export function renderModelImage(args = {}) {
   ctx.font = `600 14px ${BODY}`;
   legend.forEach(([type, label]) => {
     roundRect(ctx, lx, fy, 15, 15, 3);
-    ctx.fillStyle = notes[type].fill;
+    ctx.fillStyle = t.notes[type].fill;
     ctx.fill();
-    if (notes[type].stroke) { ctx.strokeStyle = notes[type].stroke; ctx.lineWidth = 1; ctx.stroke(); }
+    if (t.notes[type].edge || t.notes[type].stroke) { ctx.strokeStyle = t.notes[type].edge || t.notes[type].stroke; ctx.lineWidth = 1; ctx.stroke(); }
     if (type === 'stored') { roundRect(ctx, lx + 0.75, fy + 0.75, 13.5, 13.5, 3); ctx.setLineDash([3, 2]); ctx.strokeStyle = 'rgba(60, 30, 8, 0.55)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]); }
     ctx.fillStyle = t.muted;
     ctx.fillText(label, lx + 22, fy);
@@ -886,7 +914,7 @@ export function renderModelImage(args = {}) {
     ctx.fillText(key, lx, fy);
     lx += ctx.measureText(key).width + 18;
   }
-  ctx.fillStyle = t.text;
+  ctx.fillStyle = t.accent || t.text;
   ctx.font = `700 14px ${MONO}`;
   const usedNote = usage ? `Used: ${usage.total} events in ${usage.days} days · ` : '';
   const credit = `${usedNote}${pageNote ? `Made with Event Book · ${pageNote}` : 'Made with Event Book'}`;

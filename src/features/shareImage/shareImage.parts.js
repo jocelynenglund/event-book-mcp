@@ -39,3 +39,9 @@ export function shareFormatButton(row) {
 export function shareOptionChip(chip) {
   return `<button class="share-chip${chip.active ? ' active' : ''}" ${chip.id ? `id="${chip.id}" ` : ''}data-component="Share option chip" data-key="${chip.opt}" data-share-opt="${chip.opt}" data-on="${chip.on}" data-off="${chip.off}"${chip.shown ? '' : ' style="display: none;"'}>${escapeHtml(chip.label)}</button>`;
 }
+
+// The Light / Dark switch beside a preview (Share Theme Switch): two radios, the picture's look marked. extra: attributes for the host's own tap handling.
+export function shareThemeSwitchPart(view, extra = '') {
+  return `<div class="share-theme" role="radiogroup" aria-label="Picture look" data-component="Share theme switch" data-key="theme">${view.options.map(o =>
+    `<button type="button" class="share-theme-opt${o.selected ? ' active' : ''}" role="radio" aria-checked="${o.selected}" data-share-theme="${o.value}" ${extra}>${escapeHtml(o.label)}</button>`).join('')}</div>`;
+}

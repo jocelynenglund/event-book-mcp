@@ -20,6 +20,8 @@ import { jsonDescribed } from '../stickyDescriptions/stickyDescriptions.format.j
 import { putDescriptions } from '../stickyDescriptions/stickyDescriptions.command.js'; // feature: sticky-descriptions
 import { describeChapter } from '../outlineGoals/command.js'; // feature: outline-goals
 import { render, MODEL_JSON_FORMAT, MODEL_JSON_VERSION } from './modelJson.render.rules.js';
+import { putChapterContext } from '../chapterContext/chapterContext.command.js'; // feature: chapter-context
+import { saysExternal } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 export { MODEL_JSON_FORMAT, MODEL_JSON_VERSION };
 export const NO_SLICES = 'No slices found: a model JSON has chapters with slices';
@@ -118,6 +120,7 @@ export function importModelJson({ json, fileName } = {}) {
         const chId = chapterId(String(ch.name || 'Slices'));
         counts.chapters++;
         if (ch.description) describeChapter({ chapterId: chId, description: ch.description });   // feature: outline-goals
+        if (ch.context) putChapterContext(chId, String(ch.context), saysExternal(json.externalContexts, ch.context)); // feature: chapter-context
         for (const s of ch.slices) {
           const at = { chapter: ch.name, slice: s.name };
           let sliceId;

@@ -14,6 +14,7 @@ import { initBackNav, screenRendered } from './features/backNav/backNav.js';   /
 import { screenOnShow, showChapterPage } from './ui/feed.js';   // feature: back-nav
 import { render as renderFeed, toggleDetailsView, setOverviewTab, showSliceOnBoard, getView, showLibrary, showBoard, showOutline, showDetails, showPad, showStart, showPreface, startReading, showSlicePage, leaveSlicePage, sliceOpenedFrom, wasInLibrary, isNewVisit, onRender, registerView, showView } from './ui/feed.js';
 import { pagesView } from './features/pages/view.js'; // feature: pages
+import { mountAppearance } from './features/appearance/appearance.screen.js'; // feature: appearance
 
 // Features
 import { initBoard, openChapterPicker, toggleFabMenu, openUpdatedByPicker, openProcessorInputs, openCellSheet } from './features/board/sheets.js';
@@ -22,6 +23,8 @@ import { initDetails } from './features/details/view.js';
 import { initOutline } from './features/outline/view.js';
 import { initSliceConnections } from './features/sliceConnections/sliceConnections.focus.js'; // feature: slice-connections
 import { initSliceStage, onStageTap } from './features/sliceStage/sliceStage.sheet.js'; // feature: slice-stage
+import { initWorkItemLinks, onWorkLinkTap } from './features/workItemLinks/workItemLinks.sheet.js'; // feature: work-item-links
+import { initChapterContext, onChapterContextTap } from './features/chapterContext/chapterContext.sheet.js'; // feature: chapter-context
 import { initPad } from './features/pad/view.js';
 import './features/pad/sketchViews.command.js'; // a screen's { View: fields } boxes follow the view's fields (it listens for field changes)
 import { initUndoShortcut } from './features/undo/shortcut.js';
@@ -48,6 +51,9 @@ import { account, isKept, isReviewerAccount, keepOnServer, serverIdOfModel, hold
 import { isAgent } from './features/library/sections.js';
 import { copyText } from './ui/clipboard.js';
 import { openCheckoutLog } from './features/checkoutLog/checkoutLog.ui.js'; // feature: checkout-log
+import { bookWorkLink } from './features/workItemLinks/bookWorkLink.read.js'; // feature: work-item-links
+import { workLinkMenuOption } from './features/workItemLinks/workLinkMenuOption.read.js'; // feature: work-item-links
+import { bookWorkLinkLine, workLinkMenuOptionRow } from './features/workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 
 // The book's own menu (⋮ by its title): its name and description; and, for a library book,
 // who reviews it (People…) and review / verify links. A book only on this device can be kept
@@ -70,7 +76,9 @@ function openTitleMenu() {
   openBoardSheet(`
     <div class="sheet-title">This book</div>
     ${bookInfo(id, st)}
+    ${bookWorkLinkLine(bookWorkLink(st), 'Work items')} <!-- feature: work-item-links -->
     ${option('name', '✏️', 'Name &amp; description', 'What it is called, what it is for (its preface) and its tags')}
+    ${isReviewerAccount() || sharedOf(id) ? '' : workLinkMenuOptionRow(workLinkMenuOption(st, 'book'))} <!-- feature: work-item-links -->
     ${st.kind === 'literature' ? '' : option('details', '▦', 'Details', 'Every sticky of the book with its fields')}
     ${st.modelDescription ? option('preface', '📖', 'Preface', 'The first page: why this book is being written') : ''}
     ${inLibrary ? option('people', '👥', 'People…', 'Invite reviewers by email; who has joined; remove') : ''}
@@ -423,12 +431,17 @@ async function init() {
   initTraceStrip();
   initScenarios();
   initDebugConsole();
+  mountAppearance(); // feature: appearance: ☰ → Appearance (System / Light / Dark) and the accent
   initBoard();
   initDetails();
   initOutline();
   initSliceConnections(); // feature: slice-connections
   initSliceStage(); // feature: slice-stage
   document.addEventListener('click', onStageTap, true); // feature: slice-stage
+  initWorkItemLinks(); // feature: work-item-links
+  document.addEventListener('click', onWorkLinkTap, true); // feature: work-item-links
+  initChapterContext(); // feature: chapter-context
+  document.addEventListener('click', onChapterContextTap, true); // feature: chapter-context
   initPad();
   registerView(pagesView); // feature: pages
   initUndoShortcut();

@@ -11,6 +11,7 @@
 import { verifyingEdition } from '../verify/command.js';
 import { sliceVerdict } from '../verify/sliceVerdict.read.js';
 import { sliceComments } from '../comments/read.js';
+import { externalSlice } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 const KEY = 'eventpad_status_filter';
 const PLAN = [['all', 'All'], ['refine', 'To refine'], ['ready', 'Ready'], ['done', 'Done'], ['talk', '💬 Open'], ['tick', 'Waiting for your tick']];
@@ -35,7 +36,9 @@ export const active = () => stages().some(([k]) => k === current) ? current : 'a
 // A slice's verdict (each scenario's overall one, over its testers): ✗ when any scenario doesn't work,
 // to try while any is untried, ✓ when all work
 const verdictStage = slice => sliceVerdict(verify.state, verify.edition, slice.id).overall;
-export const stageOf = slice => verify ? verdictStage(slice) : slice.built ? 'done' : slice.refined ? 'ready' : 'refine';
+let outsideThePlan = () => false;   // a slice a feature says the plan does not ask of (it is at no stage)
+outsideThePlan = slice => externalSlice(book, slice); // feature: chapter-context
+export const stageOf = slice => verify ? verdictStage(slice) : outsideThePlan(slice) ? 'external' : slice.built ? 'done' : slice.refined ? 'ready' : 'refine';
 // An open thread on the slice itself or one of its scenarios
 const talkedAbout = slice => !!book && sliceComments(book, slice.id).open > 0;
 // Waiting for the owner's Refined tick: to refine AND with a scenario written (what the home page's tray counts as Refine)

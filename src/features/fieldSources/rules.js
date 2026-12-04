@@ -27,10 +27,12 @@ import { mappingOf, itemField } from '../fieldMapping/mappings.js';
 import { screenGaps, viewNotes, shownOnScreen } from './screenGaps.js';
 import { selectGaps } from '../screenSelect/screenSelect.gaps.js'; // feature: screen-select
 import { endingsGap } from '../splitEndings/splitEndings.rules.js'; // feature: split-endings
+import { listedGap } from '../mappedEventListed/mappedEventListed.rules.js'; // feature: mapped-event-listed
 import { twinsGap } from '../twinStickies/twinStickies.rules.js'; // feature: twin-stickies
 import { processorTriggers, wakesSliceProcessor } from '../board/processorReads.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
 import { openQuestionsOn } from '../openQuestions/openQuestions.js'; // feature: open-questions
+import { externalSlice } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 const seen = new WeakMap();   // state → { gaps, checked }
 
@@ -71,6 +73,7 @@ function partsOf(state, slice) {
 }
 
 function check(state, slice, out) {
+  if (externalSlice(state, slice)) return; // feature: chapter-context
   const title = sliceTitle(slice, state);
   const { els, events, commands, readModels, screens, automated, reads } = partsOf(state, slice);
   const mark = (el, kind) => { (out.checked[slice.id] ||= {})[el.id] = kind; };
@@ -120,6 +123,7 @@ function check(state, slice, out) {
   out.notes.push(...viewNotes(state, slice, readModels, title));
   if (commands.length) endingsGap(state, slice, commands, gap); // feature: split-endings
   twinsGap(state, slice, gap, out.twins); // feature: twin-stickies
+  listedGap(state, slice, gap); // feature: mapped-event-listed
   // An automation reads a view: an input is always a read model, fed by events. One made the older way (an event
   // that wakes the processor, no read model) says so, once, on the first slice it sits in
   els.filter(el => el.type === 'processor' && !out.automations.has(el.id)).forEach(proc => {
@@ -159,7 +163,7 @@ function check(state, slice, out) {
     const fields = groups.flatMap(g => g.names);
     out.tidy.push({ sliceId: slice.id, slice: title, elementId: el.id, sticky: el.name, fields, kind: 'tidy' });
     fields.forEach(field => out.at.set(`${slice.id}|${el.id}|${field}`, { sliceId: slice.id, slice: title, elementId: el.id, sticky: el.name, field, kind: 'tidy',
-      why: `${field} is a piece of a field written as prose`, fix: `tidy the fields of ${el.name}` }));
+      why: `${field} is a field name with a note in it`, fix: `tidy the fields of ${el.name}` }));
     (out.checked[slice.id] ||= {})[el.id] ||= 'tidy';
   });
 }

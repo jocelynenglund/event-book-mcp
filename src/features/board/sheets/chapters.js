@@ -24,10 +24,16 @@ import { chapterArrangeBox } from '../../arrange/arrange.parts.js';
 import { canArrangeCurrent } from '../../../core/eventStore.js';
 import { chapterAlternateFlowsOption } from '../../alternateFlows/chapterAlternateFlowsOption.read.js'; // feature: alternate-flows
 import { alternateFlowsOption } from '../../alternateFlows/alternateFlows.parts.js'; // feature: alternate-flows
+import { workLinkMenuOption } from '../../workItemLinks/workLinkMenuOption.read.js'; // feature: work-item-links
+import { workLinkMenuOptionRow } from '../../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
+import { contextMenuOption } from '../../chapterContext/contextMenuOption.read.js'; // feature: chapter-context
+import { contextMenuOptionRow } from '../../chapterContext/chapterContext.parts.js'; // feature: chapter-context
 
 // What other features add to a chapter's menu: chapterId → the option's HTML
 const chapterMenuExtras = [
   chapterId => alternateFlowsOption(viewOf(chapterAlternateFlowsOption, chapterId)), // feature: alternate-flows
+  chapterId => workLinkMenuOptionRow(viewOf(workLinkMenuOption, 'chapter', chapterId)), // feature: work-item-links
+  chapterId => contextMenuOptionRow(viewOf(contextMenuOption, chapterId)), // feature: chapter-context
 ];
 
 // The book, through one sheet's view: the sheets read nothing of it but what their view holds

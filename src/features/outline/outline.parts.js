@@ -15,6 +15,7 @@ import { alternateFlowTag } from '../alternateFlows/alternateFlows.parts.js'; //
 import { alternateEndingNote } from '../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
 import { outlineStickyDescriptionsPart } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
 import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
+import { sliceWorkLinksChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 import { outlineScreenPicturesPart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
 
 // What other features add to a row (row.extras: [{ kind, view }], from outlineSliceRow.read.js), each drawn from its own view
@@ -24,6 +25,7 @@ const rowExtras = {
   screenPictures: outlineScreenPicturesPart, // feature: screen-pictures
   stickyDescriptions: outlineStickyDescriptionsPart, // feature: sticky-descriptions
   sliceStage: sliceStageTab, // feature: slice-stage
+  sliceWorkLinks: sliceWorkLinksChip, // feature: work-item-links
 };
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -193,14 +195,14 @@ export function outlineRow(row, ui = {}) {
       ${ui.selecting ? `<button class="ol-check" data-outline-action="toggle" data-slice="${row.sliceId}" aria-label="Select">${sel ? '✓' : ''}</button>` : ''}
       <span class="ol-dot" data-slice-type="${row.type}" data-actor="${row.actor}"></span>
       <div class="ol-main" role="button" tabindex="0" data-outline-action="${ui.selecting ? 'toggle' : 'expand'}" data-slice="${row.sliceId}"${ui.selecting ? '' : ` aria-expanded="${!!ui.open}"`}>
-        <span class="ol-name">${ui.selecting ? '' : `<button class="ol-kebab" aria-label="Edit ${escapeHtml(row.title)}" data-outline-action="edit" data-slice="${row.sliceId}">⋮</button>`}<span class="ol-name-text">${row.refined ? '<span class="ol-refined-badge" aria-label="Refined"></span> ' : ''}${escapeHtml(row.title)}</span>${row.ref ? `<span class="ol-ref" title="Its number for an agent">${row.ref}</span>` : ''}</span>
+        <span class="ol-name">${ui.selecting ? '' : `<button class="ol-kebab" aria-label="Edit ${escapeHtml(row.title)}" data-outline-action="edit" data-slice="${row.sliceId}">⋮</button>`}<span class="ol-name-text" title="${escapeHtml(row.title)}">${row.refined ? '<span class="ol-refined-badge" aria-label="Refined"></span> ' : ''}${escapeHtml(row.title)}</span>${row.ref ? `<span class="ol-ref" title="Its number for an agent">${row.ref}</span>` : ''}</span>
         <span class="ol-kind">${row.kind}</span>
         ${(row.extras || []).map(x => rowExtras[x.kind]?.(x.view) || '').join('')}
         ${ui.verifying && row.sliceVerdict ? sliceVerdictBadge(row.sliceVerdict) : ''}
         ${row.usage}
         <span class="ol-summary">${chainText(row)}</span>
         ${readsLine(row)}
-        ${row.description ? `<span class="ol-desc">${escapeHtml(row.description)}</span>` : ''}
+        ${row.description ? `<span class="ol-desc-wrap" data-open="false"><span class="ol-desc">${escapeHtml(row.description)}</span>${row.descriptionLong ? `<button type="button" class="ol-desc-more" data-outline-action="desc-more" data-slice="${row.sliceId}" aria-expanded="false">more ▾</button>` : ''}</span>` : ''}
         ${row.paragraphs.map(text => `<span class="ol-para">${escapeHtml(text)}</span>`).join('')}
       </div>
       ${ui.selecting ? '' : `
@@ -244,6 +246,8 @@ export function outlineChapterHead(chapter, ui = {}) {
         <div class="ol-ch-text">
           <button class="ol-chapter-name" data-outline-action="chapter-menu" data-chapter="${chapter.id}" aria-label="${escapeHtml(chapter.name)}: chapter menu (rename, move, delete)"><span class="ch-more" aria-hidden="true">⋮</span>${ui.bookmarked ? '<span class="ch-mark" aria-label="Bookmarked">🔖</span> ' : ''}${escapeHtml(chapter.name)}</button>
           <span class="ol-count">${count}${bands}</span>
+          ${ui.links || ''} <!-- feature: work-item-links -->
+          ${ui.context || ''} <!-- feature: chapter-context -->
           ${noSourceMark(chapter.noSource, { long: true, tidy: chapter.tidy, where: 'outline', chapter: chapter.id })}
         </div>
         <div class="ol-step" ${ui.searching ? 'hidden' : ''}>
@@ -274,6 +278,7 @@ export function outlineToolbar(view) {
   return `<div class="ol-toolbar" data-component="Outline toolbar" data-key="toolbar">
       <span class="ol-total">${view.total}</span>
       ${view.fields ? `<button class="ol-select ol-fields-toggle ${view.showFields ? 'on' : ''}" data-outline-action="fields" aria-pressed="${!!view.showFields}">${view.showFields ? '✓ Fields' : 'Fields'}</button>` : ''}
+      ${view.groupToggle || ''} <!-- feature: chapter-context -->
       ${view.select ? `<button class="ol-select" data-outline-action="select">${view.selecting ? 'Done' : 'Select'}</button>` : ''}
       ${view.arrange ? `<button class="ol-select ol-arrange-toggle" data-outline-action="arrange" title="Set up parts and chapters: drag, rename, add">Arrange</button>` : ''}
       ${view.openComments ? `<button class="ol-select ol-cm-next" data-outline-action="next-comment">💬 ${view.openComments} open</button>` : ''}

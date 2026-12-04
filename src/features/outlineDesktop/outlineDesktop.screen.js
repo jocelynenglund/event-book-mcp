@@ -18,6 +18,15 @@ import { outlineSliceFields } from './outlineSliceFields.read.js';
 import { sliceProgress } from '../buildProgress/sliceProgress.read.js';
 import { sliceProgressChip } from '../buildProgress/progress.parts.js';
 import { drawTraceStrip } from '../fieldTrace/strip.js';
+import { sliceWorkLinks } from '../workItemLinks/sliceWorkLinks.read.js'; // feature: work-item-links
+import { sliceWorkLinksChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
+import { chapterWorkLink } from '../workItemLinks/chapterWorkLink.read.js'; // feature: work-item-links
+import { chapterWorkLinkChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
+import { chapterContextTag } from '../chapterContext/chapterContextTag.read.js'; // feature: chapter-context
+import { chapterContextTagChip, outlineContextHeadingBand, groupByContextToggle } from '../chapterContext/chapterContext.parts.js'; // feature: chapter-context
+import { outlineContextHeading } from '../chapterContext/outlineContextHeading.read.js'; // feature: chapter-context
+import { groupByContextOption } from '../chapterContext/groupByContextOption.read.js'; // feature: chapter-context
+import { groupedByContext } from '../chapterContext/chapterContext.sheet.js'; // feature: chapter-context
 import { outlineScreenPictures } from '../screenPictures/outlineScreenPictures.read.js'; // feature: screen-pictures
 import { outlineScreenPicturesPart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
 import { outlineStickyDescriptions } from '../stickyDescriptions/outlineStickyDescriptions.read.js'; // feature: sticky-descriptions
@@ -83,20 +92,27 @@ function sliceItem(state, row, ui) {
   });
   const hl = jumped && jumped.sliceId === id && !jumped.scenarioId ? ' od-hl' : '';
   const pictures = outlineScreenPicturesPart(outlineScreenPictures(state, row.slice)?.view); // feature: screen-pictures
+  let links = '';   // a chip a feature draws on the slice's row
+  links = sliceWorkLinksChip(sliceWorkLinks(state, row.slice)?.view); // feature: work-item-links
   let beneath = '';   // what a feature draws under the slice's row (after its pictures)
   beneath = outlineStickyDescriptionsPart(outlineStickyDescriptions(state, row.slice)?.view); // feature: sticky-descriptions
-  return `<div class="od-item od-${view.kind}${open ? ' open' : ''}${hl}" id="od-s-${id}">${deskRow(view, { progress: sliceProgressChip(sliceProgress(state, id)), verdict: edition == null ? '' : sliceVerdictBadge(sliceVerdict(state, edition, id)) })}${pictures}${beneath}${body}</div>`;
+  return `<div class="od-item od-${view.kind}${open ? ' open' : ''}${hl}" id="od-s-${id}">${deskRow(view, { links, progress: sliceProgressChip(sliceProgress(state, id)), verdict: edition == null ? '' : sliceVerdictBadge(sliceVerdict(state, edition, id)) })}${pictures}${beneath}${body}</div>`;
 }
 
 function chapterSection(state, layout, chapter, ui) {
   const heading = outlineChapterHeading(state, chapter, { built: ui.built, searching: layout.searching });
   const head = chapter.loose ? (layout.hasChapters ? outlineChapterHead(heading) : '')
-    : outlineChapterHead(heading, { searching: layout.searching, bookmarked: isChapterBookmarked(chapter.id) });
+    : outlineChapterHead(heading, { searching: layout.searching, bookmarked: isChapterBookmarked(chapter.id),
+      links: chapterWorkLinkChip(chapterWorkLink(state, chapter.id)), // feature: work-item-links
+      context: chapterContextTagChip(chapterContextTag(state, chapter.id)), // feature: chapter-context
+    });
   const body = chapter.folded ? ''
     : chapter.rows.length ? chapter.rows.map(r => sliceItem(state, r, ui)).join('\n')
     : '<div class="ol-empty">No slices yet — add the first step below, or move some here</div>';
   const add = chapter.folded || layout.filtering || !ui.editable ? '' : outlineAddButtons(outlineAddKinds(state, { chapterId: chapter.id || '' }));
-  return `<section class="od-sec ol-section" id="${anchorOf(chapter.id)}" data-chapter="${chapter.id || ''}">${head}${builtChapterMark(builtChapter(state, chapter.id))}${ui.extras.chapter(chapter)}${body}${add}</section>`;
+  let group = '';   // a heading a feature puts over a group of chapters
+  if (chapter.contextGroup !== undefined) group = outlineContextHeadingBand(outlineContextHeading(state, chapter.contextGroup)); // feature: chapter-context
+  return `${group}<section class="od-sec ol-section" id="${anchorOf(chapter.id)}" data-chapter="${chapter.id || ''}">${head}${builtChapterMark(builtChapter(state, chapter.id))}${ui.extras.chapter(chapter)}${body}${add}</section>`;
 }
 
 // The document's middle column
@@ -104,7 +120,9 @@ function documentHtml(state, layout, ui) {
   const first = outlineChapterFirst(state, layout, { editable: ui.editable });
   const sections = first.chapterFirst ? outlineChapterStart(first) : layout.chapters.map(ch => chapterSection(state, layout, ch, ui)).join('\n');
   const empty = layout.chapters.length ? '' : layout.searching ? `<div class="ol-empty">Nothing matches that search</div>` : layout.filtering ? '<div class="ol-empty">Nothing at that stage</div>' : '';
-  const bar = outlineToolbar({ ...outlineToolbarOptions(state, layout, { arrangeable: ui.arrangeable }), fields: false, select: false, openComments: 0, showFields: false, selecting: false });
+  let groupToggle = '';   // a switch a feature adds to the toolbar
+  groupToggle = groupByContextToggle(groupByContextOption(state, { on: groupedByContext() })); // feature: chapter-context
+  const bar = outlineToolbar({ ...outlineToolbarOptions(state, layout, { arrangeable: ui.arrangeable }), fields: false, select: false, openComments: 0, showFields: false, selecting: false, groupToggle });
   return `${stageFilterChip(stageFilterNote())}${ui.extras.top}${bar}${sections}${empty}${first.chapterFirst ? '' : outlineNewChapterButton(outlineCanAddChapter(state, layout))}`;
 }
 

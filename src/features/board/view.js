@@ -28,6 +28,11 @@ import { dropChapter, dropPart } from '../arrange/command.js';
 import { canArrangeCurrent, canEditCurrent } from '../../core/eventStore.js';
 import { showToast } from '../../ui/toast.js';
 import { toastWithUndo } from '../undo/command.js';
+import { chapterWorkLink } from '../workItemLinks/chapterWorkLink.read.js'; // feature: work-item-links
+import { chapterWorkLinkChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
+import { chapterContextTag } from '../chapterContext/chapterContextTag.read.js'; // feature: chapter-context
+import { chapterExternalBackdrop } from '../chapterContext/chapterExternalBackdrop.read.js'; // feature: chapter-context
+import { chapterContextTagChip, chapterExternalBackdropBand } from '../chapterContext/chapterContext.parts.js'; // feature: chapter-context
 import { boardSliceHeader, boardLane, boardScenarios, boardComments, boardChapterHead, boardEmptyChapter, boardSpine, boardLaneLabels, boardScenariosToggle, boardCommentsToggle, boardStats, noteTilt } from './board.parts.js';
 import { getEventStream, historyOf } from '../../core/eventStore.js';
 import { usageButton } from '../usage/view.js';
@@ -212,6 +217,24 @@ function aimRibbon(e) {
   spine.classList.toggle('ribbon-left', ribbon.scrollWidth + 4 > room);
 }
 
+// A chapter name that is cut off (… ) shows in full in a small floating label under it, on hover or focus; names that fit
+// get none. Only here do we know whether it is cut, so the name's box is marked then, and the label is aimed to stay in view.
+function aimNameTip(e) {
+  const box = e.target.closest?.('.bd-chapter-namebox');
+  if (!box) return;
+  const name = box.querySelector('.bd-chapter-name');
+  const cut = !!name && (name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1);
+  box.toggleAttribute('data-cut', cut);
+  if (!cut) return;
+  box.style.setProperty('--tip-dx', '0px');
+  box.removeAttribute('data-flip');
+  const tip = getComputedStyle(box, '::after'), b = box.getBoundingClientRect();
+  const w = parseFloat(tip.width) || 0, h = parseFloat(tip.height) || 0, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  const dx = Math.max(8 - b.left, Math.min(0, vw - 8 - (b.left + w)));
+  box.style.setProperty('--tip-dx', `${Math.round(dx)}px`);
+  if (b.bottom + 4 + h > vh - 8 && b.top - 4 - h > 8) box.setAttribute('data-flip', '');
+}
+
 // The gap before each part, a folded part's sliver, and what the tab's column loses to its margins (CSS .bd-part-tab)
 const PART_GAP = '26px', SLIVER_W = '25px', TAB_MARGINS = 18;
 
@@ -225,6 +248,8 @@ export function renderBoard() {
     board.addEventListener('scroll', onBoardScroll, { passive: true });
     board.addEventListener('pointerover', aimRibbon);
     board.addEventListener('focusin', aimRibbon);
+    board.addEventListener('pointerover', aimNameTip);
+    board.addEventListener('focusin', aimNameTip);
   }
   // One replay of the book per draw: the layout and each part's own view read from it
   const state = projectState();
@@ -277,7 +302,11 @@ export function renderBoard() {
     }
     const span = Math.max(chapter.columns.length, 1);
     widths.push(...Array(span).fill('var(--col-w)'));
-    if (!chapter.loose) html += boardChapterHead(boardChapterHeading(state, chapter, shownFlowOf), { col, bookmarked: isChapterBookmarked(chapter.id), draggable });
+    if (!chapter.loose) html += boardChapterHead(boardChapterHeading(state, chapter, shownFlowOf), { col, bookmarked: isChapterBookmarked(chapter.id), draggable,
+      links: chapterWorkLinkChip(chapterWorkLink(state, chapter.id)), // feature: work-item-links
+      context: chapterContextTagChip(chapterContextTag(state, chapter.id)), // feature: chapter-context
+    });
+    html += chapterExternalBackdropBand(chapterExternalBackdrop(state, chapter.id), { col, span }); // feature: chapter-context
     if (chapter.empty) {
       html += boardEmptyChapter(boardChapterToAddTo(state, chapter), { col });
       col++;

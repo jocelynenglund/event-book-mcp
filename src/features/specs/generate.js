@@ -14,6 +14,7 @@
 import { getOrderedSlices, getScenariosForSlice, sliceTitle } from '../../core/projections.js';
 import { compareModels, norm } from '../compare/diff.js';
 import { parseQuery, queryObject } from '../viewQueries/query.js';
+import { externalSlice } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 export const HARNESSES = ['js'];
 // The JS harness on npmjs.org (MIT). Repos still on the old GitHub Packages name pass theirs as gwtPackage
@@ -31,6 +32,7 @@ const str = s => JSON.stringify(String(s));
 export function slicesToGenerate(state) {
   const out = new Map();
   getOrderedSlices(state).filter(s => s.refined && !s.built && !s.waived).forEach(s => {
+    if (externalSlice(state, s)) return; // feature: chapter-context
     const ch = state.chapters[s.chapterId]?.name || 'Plan';
     if (!out.has(ch)) out.set(ch, []);
     out.get(ch).push(s);

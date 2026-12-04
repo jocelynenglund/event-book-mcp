@@ -7,12 +7,10 @@
 
 import { fitSpine } from './books.js';
 import { layoutRows } from './bookcaseLayout.js';
+import { lookOf } from '../shareImage/render.js';
 
 const W = 1080;
 const M = 48;
-const PAPER = '#f6f1e7';
-const INK = '#2b241c';
-const MUTED = '#75675a';
 const FRAME = 9, TOP = 36, PLANK = 34, GAP = 4, LEDGE = 30, MAX_H = 3600;
 const DISPLAY = 'Fraunces, Georgia, serif';
 const MONO = '"IBM Plex Mono", monospace';
@@ -195,7 +193,7 @@ function drawCase(ctx, p, s) {
 
 // sections: [{ kind, plaque, books: [{ name, published, cloth, height, ready, meta, mark }] }], empty ones left out
 // → a canvas of the bookcase to share. square: 1080 × 1080, the books smaller (more to a row) to fit
-export async function renderBookcaseImage({ sections, square = false }) {
+export async function renderBookcaseImage({ sections, square = false, look = lookOf('light') }) {
   const icon = await ready();
   const shown = sections.filter(sec => sec.books.length);
   const total = shown.reduce((t, sec) => t + sec.books.length, 0);
@@ -214,15 +212,15 @@ export async function renderBookcaseImage({ sections, square = false }) {
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = height;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, height);
-  ctx.fillStyle = 'rgba(120, 90, 40, 0.10)';
+  ctx.fillStyle = look.bg; ctx.fillRect(0, 0, W, height);
+  ctx.fillStyle = look.grain;
   for (let y = 9; y < height; y += 18) for (let x = 9; x < W; x += 18) ctx.fillRect(x, y, 2.4, 2.4);
 
   // Header: the pads icon, the title, how many books
   ctx.drawImage(icon, M, 44, 84, 84);
-  ctx.fillStyle = INK; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  ctx.fillStyle = look.text; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   ctx.font = `700 54px ${DISPLAY}`; ctx.fillText('Bookshelves', M + 108, 90);
-  ctx.font = `700 22px ${MONO}`; ctx.fillStyle = MUTED;
+  ctx.font = `700 22px ${MONO}`; ctx.fillStyle = look.muted;
   ctx.fillText(`${total} ${total === 1 ? 'BOOK' : 'BOOKS'}`, M + 110, 122);
 
   // A square still too full at the smallest size: the shelves squeezed to fit between head and foot
@@ -236,10 +234,10 @@ export async function renderBookcaseImage({ sections, square = false }) {
     y += p.height * s * fit;
   });
   if (!plans.length) {
-    ctx.fillStyle = MUTED; ctx.font = `700 30px ${DISPLAY}`; ctx.textAlign = 'center';
+    ctx.fillStyle = look.muted; ctx.font = `700 30px ${DISPLAY}`; ctx.textAlign = 'center';
     ctx.fillText('No books here yet', W / 2, HEAD + 100);
   }
-  ctx.fillStyle = INK; ctx.font = `700 22px ${MONO}`; ctx.textAlign = 'right';
+  ctx.fillStyle = look.accent || look.text; ctx.font = `700 22px ${MONO}`; ctx.textAlign = 'right';
   ctx.fillText('Made with Event Book · eventbook.itsybit.se', W - M, height - 40);
   return canvas;
 }

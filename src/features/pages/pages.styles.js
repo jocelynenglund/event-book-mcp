@@ -16,7 +16,7 @@ export const pagesCss = `
 .pg-count { font: 600 12px var(--font-body); color: var(--text-muted); }
 .pg-screens { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 16px; overflow-y: auto; }
 .pg-screen { display: flex; flex-direction: column; gap: 4px; border-radius: 8px; }
-.pg-screen .pad-wire { border: 1px solid #b4ad9e; border-radius: 5px; overflow: hidden; background: #fff; pointer-events: none; }
+.pg-screen .pad-wire { border: 1px solid var(--c-bd-b4ad9e); border-radius: 5px; overflow: hidden; background: var(--c-bg-ffffff); pointer-events: none; }
 .pg-screen-label { display: flex; align-items: center; gap: 6px; min-width: 0; font: 600 12px var(--font-body); color: var(--text-muted); }
 .pg-slice { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg-slice-ref { font-weight: 800; color: var(--text); }
@@ -35,10 +35,10 @@ export const pagesCss = `
 @media (max-width: 480px) { .pg-card { width: 78vw; } .pg-row { padding: 12px 14px 24px; gap: 14px; } }
 
 /* A screen note that says which pages it sits on ends with a small accent line */
-.pad-wire-note[data-kind="on"] { padding: 3px 10px 6px; font: 700 10px/1.3 var(--font-body); letter-spacing: .02em; color: #8a4b12; }
+.pad-wire-note[data-kind="on"] { padding: 3px 10px 6px; font: 700 10px/1.3 var(--font-body); letter-spacing: .02em; color: var(--c-fg-8a4b12); }
 /* The chips on a board screen: the pages it sits on */
 .bd-page-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.bd-page-chip { padding: 1px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--text) 35%, transparent); background: rgba(255, 255, 255, 0.55); color: var(--text); font: 700 11px/1.5 var(--font-body); white-space: nowrap; cursor: pointer; }
+.bd-page-chip { padding: 1px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--text) 35%, transparent); background: var(--c-bg-ffffff-a055); color: var(--text); font: 700 11px/1.5 var(--font-body); white-space: nowrap; cursor: pointer; }
 .bd-page-chip:hover, .bd-page-chip:focus-visible { background: var(--text); color: var(--bg); outline: none; }
 
 /* On a phone Pages stays in the top switch (the header tightens and the switch scrolls sideways if it must); ☰ has it only on wide screens' behalf, so hide it there too */

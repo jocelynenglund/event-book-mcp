@@ -11,6 +11,7 @@ import { isScreenField } from '../screenSelect/screenSelect.label.js'; // featur
 import { screenFieldText } from '../screenSelect/screenSelect.rules.js'; // feature: screen-select
 import { isQueryField } from '../viewQueries/queryFields.js';
 import { goalsOf } from '../outlineGoals/rules.js'; // feature: outline-goals
+import { contextNameOf, externalContextNames } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 export const MODEL_JSON_FORMAT = 'event-book-model';
 export const MODEL_JSON_VERSION = 1;
@@ -117,9 +118,11 @@ export function render(state) {
   return {
     format: MODEL_JSON_FORMAT, version: MODEL_JSON_VERSION, name: String(state.modelName || 'Untitled model').replace(/\n/g, ' '),
     ...(state.modelDescription ? { description: state.modelDescription } : {}),
+    ...(externalContextNames(state).length ? { externalContexts: externalContextNames(state) } : {}), // feature: chapter-context
     chapters: chapters.map(g => compact({
       name: g.chapter?.name || 'Slices',
       description: g.chapter ? String(goalsOf(state).descriptions[g.chapter.id] || '').trim() : undefined,
+      context: g.chapter ? contextNameOf(state, g.chapter.id) : undefined, // feature: chapter-context
       slices: g.slices.map(sliceObject)
     }))
   };

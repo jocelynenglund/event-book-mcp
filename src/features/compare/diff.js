@@ -7,6 +7,7 @@
 // ===========================================
 
 import { getOrderedSlices, getScenariosForSlice, sliceTitle } from '../../core/projections.js';
+import { externalSlice } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 export const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -135,7 +136,8 @@ function renameCandidates(planSlices, builtSlices, plan, built, keptApart) {
 
 export function compareModels(plan, built) {
   const builtSlices = getOrderedSlices(built);
-  const planSlices = getOrderedSlices(plan);
+  let planSlices = getOrderedSlices(plan);
+  planSlices = planSlices.filter(s => !externalSlice(plan, s)); // feature: chapter-context
   const byKey = new Map();
   builtSlices.forEach(s => { const k = sliceKey(s, built); if (!byKey.has(k)) byKey.set(k, s); });
   const used = new Set();

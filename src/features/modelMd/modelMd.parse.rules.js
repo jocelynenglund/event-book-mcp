@@ -10,6 +10,7 @@
 // ===========================================
 
 import { attachMdDescription } from '../stickyDescriptions/stickyDescriptions.format.js'; // feature: sticky-descriptions
+import { splitMdContext } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 const MARKS = { '🟦': 'command', '🟧': 'event', '🟨': 'external', '🟫': 'stored', '🟩': 'view', '⏹': 'screen', '⚙': 'processor', '⏰': 'time' };
 const STICKY_LINE = /^(🟦|🟧|🟨|🟫|🟩|⏹|⚙|⏰)\uFE0F?\s*(.*)$/u;
@@ -281,6 +282,7 @@ export function parse(md) {
   const skippedLines = [], chapters = [], slices = [], scenarios = [];
   raw.forEach(ch => {
     const chapter = { name: ch.name || title || 'Model', slices: [] };
+    Object.assign(chapter, splitMdContext(chapter.name)); // feature: chapter-context
     let s = null, buf = [];
     const flush = () => {
       if (!s) return;

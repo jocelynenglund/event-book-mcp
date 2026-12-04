@@ -43,8 +43,8 @@ const CSS = `
 .qt-num { font-size: 26px; font-weight: 600; line-height: 1.1; }
 .qt-label { font-size: 13px; color: var(--text-muted); }
 .qt-delta { font-size: 12px; font-style: normal; margin: 4px 0 6px; min-height: 1.2em; color: var(--text-muted); }
-.qt-delta.qt-up { color: #3f7a3a; }
-.qt-delta.qt-down { color: #a4482a; }
+.qt-delta.qt-up { color: var(--c-fg-3f7a3a); }
+.qt-delta.qt-down { color: var(--c-fg-a4482a); }
 .qt-nrow { display: flex; align-items: baseline; gap: 4px; }
 .qt-sofar { font-size: 12px; color: var(--text-muted); font-weight: 400; margin-left: 2px; }
 .qt-last { display: block; font-size: 11px; color: var(--text-muted); margin: -2px 0 6px; }

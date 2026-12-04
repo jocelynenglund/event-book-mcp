@@ -7,7 +7,18 @@
   <meta name="description" content="Event Book: your event model, as an e-book. Sketch event models on your phone and share them as pictures.">
   <!-- Installable: home-screen app on phones, app window on desktop -->
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#f6f1e7">
+  <meta name="color-scheme" content="light dark"><!-- feature: appearance -->
+  <meta name="theme-color" content="#f6f1e7"><!-- feature: appearance: the script below sets it to the chosen look -->
+  <script>/* feature: appearance: the saved look goes on <html> before the first paint (no flash); src/features/appearance/appearance.state.js keeps the same keys */
+  (function () { try {
+    var t = localStorage.getItem('eventbook:appearance'), a = localStorage.getItem('eventbook:accent'), r = document.documentElement; /* feature: appearance */
+    if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t);
+    r.setAttribute('data-accent', /^(orange|ink|forest|plum|oxblood|ochre)$/.test(a) ? a : 'orange');
+    var n = localStorage.getItem('eventbook:notes'); /* feature: appearance */
+    r.setAttribute('data-notes', /^(paper|pastel|neon)$/.test(n) ? n : 'pastel'); /* feature: appearance: the sticky colours on a dark page; NOTES_VARIANT in appearance.notes.js */
+    var dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#1c1813' : '#f6f1e7');
+  } catch (e) { /* the default look */ } })();</script>
   <link rel="icon" type="image/svg+xml" href="icons/mark.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -56,6 +67,7 @@
           <button class="burger-item hm-only" data-library-action="share-bookcase">↗ Share the bookshelves…</button><!-- feature: home -->
           <button class="burger-item hm-only" data-library-action="catalog">⌕ Look up a book (/)</button><!-- feature: home -->
           <button class="burger-item hm-only" id="boringItem" data-library-action="boring-toggle" aria-pressed="false">◐ Boring mode: off</button><!-- feature: boring-mode feature: home: shown on the Bookshelves only, like its neighbours -->
+          <div class="burger-appearance" id="appearanceSlot"></div><!-- feature: appearance -->
           <button class="burger-item hd-hide" id="hideHeaderBtn" onclick="window.EventPad.toggleBurger()">⤢ Hide the header</button>
           <div class="burger-row">
             <button class="burger-item" id="undoBtn" disabled onclick="window.EventPad.undo(); window.EventPad.toggleBurger()">↶ Undo</button>
@@ -264,7 +276,8 @@
     <div class="sheet share-sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-title">Share as image</div>
-      <div class="share-preview-wrap"><img id="sharePreview" alt="Preview of the event model image"></div>
+      <div class="share-theme-row" id="shareThemeMount"></div><!-- the Light / Dark switch, drawn by the sheet -->
+      <div class="share-preview-wrap"><img id="sharePreview"alt="Preview of the event model image"></div>
       <div class="share-slide-count" id="shareSlideCount" hidden></div>
       <!-- What (whole model or one chapter) and how (one picture or 4:5 slides) -->
       <div class="share-what">

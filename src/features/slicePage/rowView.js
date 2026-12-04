@@ -17,6 +17,7 @@ import { screenWire } from '../pad/screenWire.parts.js';
 import { slicePageStickyDescriptionPart } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
 import { slicePageScreenPicturePart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
 import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
+import { sliceWorkLinksChip, bookWorkLinkLine } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const external = el => `${el.external ? ' data-external="true"' : ''}${el.storage ? ' data-stored="true"' : ''}${el.published && !el.external ? ' data-published="true"' : ''}`;
@@ -49,6 +50,7 @@ export function slicePageHead(head) {
       ${head.stage ? sliceStageTab(head.stage) : ''} <!-- feature: slice-stage -->
       <div class="sp-kicker">${kickerOf(head.kicker)}</div>
       <h1 class="sp-title">${escapeHtml(head.title)}</h1>
+      ${head.workLinks || head.bookLink ? `<div class="sp-links">${sliceWorkLinksChip(head.workLinks)}${bookWorkLinkLine(head.bookLink)}</div>` : ''} <!-- feature: work-item-links -->
       ${usageLineHtml(head.usage)}
       ${specTrailHtml(head.specTrail)}
       ${waivedMark({ waived: head.waived })}

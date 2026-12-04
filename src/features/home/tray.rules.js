@@ -8,6 +8,7 @@
 // ===========================================
 
 import { summaryOf } from './bookSummary.js';
+import { externalSlice } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 import { plansToCheck } from '../retire/plansToCheck.read.js';
 import { fieldSourcesAll } from '../fieldSources/rules.js';
 import { liveScenarios } from '../../core/projections.js';
@@ -35,5 +36,6 @@ export function trayBooks(books, { now = new Date(), retire = null } = {}) {
 export function firstWaiting(state, slip) {
   if (slip === 'questions') return fieldSourcesAll(state).gaps[0]?.sliceId || null;
   const withScenarios = new Set(liveScenarios(state).map(s => s.sliceId));
+  Object.values(state.slices).filter(s => externalSlice(state, s)).forEach(s => withScenarios.delete(s.id)); // feature: chapter-context
   return state.sliceOrder.find(id => { const s = state.slices[id]; return s && !s.refined && !s.built && withScenarios.has(id); }) || null;
 }

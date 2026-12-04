@@ -14,6 +14,7 @@
 // ===========================================
 
 import { projectState, liveScenarios } from '../../core/projections.js';
+import { externalSlice } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 import { rejectedPlan, projectOf, activityFromEvents } from './home.rules.js';
 import { isBuildBook, buildBookApp, appOfPlan, editionRecords } from '../buildVersions/rules.js';
 import { isLiterature } from '../literature/rules.js';
@@ -46,6 +47,7 @@ export function computeSummary({ id, events = [], state: given }) {
   let refine = 0, questions = 0;
   if (open) {
     const withScenarios = new Set(liveScenarios(state).map(s => s.sliceId));
+    Object.values(state.slices).filter(s => externalSlice(state, s)).forEach(s => withScenarios.delete(s.id)); // feature: chapter-context
     refine = Object.values(state.slices).filter(s => !s.refined && !s.built && withScenarios.has(s.id)).length;
     questions = fieldSourcesAll(state).gaps.length;
   }
