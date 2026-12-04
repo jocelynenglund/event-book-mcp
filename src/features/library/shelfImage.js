@@ -8,6 +8,7 @@ import { readModelEvents } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
 import { bookSpecOf } from './books.js';
 import { shelfPicture } from '../shelfPicture/read.js';
+import { lookOf } from '../shareImage/render.js';
 
 // What the picture says, from its view (Shelf Picture) alone: the plaque, the books, the counts, her
 // description, a build book's coverage (a small caption of its own), the credit
@@ -27,8 +28,7 @@ export function shelfParts(view) {
 
 const SIZE = 1080;
 const M = 54;
-const PAPER = '#f6f1e7';
-const INK = '#2b241c';
+const INK = '#2b241c';   // a book's title on its (light) cloth
 const MUTED = '#75675a';
 const BLOCK = { SC: '#5b9be6', SV: '#6cbf5a', AU: '#a58be0' };
 // The label's blank card in the rail photo (fractions of its 1024 x 108)
@@ -124,7 +124,7 @@ function drawBook(ctx, b, x, base, s) {
 }
 
 // The shelf picture for a model, as a canvas
-export async function renderShelfImage(modelId) {
+export async function renderShelfImage(modelId, look = lookOf('light')) {
   const { rail, bay, plank, icon } = await ready();
   const parts = shelfParts(shelfPicture(projectState(readModelEvents(modelId)), modelId));
   const books = parts.books.map(bookSpecOf);
@@ -132,13 +132,13 @@ export async function renderShelfImage(modelId) {
   const canvas = document.createElement('canvas');
   canvas.width = SIZE; canvas.height = SIZE;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, SIZE, SIZE);
-  ctx.fillStyle = 'rgba(120, 90, 40, 0.10)';
+  ctx.fillStyle = look.bg; ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.fillStyle = look.grain;
   for (let y = 9; y < SIZE; y += 18) for (let x = 9; x < SIZE; x += 18) ctx.fillRect(x, y, 2.4, 2.4);
 
   // Brand: the icon and Event Book
   ctx.drawImage(icon, M, M, 84, 84);
-  ctx.fillStyle = INK; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = look.text; ctx.textBaseline = 'alphabetic';
   ctx.font = '700 50px Fraunces, Georgia, serif';
   ctx.fillText('Event Book', M + 104, M + 60);
 
@@ -215,17 +215,17 @@ export async function renderShelfImage(modelId) {
   // Under the shelf: what's in it, her description, a build book's coverage, where it was made
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   let y = top + shelfH + 30;
-  ctx.font = '700 22px "IBM Plex Mono", monospace'; ctx.fillStyle = MUTED;
+  ctx.font = '700 22px "IBM Plex Mono", monospace'; ctx.fillStyle = look.muted;
   ctx.fillText(parts.counts, M, y);
   y += 40;
-  ctx.font = '500 28px "Atkinson Hyperlegible", sans-serif'; ctx.fillStyle = INK;
+  ctx.font = '500 28px "Atkinson Hyperlegible", sans-serif'; ctx.fillStyle = look.text;
   descLines.forEach(line => { ctx.fillText(line, M, y); y += 38; });
   if (coverLines.length) {
     y += 12;
-    ctx.font = '500 19px "IBM Plex Mono", monospace'; ctx.fillStyle = MUTED;
+    ctx.font = '500 19px "IBM Plex Mono", monospace'; ctx.fillStyle = look.muted;
     coverLines.forEach(line => { ctx.fillText(line, M, y); y += 27; });
   }
-  ctx.font = '700 22px "IBM Plex Mono", monospace'; ctx.fillStyle = INK; ctx.textBaseline = 'alphabetic';
+  ctx.font = '700 22px "IBM Plex Mono", monospace'; ctx.fillStyle = look.accent || look.text; ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'right';
   ctx.fillText(parts.credit, SIZE - M, SIZE - M + 10);
   return canvas;

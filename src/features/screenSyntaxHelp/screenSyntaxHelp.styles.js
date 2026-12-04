@@ -3,7 +3,7 @@
 
 const CSS = `
 .sxh-toggle { margin-left: 6px; padding: 0 4px; border: 0; background: none; color: var(--text-muted); font: 18px/1 var(--font-body); cursor: pointer; vertical-align: -2px; border-radius: 50%; }
-.sxh-toggle[aria-expanded="true"] { color: var(--accent); }
+.sxh-toggle[aria-expanded="true"] { color: var(--jam-text); }
 .sxh-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sxh { margin: 8px 0 4px; border: 1px solid var(--border, rgba(128, 128, 128, .35)); border-radius: 8px; background: var(--surface); padding: 6px 8px; max-height: 38vh; overflow-y: auto; }
 .sxh[hidden] { display: none; }

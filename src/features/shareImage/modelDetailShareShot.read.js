@@ -20,6 +20,7 @@ import { isChapterFolded, firstAppearances, cardTags, applyFlows, otherFlowOutco
 import { scopeOf } from './scope.js';
 import { gwtLines } from './lines.js';
 import { sliceStage } from '../sliceStage/sliceStage.read.js'; // feature: slice-stage
+import { chapterContextTag } from '../chapterContext/chapterContextTag.read.js'; // feature: chapter-context
 
 // One sticky of a slice, as the picture draws it
 function cardOf(el, slice, state, { showProps, first, trigger }) {
@@ -82,6 +83,7 @@ export function modelDetailShareShot(state, { scope = null, options = {}, folded
     usage: usage ? { days: usage.days || 30, total: usage.total, max: Math.max(0, ...Object.values(used)) } : null,
     chapters: groups.map(g => ({
       chapterId: g.chapter?.id || null, name: g.chapter?.name || null, flow: g.flow?.name || null, folded: g.folded,
+      ...(g.chapter && chapterContextTag(state, g.chapter.id) ? { context: chapterContextTag(state, g.chapter.id).text } : {}), // feature: chapter-context
       // A folded chapter is a spine: only each slice's kind
       slices: g.slices.map(s => g.folded ? { sliceId: s.id, type: s.type, actor: sliceActor(s, state) } : sliceOf(s))
     }))

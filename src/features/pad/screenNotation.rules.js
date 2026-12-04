@@ -16,5 +16,5 @@ export const SCREEN_NOTATION = [
   ...SCREEN_SELECT_NOTATION,   // feature: screen-select
 ];
 
-// One entry as a line of the Pad guide's Screen entry
-export const notationLine = e => `${e.syntax}: ${e.meaning}`;
+// One entry as a line of the Pad guide's Screen entry: the syntax and what it means, kept apart (the guide draws the syntax in monospace)
+export const notationLine = e => ({ syntax: e.syntax, meaning: e.meaning });

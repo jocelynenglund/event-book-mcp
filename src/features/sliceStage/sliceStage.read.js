@@ -14,6 +14,7 @@
 import { getScenariosForSlice } from '../../core/projections.js';
 import { verifyingEdition } from '../verify/command.js';
 import { sliceVerdict } from '../verify/sliceVerdict.read.js';
+import { externalSlice } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 export const STAGES = {
   sketch: 'Sketch', toRefine: 'To refine', refined: 'Refined', building: 'Building', built: 'Built', verified: 'Verified', needsLook: 'Needs a look'
@@ -28,6 +29,7 @@ const inPress = (state, id) => !!state.press && state.press.stage !== 'built' &&
 export function sliceStage(state, sliceId) {
   const slice = state.slices?.[sliceId];
   if (!slice) return null;
+  if (externalSlice(state, slice)) return null; // feature: chapter-context
   const edition = verifyingEdition(state);
   const verdict = edition == null ? null : sliceVerdict(state, edition, sliceId).overall;
   const stage = verdict === 'fails' ? 'needsLook'

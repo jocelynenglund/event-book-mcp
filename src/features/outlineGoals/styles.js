@@ -16,14 +16,14 @@ p.og-goal-text, p.og-oneline { cursor: default; }
 .og-pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .og-pills { display: contents; }
 .og-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 13px var(--font-body); }
-.og-proven.all { background: var(--text); color: var(--bg); border-color: var(--text); }
+.og-proven.all { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .og-title { margin: 0 0 8px; font: 700 15px var(--font-body); }
 .og-list, .og-ch-crit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .og-crit { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
   color: var(--text); text-align: left; font: inherit; cursor: pointer; }
 .og-crit.proven { border-color: var(--readModel); }
 .og-mark { flex: none; width: 18px; text-align: center; color: var(--text-muted); font-weight: 700; }
-.proven > .og-mark { color: #2f7d27; }
+.proven > .og-mark { color: var(--c-fg-2f7d27); }
 .og-crit-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .og-crit-text { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
 .og-tags { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -36,7 +36,7 @@ p.og-goal-text, p.og-oneline { cursor: default; }
 .og-desc { display: block; margin: 0; padding: 0; border: 0; background: none; color: var(--text-muted); text-align: left; font: 400 14px/1.4 var(--font-body); cursor: pointer; overflow-wrap: anywhere; }
 p.og-desc { cursor: default; }
 .og-ch-item { display: flex; gap: 6px; width: 100%; padding: 4px 0; border: 0; background: none; color: var(--text); text-align: left; font: 400 14px/1.35 var(--font-body); cursor: pointer; overflow-wrap: anywhere; }
-.og-ch-item.proven .og-mark { color: #2f7d27; }
+.og-ch-item.proven .og-mark { color: var(--c-fg-2f7d27); }
 .og-row { display: flex; gap: 8px; }
 .og-small { min-height: 36px; padding: 4px 12px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 13px var(--font-body); cursor: pointer; }
 .og-drafts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -61,17 +61,17 @@ p.og-desc { cursor: default; }
 .og-rung.on { background: var(--text); }
 .og-steps { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text-muted); }
 .og-step.on { color: var(--text); }
-.og-step.on > span { color: #2f7d27; font-weight: 700; }
+.og-step.on > span { color: var(--c-fg-2f7d27); font-weight: 700; }
 @media (max-width: 700px) { body.og-typing .ol-stats { display: none; } }
 .og-text { width: 100%; resize: none; }
 .og-chips, .og-proofs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .og-proofs { flex-direction: column; }
 .og-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 .og-actions .sheet-btn { margin: 0; }
-.og-actions .og-remove { background: transparent; color: #b91c1c; border: 1.5px solid var(--border); }
+.og-actions .og-remove { background: transparent; color: var(--c-fg-b91c1c); border: 1.5px solid var(--border); }
 .og-pick.gone { border-style: dashed; }
 .og-chip { min-height: 40px; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 14px var(--font-body); cursor: pointer; }
-.og-chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.og-chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .og-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
 .og-pick.on { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .og-pick-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }

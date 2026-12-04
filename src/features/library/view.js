@@ -10,6 +10,9 @@ import { listReferences } from '../references/store.js';
 import { openReferenceBook } from '../references/sheet.js';
 import { renderShelfImage } from './shelfImage.js';
 import { renderBookcaseImage } from './bookcaseImage.js';
+import { shareThemeSwitchPart } from '../shareImage/shareImage.parts.js';
+import { shareThemeSwitch } from '../shareImage/shareThemeSwitch.read.js';
+import { lookNow, lookFor } from '../shareImage/shareLook.js';
 import { createShareLink, linkError } from '../shareLink/link.js';
 import { copyText } from '../../ui/clipboard.js';
 import { formatBytes } from '../../ui/bytes.js';
@@ -379,13 +382,16 @@ function openShelfInfo(id) {
 
 // ---------- Sharing a shelf: its picture and a link to the model ----------
 
-let shelfShare = null; // { id, name, blob, url }
+let shelfShare = null; // { id, name, blob, url, theme }
+// The Light / Dark switch above a preview: this share's look, starting as the page's
+const themeSwitch = (theme, action) => `<div class="share-theme-row">${shareThemeSwitchPart(shareThemeSwitch({ theme }), `data-library-action="${action}"`)}</div>`;
 
 async function openShelfShare(id) {
   const name = bookFacts(bookState(id)).name;
-  shelfShare = { id, name, blob: null, url: null };
+  shelfShare = { id, name, blob: null, url: null, theme: lookNow() };
   document.getElementById('boardSheetContent').innerHTML = `
     <div class="sheet-title">Share shelf <span class="bd-sheet-sub">${escapeHtml(name)}</span></div>
+    ${themeSwitch(shelfShare.theme, 'shelf-theme')}
     <div class="share-preview-wrap"><img id="shelfSharePreview" alt="The shelf of ${escapeHtml(name)}"></div>
     <button class="sheet-btn" data-library-action="shelf-share-go">Share picture + link</button>
     <div class="share-secondary">
@@ -395,11 +401,26 @@ async function openShelfShare(id) {
     <div class="lb-share-link" id="shelfLinkBox" hidden></div>
     <button class="lb-share-more" data-library-action="share-more">More options: the board as a picture, slides, one chapter…</button>`;
   showSheet('boardSheet');
-  const canvas = await renderShelfImage(id);
+  await drawShelf();
+}
+
+async function drawShelf() {
+  const share = shelfShare, theme = share.theme;
+  share.blob = null;
+  const canvas = await renderShelfImage(share.id, lookFor(theme));
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-  if (!shelfShare || shelfShare.id !== id) return;
-  shelfShare.blob = blob;
-  document.getElementById('shelfSharePreview').src = URL.createObjectURL(blob);
+  if (shelfShare !== share || share.theme !== theme) return; // another look (or sheet) took over
+  share.blob = blob;
+  const img = document.getElementById('shelfSharePreview');
+  if (img) img.src = URL.createObjectURL(blob);
+}
+
+// The switch's tap, on either library sheet: mark it, then draw again in that look
+function setShareTheme(share, theme, action, draw) {
+  if (!share || share.theme === theme) return;
+  share.theme = theme;
+  document.querySelector('#boardSheetContent .share-theme-row').innerHTML = shareThemeSwitchPart(shareThemeSwitch({ theme }), `data-library-action="${action}"`);
+  draw();
 }
 
 const shelfFileName = () => (shelfShare.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'model') + '-shelf.png';
@@ -470,7 +491,7 @@ export function bookcaseSections(pick) {
 }
 
 async function openBookcaseShare() {
-  bookcaseShare = { pick: 'all', format: 'tall', blob: null, count: 0 };
+  bookcaseShare = { pick: 'all', format: 'tall', blob: null, count: 0, theme: lookNow() };
   document.getElementById('boardSheetContent').innerHTML = `
     <div class="sheet-title">Share the bookshelves</div>
     <div class="share-format bc-choices" role="group" aria-label="What to include">
@@ -479,6 +500,7 @@ async function openBookcaseShare() {
     <div class="share-format bc-formats" role="group" aria-label="Shape">
       ${[['tall', 'Tall'], ['square', 'Square 1:1']].map(([k, l]) => `<button data-library-action="bookcase-format" data-format="${k}" class="${k === 'tall' ? 'active' : ''}" aria-pressed="${k === 'tall'}">${l}</button>`).join('')}
     </div>
+    ${themeSwitch(bookcaseShare.theme, 'bookcase-theme')}
     <div class="share-preview-wrap"><img id="bookcasePreview" alt="The bookshelves"></div>
     <button class="sheet-btn" data-library-action="bookcase-share-go">Share picture</button>
     <div class="share-secondary">
@@ -503,11 +525,11 @@ function pickBookcase(pick) {
 }
 
 async function drawBookcase() {
-  const share = bookcaseShare, pick = share.pick, format = share.format;
+  const share = bookcaseShare, pick = share.pick, format = share.format, theme = share.theme;
   share.blob = null;
-  const canvas = await renderBookcaseImage({ sections: bookcaseSections(pick), square: share.format === 'square' });
+  const canvas = await renderBookcaseImage({ sections: bookcaseSections(pick), square: share.format === 'square', look: lookFor(theme) });
   const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-  if (bookcaseShare !== share || share.pick !== pick || share.format !== format) return; // another choice (or sheet) took over
+  if (bookcaseShare !== share || share.pick !== pick || share.format !== format || share.theme !== theme) return; // another choice (or sheet) took over
   share.blob = blob;
   const img = document.getElementById('bookcasePreview');
   if (img) img.src = URL.createObjectURL(blob);
@@ -709,6 +731,8 @@ function handleClick(e) {
   else if (a === 'share-bookcase') { hideAllSheets(); setTimeout(() => openBookcaseShare(), 150); }
   else if (a === 'bookcase-pick') pickBookcase(t.dataset.pick);
   else if (a === 'bookcase-format') formatBookcase(t.dataset.format);
+  else if (a === 'bookcase-theme') setShareTheme(bookcaseShare, t.dataset.shareTheme, a, drawBookcase);
+  else if (a === 'shelf-theme') setShareTheme(shelfShare, t.dataset.shareTheme, a, drawShelf);
   else if (a === 'bookcase-share-go') shareBookcase();
   else if (a === 'bookcase-download') downloadBookcase();
   else if (a === 'shelf-share-go') shareShelf();

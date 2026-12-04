@@ -19,6 +19,7 @@ import { screenPictureOnCardPart } from '../screenPictures/screenPictures.parts.
 import { stickyDescriptionMark } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
 import { alternateOfChip, endingsLabel } from '../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
 import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
+import { sliceWorkLinksChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 
 // What other features add to a sticky (card.extras: [{ kind, view }], from boardLaneStickies.read.js), each drawn from its own view
 const cardExtras = {
@@ -33,6 +34,7 @@ const headerExtras = {
   alternateOf: alternateOfChip, // feature: clone-slice
   endings: endingsLabel, // feature: clone-slice
   sliceStage: sliceStageTab, // feature: slice-stage
+  sliceWorkLinks: sliceWorkLinksChip, // feature: work-item-links
 };
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -194,13 +196,16 @@ export function boardChapterHead(chapter, ui = {}) {
       </div>` : '';
   return `
     <div class="bd-chapter ${chapter.flows.length ? 'has-flows' : ''}${chapter.slices <= 1 ? ' bd-chapter-narrow' : ''}" data-component="Board chapter header" data-key="${chapter.id}" ${at(ui.col, 1, Math.max(chapter.slices, 1))}>
-      ${ui.draggable ? chapterGrip(chapter, 'bd-grip-head', '⠿') : ''}<button class="bd-chapter-fold" aria-label="Fold ${escapeHtml(chapter.name)}" data-action="fold" data-chapter="${chapter.id}">‹</button>
+      ${ui.draggable ? chapterGrip(chapter, 'bd-grip-head', '⠿') : ''}<div class="bd-chapter-title"><button class="bd-chapter-fold" aria-label="Fold ${escapeHtml(chapter.name)}" data-action="fold" data-chapter="${chapter.id}">‹</button>
       <button class="bd-chapter-label" data-action="chapter-menu" data-chapter="${chapter.id}" title="${escapeHtml(chapter.name)}">
         <span class="ch-more" aria-hidden="true">⋮</span>
         <span class="bd-chapter-namebox" data-full="${escapeHtml(chapter.name)}"><span class="bd-chapter-name">${ui.bookmarked ? '<span class="ch-mark" aria-label="Bookmarked">🔖</span> ' : ''}${escapeHtml(chapter.name)}</span></span>
         <span class="bd-chapter-count" title="${plural(chapter.slices, 'slice', 'slices')}">${plural(chapter.slices, 'slice', 'slices')}</span>
         ${noSourceMark(chapter.noSource, { tidy: chapter.tidy, chapter: chapter.id })}
       </button>
+      ${ui.links || ''} <!-- feature: work-item-links -->
+      ${ui.context || ''} <!-- feature: chapter-context -->
+      </div>
       <button class="bd-chapter-add" aria-label="Add a slice to ${escapeHtml(chapter.name)}" data-action="new-slice" data-chapter="${chapter.id}">＋</button>${chips}
     </div>`;
 }
@@ -220,13 +225,13 @@ const spineFontSize = name => Math.round(Math.max(13, Math.min(20, 20 * 16 / Mat
 export function boardSpine(chapter, ui = {}) {
   const bands = chapter.bands.map(kind => `<span class="bd-spine-band" data-slice-type="${kind}"></span>`).join('');
   return `
-    <button class="bd-spine" data-component="Board spine" data-key="${chapter.id}" style="grid-column: ${ui.col}; grid-row: 1 / span 6" data-action="fold" data-chapter="${chapter.id}" aria-label="Open ${escapeHtml(chapter.name)}">
+    <button class="bd-spine" data-component="Board spine" data-key="${chapter.id}" style="grid-column: ${ui.col}; grid-row: 1 / span 6" data-action="fold" data-chapter="${chapter.id}" aria-label="Open ${escapeHtml(chapter.name)}" aria-describedby="spine-tip-${chapter.id}">
       <span class="bd-spine-name" style="font-size: ${spineFontSize(chapter.name)}px">${escapeHtml(chapter.name)}</span>
       ${chapter.meter}
-      <span class="bd-spine-bands">${bands}</span>
+      <span class="bd-spine-bands is-${chapter.layout === 'squares' ? 'squares' : 'bars'}">${bands}</span>
       <span class="bd-spine-count">${chapter.slices}</span>
       <span class="bd-spine-wrap" aria-hidden="true"></span>
-      <span class="bd-spine-ribbon" aria-hidden="true">${escapeHtml(chapter.name)}<i>${plural(chapter.slices, 'slice', 'slices')}</i></span>
+      <span class="bd-spine-ribbon" id="spine-tip-${chapter.id}" role="tooltip">${escapeHtml(chapter.name)}<i>${plural(chapter.slices, 'slice', 'slices')}</i></span>
       ${ui.draggable ? chapterGrip(chapter, 'bd-grip-foot') : ''}
     </button>`;
 }

@@ -31,9 +31,9 @@ button.od-pill { cursor: pointer; }
 .od-ch.on { background: var(--surface); border-color: var(--border); }
 .od-ch-go { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--text); font: 700 14.5px var(--font-body); padding: 0; cursor: pointer; }
 .od-ch-m { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--text-muted); margin: 3px 0 5px; }
-.od-gap { border: 0; background: none; padding: 0; font: 700 12px var(--font-body); color: var(--muted, #6b6b6b); cursor: pointer; }
+.od-gap { border: 0; background: none; padding: 0; font: 700 12px var(--font-body); color: var(--muted, var(--c-fg-6b6b6b)); cursor: pointer; }
 .od-bar { height: 6px; border-radius: 3px; background: var(--surface-hover); overflow: hidden; }
-.od-bar i { display: block; height: 100%; background: #3f8a35; }
+.od-bar i { display: block; height: 100%; background: var(--c-bg-3f8a35); }
 
 /* The document */
 .od-sec { scroll-margin-top: calc(var(--header-h, 56px) + 12px); }
@@ -62,14 +62,14 @@ button.od-pill { cursor: pointer; }
 .od-ref { font: 700 11px var(--font-mono); color: var(--text-muted); }
 .od-n { flex: 1 1 120px; font-weight: 700; min-width: 9ch; overflow-wrap: anywhere; }
 .od-s { flex: 0 1 auto; min-width: 0; font-size: 12.5px; color: var(--text-muted); }
-.od-mk { display: inline-flex; gap: 4px; align-items: center; border: 1px solid #e2b79a; background: #fdf0e6; border-radius: 999px; padding: 0 8px; font: 700 12px var(--font-body); color: var(--jam, #e0703a); }
+.od-mk { display: inline-flex; gap: 4px; align-items: center; border: 1px solid color-mix(in srgb, var(--jam) 45%, var(--surface)); background: color-mix(in srgb, var(--jam) 11%, var(--surface)); border-radius: 999px; padding: 0 8px; font: 700 12px var(--font-body); color: var(--jam, var(--jam-text)); }
 button.od-mk { cursor: pointer; }
 button.od-mk:not(.has) { border-color: var(--border); background: var(--surface); }
 button.od-mk:not(.has)::before { content: '💬'; font-size: 11px; filter: grayscale(1); opacity: .6; }
-.od-item.open { border: 1px solid var(--border); border-left: 4px solid var(--command); background: #fff; border-radius: 12px; box-shadow: 0 6px 14px -8px rgba(80, 55, 20, .35); }
+.od-item.open { border: 1px solid var(--border); border-left: 4px solid var(--command); background: var(--c-bg-ffffff); border-radius: 12px; box-shadow: 0 6px 14px -8px rgba(80, 55, 20, .35); }
 .od-item.open.od-see { border-left-color: var(--readModel); } .od-item.open.od-auto { border-left-color: var(--processor); }
 .od-item.open .od-row-main { border: 0; border-radius: 0; background: transparent; border-bottom: 1px solid var(--border); }
-.od-item.od-hl { outline: 2px solid var(--jam, #e0703a); outline-offset: 1px; }
+.od-item.od-hl { outline: 2px solid var(--jam); outline-offset: 1px; }
 .od-open-body { padding: 10px 14px 14px; }
 .od-flow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13.5px; }
 .od-ico-row { margin-left: auto; display: inline-flex; gap: 4px; }
@@ -86,10 +86,10 @@ button.od-mk:not(.has)::before { content: '💬'; font-size: 11px; filter: grays
 
 /* A scenario as columns */
 .od-scw { margin: 8px 0; border-radius: 10px; }
-.od-scw.od-hl { outline: 2px solid var(--jam, #e0703a); outline-offset: 1px; }
+.od-scw.od-hl { outline: 2px solid var(--jam); outline-offset: 1px; }
 .od-sc { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
 .od-sc > header { display: flex; align-items: center; gap: 8px; padding: 7px 12px; font-weight: 700; border-bottom: 1px solid var(--border); font-size: 14px; }
-.od-star { color: var(--jam, #e0703a); }
+.od-star { color: var(--jam, var(--jam-text)); }
 .od-sc:not(.must) .od-star { color: var(--text-muted); }
 .od-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .od-col { padding: 8px 12px; border-left: 1px solid var(--border); font-size: 13px; min-height: 62px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
@@ -101,7 +101,7 @@ button.od-mk:not(.has)::before { content: '💬'; font-size: 11px; filter: grays
 .od-val.empty { border-style: dotted; opacity: .7; }
 .od-val:focus-within { border-style: solid; border-color: var(--command); opacity: 1; }
 .od-reason { flex: none; width: 100%; border: 1px dashed var(--border-light); border-radius: 6px; padding: 3px 7px; background: var(--surface); }
-.od-rej { color: #a8322a; font-weight: 700; } .od-nothing { font-weight: 700; }
+.od-rej { color: var(--c-fg-a8322a); font-weight: 700; } .od-nothing { font-weight: 700; }
 
 /* The comments */
 .od-cmts h3 { font-size: 16px; margin: 0 0 10px; }
@@ -109,12 +109,12 @@ button.od-mk:not(.has)::before { content: '💬'; font-size: 11px; filter: grays
 .od-seg button { flex: 1; text-align: center; padding: 4px; border: 0; border-radius: 8px; background: none; font: 700 13px var(--font-body); color: var(--text-muted); cursor: pointer; }
 .od-seg button.on { background: var(--accent); color: var(--accent-text); }
 .od-cm-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 11px; margin-bottom: 10px; background: var(--bg); font-size: 13.5px; }
-.od-cm-card.hl { border-color: var(--jam, #e0703a); background: #fdf0e6; box-shadow: inset 3px 0 0 var(--jam, #e0703a); }
+.od-cm-card.hl { border-color: var(--jam); background: color-mix(in srgb, var(--jam) 11%, var(--surface)); box-shadow: inset 3px 0 0 var(--jam, #e0703a); }
 .od-cm-card.done { opacity: .75; }
 .od-cm-who { display: flex; justify-content: space-between; margin-bottom: 3px; }
 .od-cm-text { margin: 0; overflow-wrap: anywhere; }
 .od-cm-reply { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 4px; font-size: 13px; } .od-cm-reply p { margin: 0; }
-.od-cm-link { display: block; text-align: left; border: 0; background: none; padding: 0; margin: 6px 0 4px; color: #2b6cb0; font: 700 12.5px var(--font-body); text-decoration: underline; cursor: pointer; }
+.od-cm-link { display: block; text-align: left; border: 0; background: none; padding: 0; margin: 6px 0 4px; color: var(--c-fg-2b6cb0); font: 700 12.5px var(--font-body); text-decoration: underline; cursor: pointer; }
 .od-cm-link.plain { color: var(--text-muted); text-decoration: none; cursor: default; }
 .od-cm-act { color: var(--text-muted); font-size: 12.5px; font-weight: 700; }
 .od-cm-act button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }

@@ -17,6 +17,7 @@ import { fieldKey } from '../../core/constants.js';
 import { updateProperty } from '../properties/command.js';
 import { fieldOf, isList, isWholeSource, itemField, propOf, reaches } from './mappings.js';
 import { isPlainName } from '../fieldSources/tidy.js';
+import { listMappedEvent } from '../mappedEventListed/mappedEventListed.command.js'; // feature: mapped-event-listed
 
 const record = (type, data) => (appendEvent(type, data) ? null : 'Read only');
 
@@ -47,12 +48,18 @@ function checkSource(state, elementId, field, from) {
 
 export function mapField({ elementId, field, from, state = projectState() } = {}) {
   const c = checkSource(state, elementId, field, from);
-  return c.why || record(EventTypes.FieldMapped, { elementId, field: c.target.name, from: c.from });
+  if (c.why) return c.why;
+  const why = record(EventTypes.FieldMapped, { elementId, field: c.target.name, from: c.from });
+  if (!why) listMappedEvent(projectState(), elementId, c.from.elementId); // feature: mapped-event-listed
+  return why;
 }
 
 export function addFieldSource({ elementId, field, from, state = projectState() } = {}) {
   const c = checkSource(state, elementId, field, from);
-  return c.why || record(EventTypes.FieldSourceAdded, { elementId, field: c.target.name, from: c.from });
+  if (c.why) return c.why;
+  const why = record(EventTypes.FieldSourceAdded, { elementId, field: c.target.name, from: c.from });
+  if (!why) listMappedEvent(projectState(), elementId, c.from.elementId); // feature: mapped-event-listed
+  return why;
 }
 
 export function removeFieldSource({ elementId, field, from, state = projectState() } = {}) {

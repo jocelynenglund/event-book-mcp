@@ -52,6 +52,7 @@ export function deskRow(view, slots = {}) {
       ${view.comments ? `<span class="od-mk">💬 ${view.comments}</span>` : ''}
     </button>
     ${view.stage ? sliceStageTab(view.stage) : ''} <!-- feature: slice-stage -->
+    ${slots.links ? `<span class="od-row-links">${slots.links}</span>` : ''} <!-- feature: work-item-links -->
     ${slots.progress ? `<span class="od-row-progress">${slots.progress}</span>` : ''}
     ${slots.verdict ? `<span class="od-row-verdict">${slots.verdict}</span>` : ''}
   </div>`;

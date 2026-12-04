@@ -8,21 +8,20 @@ import { hasUsage } from '../usage/view.js';
 import { isChapterFolded } from '../board/view.js';
 import { liveScenarios } from '../../core/projections.js';
 
-// options: the sheet's (theme, showProps, showDescription, showSliceNotes, showScenarios, showValues, showUsage,
+// options: the sheet's (showProps, showDescription, showSliceNotes, showScenarios, showValues, showUsage,
 // foldChapters, slides, outline; for the Pad: pad (the picture of the Pad), selectionOnly, showMade, openOnPad). scope: the one being shared.
 // events: the shared book's, for its usage. selection: { noteIds, frameIds } selected on the Pad (this device's).
-// The Pad is a format of its own when the book has a sketch; its chips are the theme, the selection, the chapters the frames were made into;
+// The Pad is a format of its own when the book has a sketch; its chips are the selection, the chapters the frames were made into;
 // "Link opens on the Pad" is the link's, whichever picture is shown.
 export function shareSheetControls(state, { scope = null, options = {}, events = null, selection = null } = {}) {
   const sketched = !!state.pad && (Object.keys(state.pad.notes).length > 0 || Object.keys(state.pad.frames).length > 0);
   const pad = !!options.pad && sketched;
   const format = pad ? 'pad' : options.outline ? 'outline' : options.slides ? 'slides' : 'board';
   const scenarios = liveScenarios(state);
-  const chip = (opt, label, on, off, shown = true, id = null) => ({ opt, id, label, on, off, shown: shown && (!pad || opt === 'theme'), active: String(options[opt]) === on });
+  const chip = (opt, label, on, off, shown = true, id = null) => ({ opt, id, label, on, off, shown: shown && !pad, active: String(options[opt]) === on });
   const padChip = (opt, label, shown, id) => ({ ...chip(opt, label, 'true', 'false', true, id), shown: pad && shown });
   const selected = (selection?.noteIds?.length || 0) + (selection?.frameIds?.length || 0) > 0;
   const chips = [
-    chip('theme', 'Chalkboard', 'dark', 'light'),
     // The outline lists slices; their stickies' fields are the board's
     chip('showProps', 'Fields', 'true', 'false', !options.outline, 'sharePropsOpt'),
     chip('showStages', 'Stages', 'true', 'false', !options.slides, 'shareStagesOpt'), // feature: slice-stage

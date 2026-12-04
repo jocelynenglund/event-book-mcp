@@ -3,7 +3,7 @@ const CSS = `
 .cl-list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; max-height: 60vh; overflow-y: auto; }
 .cl-line { display: flex; gap: 10px; align-items: flex-start; text-align: left; width: 100%; padding: 10px 8px; border: 0; border-radius: 10px; background: var(--surface-hover, rgba(127,127,127,.1)); color: inherit; font: inherit; cursor: pointer; }
 .cl-line:disabled { cursor: default; opacity: .8; }
-.cl-line.out .cl-dot { color: var(--accent, #2a7); }
+.cl-line.out .cl-dot { color: var(--jam-text); }
 .cl-dot { flex: none; width: 18px; text-align: center; line-height: 1.5; }
 .cl-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .cl-who { font-weight: 600; overflow-wrap: anywhere; }

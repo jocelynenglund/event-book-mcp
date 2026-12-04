@@ -28,6 +28,7 @@ import { outlineAlternateNoteExtra } from '../cloneSlice/outlineAlternateNote.re
 import { outlineStickyDescriptions } from '../stickyDescriptions/outlineStickyDescriptions.read.js'; // feature: sticky-descriptions
 import { outlineScreenPictures } from '../screenPictures/outlineScreenPictures.read.js'; // feature: screen-pictures
 import { sliceStageExtra } from '../sliceStage/sliceStage.read.js'; // feature: slice-stage
+import { sliceWorkLinks } from '../workItemLinks/sliceWorkLinks.read.js'; // feature: work-item-links
 
 // What other features add to a row: (state, slice) → { kind, view } or null (the row draws each, by its kind: outline.parts.js)
 const rowExtraViews = [
@@ -36,6 +37,7 @@ const rowExtraViews = [
   outlineScreenPictures, // feature: screen-pictures
   outlineStickyDescriptions, // feature: sticky-descriptions
   sliceStageExtra, // feature: slice-stage
+  sliceWorkLinks, // feature: work-item-links
 ];
 
 // Short enough to leave the slice name room on a phone; the colour bar says the rest
@@ -111,6 +113,7 @@ export function outlineSliceRow(state, slice, { first = false, last = false, tra
     chain: chainOf(slice, state),
     reads: automationReads(state, slice),
     description: slice.description || '',
+    descriptionLong: (slice.description || '').length >= 160,   // long enough to be cut at five lines: the row offers "more"
     paragraphs: paragraphsOf(state, slice.id).map(p => p.text),
     refined: !!refinedState(state, slice.id)?.refined,
     progress: sliceProgress(state, slice.id),

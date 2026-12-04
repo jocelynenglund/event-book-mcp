@@ -17,7 +17,9 @@ import { shareScopeChoices } from './shareScopeChoices.read.js';
 import { shareFileName } from './shareFileName.read.js';
 import { shareSheetControls } from './shareSheetControls.read.js';
 import { shareSheetStart } from './shareSheetStart.read.js';
-import { scopeButtons, shareScopeButton, shareFormatButton, shareOptionChip } from './shareImage.parts.js';
+import { scopeButtons, shareScopeButton, shareFormatButton, shareOptionChip, shareThemeSwitchPart } from './shareImage.parts.js';
+import { shareThemeSwitch } from './shareThemeSwitch.read.js';
+import { lookNow, lookFor } from './shareLook.js';
 
 const OPTS_KEY = 'eventpad_share_opts';
 let opts = { theme: 'light', showProps: true, foldChapters: true, showDescription: true, showScenarios: false, showValues: false, showSliceNotes: false, showUsage: false, showStages: true, slides: false, outline: false };
@@ -25,8 +27,9 @@ let opts = { theme: 'light', showProps: true, foldChapters: true, showDescriptio
 try { opts = { ...opts, ...JSON.parse(localStorage.getItem(OPTS_KEY) || '{}') }; } catch (e) { /* storage blocked */ }
 // The Pad's are for this opening of the sheet, never kept: the picture of the Pad (what a Share from the Pad starts on), only what is selected,
 // the chapters frames were made into, and whether the link lands on the Pad
-const PAD_KEYS = ['pad', 'selectionOnly', 'showMade', 'openOnPad'];
-Object.assign(opts, { pad: false, selectionOnly: false, showMade: false, openOnPad: false });
+// The picture's look (Light / Dark) is this share's alone: it starts as the page's look and is never kept
+const PAD_KEYS = ['pad', 'selectionOnly', 'showMade', 'openOnPad', 'theme'];
+Object.assign(opts, { pad: false, selectionOnly: false, showMade: false, openOnPad: false, theme: lookNow() });
 const saveOpts = () => { try { localStorage.setItem(OPTS_KEY, JSON.stringify(Object.fromEntries(Object.entries(opts).filter(([k]) => !PAD_KEYS.includes(k))))); } catch (err) { /* storage blocked */ } };
 
 // What's shared: the whole model (null) or one chapter. Picked fresh each time.
@@ -122,18 +125,20 @@ async function refreshPreview() {
   const selection = sourceId ? null : padSelectionNow();
   const controls = shareSheetControls(state, { scope, options: opts, events: sourceEvents() || getEventStream(), selection });
   const padPicture = controls.format.some(f => f.value === 'pad' && f.active);
+  document.getElementById('shareThemeMount').innerHTML = shareThemeSwitchPart(shareThemeSwitch({ theme: opts.theme }));
+  const look = lookFor(opts.theme);
   document.getElementById('shareFormat').innerHTML = controls.format.map(shareFormatButton).join('');
   document.getElementById('shareChips').innerHTML = controls.chips.map(shareOptionChip).join('');
   document.getElementById('shareMoreSummary').textContent = controls.summary;
 
   const padShot = padPicture && padPictureShot(state, { selection: opts.selectionOnly && controls.chips.some(c => c.opt === 'selectionOnly' && c.shown) ? selection : null, options: opts });
   const canvases = padPicture
-    ? [renderPadImage({ shot: padShot, theme: opts.theme })]
+    ? [renderPadImage({ shot: padShot, theme: look })]
     : opts.outline
-    ? [renderOutlineImage({ shot, theme: opts.theme })]
+    ? [renderOutlineImage({ shot, theme: look })]
     : opts.slides
-      ? renderSlides({ shot, theme: opts.theme })
-      : [renderModelImage({ shot, theme: opts.theme })];
+      ? renderSlides({ shot, theme: look })
+      : [renderModelImage({ shot, theme: look })];
   const made = await Promise.all(canvases.map(toBlob));
   // A newer refresh (another chip tapped meanwhile) wins
   if (run !== refreshRun) return;
@@ -160,7 +165,7 @@ export function openShareSheet(modelId = null, { sliceId = null, chapterId = nul
   sourceId = typeof modelId === 'string' ? modelId : null;
   // From the Pad: its picture (the selection, when there is one) and a link that opens on the Pad
   const fromPad = !sourceId && getView() === 'pad', selection = fromPad ? padSelectionNow() : null;
-  Object.assign(opts, { pad: fromPad, selectionOnly: !!selection && selection.noteIds.length + selection.frameIds.length > 0, showMade: false, openOnPad: fromPad });
+  Object.assign(opts, { theme: lookNow(), pad: fromPad, selectionOnly: !!selection && selection.noteIds.length + selection.frameIds.length > 0, showMade: false, openOnPad: fromPad });
   const start = shareSheetStart(sourceState(), typeof sliceId === 'string' ? sliceId : null, typeof chapterId === 'string' ? chapterId : null, { fromPad });
   if (start.empty) {
     showToast('Add a slice first');
@@ -223,6 +228,8 @@ export function initShareImage() {
       saveOpts();
       refreshPreview();
     }
+    const look = e.target.closest('[data-share-theme]');
+    if (look) { opts.theme = look.dataset.shareTheme; refreshPreview(); }
     const set = e.target.closest('[data-share-set]');
     if (set) {
       opts.slides = set.dataset.value === 'slides';

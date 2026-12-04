@@ -5,18 +5,18 @@
 // It draws from the shot alone and reads nothing of the book.
 // ===========================================
 
-import { wrap, roundRect, themes, notes as palette, BODY, DISPLAY, MONO, MAX_PIXELS, MAX_SIDE } from './render.js';
+import { wrap, roundRect, lookOf, edgeGlow, BODY, DISPLAY, MONO, MAX_PIXELS, MAX_SIDE } from './render.js';
 import { WIRE, MARGIN } from './padPictureShot.read.js';
 
 const GRID = 24;
-// The Pad's note colours (styles.css .pad-note), the board's sticky colours where there is one
-const FILL = {
-  blue: palette.command, orange: palette.event, green: palette.readModel, automation: palette.processor,
-  red: { fill: '#f6a5a5', text: '#3a0f0f', stroke: '#d95f5f', ring: 2 },
-  white: { fill: '#ffffff', text: '#1f1f1f', stroke: 'rgba(0, 0, 0, 0.22)', ring: 1 },
-  scenario: { fill: '#ebe6dc', text: '#2b241c', stroke: '#d9ccb6', ring: 1 },
-  screen: { fill: '#ffffff', text: '#2b241c', stroke: '#b4ad9e', ring: 1 }
-};
+// The Pad's note colours (styles.css .pad-note), the board's sticky colours where there is one: from the picture's palette (its notes)
+const fills = set => ({
+  blue: set.command, orange: set.event, green: set.readModel, automation: set.processor,
+  red: { ...set.red, stroke: set.red.edge || '#d95f5f', ring: 2 },
+  white: { ...set.white, stroke: set.white.edge || 'rgba(0, 0, 0, 0.22)', ring: 1 },
+  scenario: { ...set.scenario, ring: 1 },
+  screen: { ...set.window, ring: 1 }
+});
 const FONT_PX = { m: 15, s: 12.5, xs: 10.5 };   // a long note's text shrinks to fit (padNotes.read.js)
 
 const font = (weight, px, family = BODY) => `${weight} ${px}px ${family}`;
@@ -61,7 +61,7 @@ function drawScenario(ctx, n, c, t) {
     if (y + rowPx > n.y + n.h - 6) return;
     if (row.label) {
       roundRect(ctx, n.x + 12, y, 15, 15, 3); ctx.fillStyle = t.muted; ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.font = font(700, 9.5); ctx.textAlign = 'center'; ctx.fillText(row.label, n.x + 12 + 7.5, y + 3); ctx.textAlign = 'left';
+      ctx.fillStyle = t.onMuted; ctx.font = font(700, 9.5); ctx.textAlign = 'center'; ctx.fillText(row.label, n.x + 12 + 7.5, y + 3); ctx.textAlign = 'left';
     }
     ctx.font = font(400, rowPx);
     y = paragraph(ctx, [row.text], n.x + 12 + 21, y, n.w - 24 - 21, rowPx, n.y + n.h - 6, c.text) + 3;
@@ -69,8 +69,8 @@ function drawScenario(ctx, n, c, t) {
 }
 
 // A screen note: the Pad's low-fi window
-function drawScreen(ctx, n, c) {
-  ctx.strokeStyle = '#c9c2b3'; ctx.lineWidth = 1;
+function drawScreen(ctx, n, c, set) {
+  ctx.strokeStyle = c.rule; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(n.x, n.y + WIRE.bar); ctx.lineTo(n.x + n.w, n.y + WIRE.bar); ctx.stroke();
   ctx.fillStyle = c.text; ctx.font = font(700, 11);
   ctx.fillText(wrap(ctx, n.screen.title, n.w - 20, 1)[0] || '', n.x + 10, n.y + 6);
@@ -79,9 +79,9 @@ function drawScreen(ctx, n, c) {
     const rm = parts.find(p => p.type === 'readModel');
     if (rm) {
       const h = rm.fields.length ? WIRE.readModelFields : WIRE.readModel, x = n.x + 10, w = n.w - 20;
-      roundRect(ctx, x, y, w, h, 3); ctx.fillStyle = palette.readModel.fill; ctx.fill();
-      ctx.setLineDash([4, 3]); ctx.strokeStyle = '#6aa95b'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = palette.readModel.text; ctx.font = font(700, 11);
+      roundRect(ctx, x, y, w, h, 3); ctx.fillStyle = set.readModel.fill; ctx.fill();
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = set.readModel.edge || '#6aa95b'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = set.readModel.text; ctx.font = font(700, 11);
       ctx.fillText(wrap(ctx, rm.name, w - 14, 1)[0], x + 7, y + 6);
       if (rm.fields.length) { ctx.font = font(400, 10); ctx.globalAlpha = 0.8; ctx.fillText(wrap(ctx, rm.fields.join(' · '), w - 14, 1)[0], x + 7, y + 22); ctx.globalAlpha = 1; }
       y += h + WIRE.gap;
@@ -89,13 +89,13 @@ function drawScreen(ctx, n, c) {
     }
     let x = n.x + 10;
     parts.forEach(p => {
-      if (p.type === 'text') { ctx.font = font(400, 11); ctx.fillStyle = '#5a5144'; ctx.fillText(p.text, x, y + 5); x += ctx.measureText(p.text).width + 6; return; }
+      if (p.type === 'text') { ctx.font = font(400, 11); ctx.fillStyle = c.muted; ctx.fillText(p.text, x, y + 5); x += ctx.measureText(p.text).width + 6; return; }
       const label = p.label, bold = p.type === 'button';
       ctx.font = font(bold ? 700 : 400, 11);
       const w = Math.max(p.type === 'input' ? 68 : 0, ctx.measureText(label).width + (bold ? 22 : 16)), h = 18;
-      roundRect(ctx, x, y, w, h, bold ? 9 : 3); ctx.fillStyle = '#ffffff'; ctx.fill();
-      ctx.strokeStyle = bold ? '#2b241c' : '#8f877a'; ctx.lineWidth = bold ? 1.5 : 1; ctx.stroke();
-      ctx.fillStyle = bold ? '#2b241c' : '#7a7266'; ctx.fillText(label, x + (bold ? 11 : 8), y + 3.5);
+      roundRect(ctx, x, y, w, h, bold ? 9 : 3); ctx.fillStyle = c.pill; ctx.fill();
+      ctx.strokeStyle = bold ? c.text : c.input; ctx.lineWidth = bold ? 1.5 : 1; ctx.stroke();
+      ctx.fillStyle = bold ? c.text : c.inputText; ctx.fillText(label, x + (bold ? 11 : 8), y + 3.5);
       x += w + 6;
     });
     y += WIRE.line + WIRE.gap;
@@ -115,8 +115,8 @@ function drawAutomation(ctx, n, c) {
 }
 
 // A chapter arrow: a long blue arrow with its heading on it, for the eye only
-function drawArrow(ctx, n) {
-  const blue = '#2f6fcf', thick = 3, lead = 24, gap = 10, head = 15, midY = n.y + n.h / 2, endX = n.x + n.w;
+function drawArrow(ctx, n, t) {
+  const blue = t.padArrow, thick = 3, lead = 24, gap = 10, head = 15, midY = n.y + n.h / 2, endX = n.x + n.w;
   ctx.save();
   ctx.font = font(700, 20); ctx.textBaseline = 'middle';
   const room = n.w - lead - gap * 2 - 60;
@@ -132,18 +132,19 @@ function drawArrow(ctx, n) {
 }
 
 function drawNote(ctx, n, t) {
-  if (n.colour === 'arrow') return drawArrow(ctx, n);
-  const c = FILL[n.colour] || FILL.blue;
+  if (n.colour === 'arrow') return drawArrow(ctx, n, t);
+  const set = t.notes, fill = fills(set), c = fill[n.colour] || fill.blue;
   ctx.save();
   ctx.shadowColor = t.shadow; ctx.shadowBlur = 12; ctx.shadowOffsetY = 6;
   roundRect(ctx, n.x, n.y, n.w, n.h, n.screen ? 6 : 2);
   ctx.fillStyle = c.fill; ctx.fill();
   ctx.restore();
   if (c.stroke) { roundRect(ctx, n.x, n.y, n.w, n.h, n.screen ? 6 : 2); ctx.strokeStyle = c.stroke; ctx.lineWidth = c.ring || 1; ctx.stroke(); }
+  edgeGlow(ctx, c, n.x, n.y, n.w, n.h, n.screen ? 6 : 2);
   ctx.save();
   roundRect(ctx, n.x, n.y, n.w, n.h, n.screen ? 6 : 2); ctx.clip();
   ctx.textBaseline = 'top';
-  if (n.screen) drawScreen(ctx, n, c);
+  if (n.screen) drawScreen(ctx, n, c, set);
   else if (n.scenario) drawScenario(ctx, n, c, t);
   else if (n.automation) drawAutomation(ctx, n, c);
   else drawPlain(ctx, n, c);
@@ -171,7 +172,7 @@ function drawFrame(ctx, f, t) {
     const label = wrap(ctx, `✓ ${f.made}`, 140, 1)[0], w = ctx.measureText(label).width + 18;
     roundRect(ctx, x, f.y + 7, w, 26, 13); ctx.fillStyle = 'rgba(63, 125, 50, 0.14)'; ctx.fill();
     ctx.strokeStyle = 'rgba(63, 125, 50, 0.45)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#2f6a24'; ctx.fillText(label, x + 9, f.y + 20);
+    ctx.fillStyle = t.made; ctx.fillText(label, x + 9, f.y + 20);
   }
   ctx.font = font(600, 12); ctx.fillStyle = t.muted; ctx.textAlign = 'right';
   ctx.fillText(`${f.noteCount} ${f.noteCount === 1 ? 'note' : 'notes'}`, f.x + f.w - 14, f.y + 20);
@@ -180,7 +181,7 @@ function drawFrame(ctx, f, t) {
 
 // shot: Pad Picture Shot. -> a canvas, 2× by default (smaller for a Pad too big for a phone to draw)
 export function renderPadImage({ shot, theme = 'light', scale = 2 } = {}) {
-  const t = themes[theme] || themes.light, { width, height } = shot;
+  const t = lookOf(theme), { width, height } = shot;
   scale = Math.min(scale, Math.sqrt(MAX_PIXELS / (width * height)), MAX_SIDE / width, MAX_SIDE / height);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * scale);
@@ -200,7 +201,7 @@ export function renderPadImage({ shot, theme = 'light', scale = 2 } = {}) {
   ctx.fillText(shot.subtitle, MARGIN, MARGIN + 44);
   shot.frames.forEach(f => drawFrame(ctx, f, t));
   shot.notes.forEach(n => drawNote(ctx, n, t));
-  ctx.fillStyle = t.text; ctx.font = font(700, 14, MONO); ctx.textAlign = 'right';
+  ctx.fillStyle = t.accent || t.text; ctx.font = font(700, 14, MONO); ctx.textAlign = 'right';
   ctx.fillText(shot.credit, width - MARGIN, height - 36);
   ctx.textAlign = 'left';
   return canvas;

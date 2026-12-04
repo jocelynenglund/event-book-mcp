@@ -20,6 +20,8 @@ import { fieldKey, parsePropertyText } from '../../core/constants.js';
 import { hasExternalMark, withoutExternalMark } from '../../core/stickyNames.js';
 import { setScreenFieldsFromText } from '../screenSelect/screenSelect.command.js'; // feature: screen-select
 import { storageError, storageFromSpec } from '../storedElsewhere/storedElsewhere.rules.js'; // feature: stored-elsewhere
+import { putChapterContext } from '../chapterContext/chapterContext.command.js'; // feature: chapter-context
+import { saysExternal } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 export const PLAN_FORMAT = 'eventbook-plan/1';
 
@@ -317,6 +319,8 @@ export function chapterId(name, st = state()) {
 const stepKeys = ['kind', 'name', 'description', 'screen', 'command', 'event', 'events', 'readModel', 'when', 'external', 'table', 'storage', 'published', 'to', 'list', 'using', 'todo', 'processor', 'result', 'fields', 'screenFields', 'scenarios'];   // feature: screen-select (screenFields)
 const planKeys = ['format', '$schema', 'name', 'description', 'chapters'];
 const chapterKeys = ['name', 'steps'];
+chapterKeys.push('context'); // feature: chapter-context
+planKeys.push('externalContexts'); // feature: chapter-context
 
 // A step's "field ← Sticky.field" against what the steps before it (and it) make: known maps each sticky's name (lower case) to
 // its field names. It takes this step's stickies and fields in, then says what is wrong with its mappings; null when fine.
@@ -390,6 +394,7 @@ export function buildPlan(plan) {
     if (plan.description) c.describeModel(String(plan.description));
     for (const ch of plan.chapters) {
       const chId = chapterId(ch.name);
+      putChapterContext(chId, ch.context, saysExternal(plan.externalContexts, ch.context)); // feature: chapter-context
       counts.chapters++;
       for (const step of ch.steps) {
         const id = addStep(step, chId);

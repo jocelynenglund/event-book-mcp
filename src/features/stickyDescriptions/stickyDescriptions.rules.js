@@ -21,3 +21,14 @@ export function decideDescribe(state, elementId, text) {
 }
 
 export const eventType = E.StickyDescribed;
+
+// Lines added below what a sticky already says (a line it has already is not added twice; its words stay as they are)
+// -> { description } (the whole text to record), { refused } (it would not fit), or {} (nothing to add). Pure.
+export function decideAppendLines(state, elementId, lines) {
+  const el = state.elements[elementId];
+  const have = (el?.description || '').split('\n');
+  const added = [...new Set(lines)].filter(l => l && !have.includes(l));
+  if (!added.length) return {};
+  const d = decideDescribe(state, elementId, [el.description, ...added].filter(Boolean).join('\n'));
+  return d.data ? { description: d.data.description } : { refused: d.refused };
+}

@@ -69,6 +69,7 @@
       // Reading marks seen and retires the pill until the next deploy adds an entry.
       localStorage.setItem(SEEN_KEY, newest);
       pill.remove();
+      document.body.classList.remove("has-wn-pill");
 
       const scrim = UI.el("div", { class: "wn-panel__scrim", onclick: close });
       panel = UI.el("div", { class: "wn-panel" }, [
@@ -92,6 +93,15 @@
 
     pill.addEventListener("click", open);
     document.body.appendChild(pill);
+    // While the pill floats, the pages leave room under their last line (styles.css: .has-wn-pill)
+    document.body.classList.add("has-wn-pill");
+    // While a page scrolls under it the pill steps aside, so it never sits on a line being read
+    let idle = 0;
+    document.addEventListener("scroll", () => {
+      pill.classList.add("wn-pill--scrolling");
+      clearTimeout(idle);
+      idle = setTimeout(() => pill.classList.remove("wn-pill--scrolling"), 700);
+    }, { capture: true, passive: true });
   }
 
   document.addEventListener("DOMContentLoaded", async () => mount(await load()));

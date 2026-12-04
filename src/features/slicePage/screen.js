@@ -27,6 +27,8 @@ import { screenInSlice } from '../pad/screenInSlice.read.js';
 import { slicePageStickyDescription } from '../stickyDescriptions/slicePageStickyDescription.read.js'; // feature: sticky-descriptions
 import { slicePageScreenPicture } from '../screenPictures/slicePageScreenPicture.read.js'; // feature: screen-pictures
 import { sliceStage } from '../sliceStage/sliceStage.read.js'; // feature: slice-stage
+import { sliceWorkLinks } from '../workItemLinks/sliceWorkLinks.read.js'; // feature: work-item-links
+import { bookWorkLink } from '../workItemLinks/bookWorkLink.read.js'; // feature: work-item-links
 
 // A change reads top-down (screen → command → event); a view the other way (events → read model → screen)
 function inFlowOrder(slice, state) {
@@ -153,6 +155,8 @@ export function slicePageScreen(state, sliceId, opts = {}) {
     kicker: { ref: sliceRef(state, sliceId), type: sliceTypeLabels[slice.type] || slice.type, chapter: chapter?.name || null, flow: flow?.name || null },
     usage: sliceUsageOf(slice, state),
     stage: sliceStage(state, sliceId), // feature: slice-stage
+    workLinks: sliceWorkLinks(state, state.slices[sliceId])?.view || null, // feature: work-item-links
+    bookLink: bookWorkLink(state), // feature: work-item-links
     specTrail: specTrailOf(slice, state),
     waived: slice.waived || null,
     description: slice.description ? descriptionParts(slice.description, state) : null,

@@ -18,6 +18,7 @@ import { putDescriptions } from '../stickyDescriptions/stickyDescriptions.comman
 import { parse } from './modelMd.parse.rules.js';
 import { toPlan } from './modelMd.plan.rules.js';
 import { render } from './modelMd.render.rules.js';
+import { putChapterContext } from '../chapterContext/chapterContext.command.js'; // feature: chapter-context
 
 export const NO_SLICES = 'No slices found: a model.md has ## chapters with slices (a name, then 🟦/🟧/🟩 lines)';
 
@@ -56,6 +57,7 @@ export function importModelMd({ markdown, fileName } = {}) {
       if (plan.description) c.describeModel(plan.description);
       for (const ch of plan.chapters) {
         const chId = chapterId(ch.name);
+        putChapterContext(chId, ch.context, ch.external); // feature: chapter-context
         counts.chapters++;
         for (const { scenarios, fieldsBySticky, ...step } of ch.steps) {
           try {

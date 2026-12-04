@@ -29,6 +29,8 @@ import { alternateOfMenuItem } from '../../cloneSlice/cloneSlice.parts.js'; // f
 import { alternateOfMenuOption } from '../../cloneSlice/alternateOfMenuOption.read.js'; // feature: clone-slice
 import { showConnectionsOption } from '../../sliceConnections/sliceConnections.parts.js'; // feature: slice-connections
 import { connectionsMenuOption } from '../../sliceConnections/connectionsMenuOption.read.js'; // feature: slice-connections
+import { workLinkMenuOption } from '../../workItemLinks/workLinkMenuOption.read.js'; // feature: work-item-links
+import { workLinkMenuOptionRow } from '../../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 
 // The book, through one sheet's view: the sheets read nothing of it but what their view holds
 const viewOf = (view, ...args) => view(projectState(), ...args);
@@ -40,6 +42,7 @@ const menuExtras = [
   sliceId => cloneSliceOption(viewOf(cloneSliceMenuOption, sliceId)), // feature: clone-slice
   sliceId => alternateOfMenuItem(viewOf(alternateOfMenuOption, sliceId)), // feature: clone-slice
   sliceId => showConnectionsOption(viewOf(connectionsMenuOption, sliceId)), // feature: slice-connections
+  sliceId => workLinkMenuOptionRow(viewOf(workLinkMenuOption, 'slice', sliceId)), // feature: work-item-links
 ];
 
 let menuSliceId = null;

@@ -8,6 +8,7 @@
 import { projectState } from '../../core/projections.js';
 import { scopeOf } from '../shareImage/scope.js';
 import { picturesKept } from '../screenPictures/screenPictures.rules.js'; // feature: screen-pictures
+import { linksKept } from '../workItemLinks/workItemLinks.rules.js'; // feature: work-item-links
 
 const inferred = id => id.startsWith('au_inferred_'); // inferred again on load: never frozen in
 
@@ -28,6 +29,9 @@ export function shareLinkSnapshot(source, scope = null, { keepPad = false } = {}
     pad: book.pad   // the sketch comes along: a shared book shows it
   };
   if (book.screenshots) kept.screenshots = book.screenshots; // feature: screen-pictures
+  if (book.workLinks) kept.workLinks = book.workLinks; // feature: work-item-links
+  if (book.chapterContexts) kept.chapterContexts = book.chapterContexts; // feature: chapter-context
+  if (book.externalContexts) kept.externalContexts = book.externalContexts; // feature: chapter-context
   if (!whole) {
     const scenarios = Object.fromEntries(Object.entries(book.scenarios).filter(([, s]) => s.sliceId in slices));
     // The stickies the slices hold, and the ones their scenarios name
@@ -52,5 +56,7 @@ export function shareLinkSnapshot(source, scope = null, { keepPad = false } = {}
     });
   }
   if (kept.screenshots) kept.screenshots = picturesKept(kept.screenshots, kept.elements); // feature: screen-pictures
+  if (kept.workLinks) kept.workLinks = linksKept(kept.workLinks, kept); // feature: work-item-links
+  if (kept.chapterContexts) kept.chapterContexts = Object.fromEntries(Object.entries(kept.chapterContexts).filter(([id]) => id in kept.chapters)); // feature: chapter-context
   return { name: book.modelName, description: book.modelDescription, state: kept };
 }

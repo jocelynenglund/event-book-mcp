@@ -14,6 +14,8 @@ export const SNAPSHOT_KEYS = ['elements', 'slices', 'connections', 'scenarios', 
 SNAPSHOT_KEYS.push('outlineGoals'); // feature: outline-goals
 SNAPSHOT_KEYS.push('pageOrder');    // feature: pages
 SNAPSHOT_KEYS.push('screenshots');  // feature: screen-pictures
+SNAPSHOT_KEYS.push('workLinks');    // feature: work-item-links
+SNAPSHOT_KEYS.push('chapterContexts', 'externalContexts'); // feature: chapter-context
 
 const WORKFLOW = "this device's press and build workflow: an exported copy starts clean, not sent to a press or checked out";
 const PEOPLE = 'what readers said and did (names, devices): not the model, and not for a file that gets passed on';

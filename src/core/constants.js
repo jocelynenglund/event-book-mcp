@@ -4,6 +4,8 @@ import { screenFieldLabel } from '../features/screenSelect/screenSelect.label.js
 import { ScreenSelectEvents } from '../features/screenSelect/screenSelect.events.js'; // feature: screen-select
 import { StickyDescriptionEvents } from '../features/stickyDescriptions/stickyDescriptions.events.js'; // feature: sticky-descriptions
 import { ScreenPictureEvents } from '../features/screenPictures/screenPictures.events.js'; // feature: screen-pictures
+import { WorkItemLinkEvents } from '../features/workItemLinks/workItemLinks.events.js'; // feature: work-item-links
+import { ChapterContextEvents } from '../features/chapterContext/chapterContext.events.js'; // feature: chapter-context
 import { storageLabel } from '../features/storedElsewhere/storedElsewhere.rules.js'; // feature: stored-elsewhere
 // Event Types
 export const EventTypes = {
@@ -11,6 +13,8 @@ export const EventTypes = {
   ...StoredElsewhereEvents, // feature: stored-elsewhere
   ...ScreenSelectEvents, // feature: screen-select
   ...ScreenPictureEvents, // feature: screen-pictures
+  ...WorkItemLinkEvents, // feature: work-item-links
+  ...ChapterContextEvents, // feature: chapter-context
   ...StickyDescriptionEvents, // feature: sticky-descriptions
   // Element events
   ElementCreated: 'ElementCreated',

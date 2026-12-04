@@ -108,7 +108,9 @@ export function toPlan(parsed, name) {
   const skipped = [];
   const plan = {
     format: 'eventbook-plan/1', name: (parsed.title || name || 'model.md').trim(), ...(parsed.description ? { description: parsed.description } : {}),
-    chapters: parsed.chapters.map(ch => ({ name: ch.name, steps: ch.slices.map(s => stepOf(s, skipped)) }))
+    chapters: parsed.chapters.map(ch => ({ name: ch.name, steps: ch.slices.map(s => stepOf(s, skipped)),
+      ...(ch.context ? { context: ch.context, external: !!ch.external } : {}), // feature: chapter-context
+    }))
   };
   return { plan, skipped };
 }

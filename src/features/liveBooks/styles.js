@@ -4,7 +4,7 @@
 
 const CSS = `
 .lvb-chip { display: inline-flex; align-items: center; gap: 4px; flex: none; }
-.lvb-chip[data-state="live"] .lvb-icon { color: #1a8f4a; }
+.lvb-chip[data-state="live"] .lvb-icon { color: var(--c-fg-1a8f4a); }
 .lvb-chip[data-state="reconnecting"] .lvb-icon { display: inline-block; animation: lvb-spin 1.2s linear infinite; }
 .lvb-chip[data-state="polling"] { color: var(--text-muted); }
 @keyframes lvb-spin { to { transform: rotate(360deg); } }

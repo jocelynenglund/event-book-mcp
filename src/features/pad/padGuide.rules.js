@@ -50,7 +50,7 @@ export const KINDS = [
   {
     colour: 'screen', name: 'Screen', purpose: 'A low-fi window. One screen is shown in every slice it touches: its inputs feed commands, it displays views.',
     format: SCREEN_NOTATION.map(notationLine),   // the screen notation's own list: the screen editor's syntax help reads it too
-    example: 'Basket\n{ Product List }\n[ Selected ] ( Add )'
+    example: 'Basket\n{ Product List }\n- selected (){Product List}\n(Add)'
   },
   {
     colour: 'automation', name: 'Automation', purpose: 'A policy: it reads a view, then triggers a command or translates into an event of its own. A frame with one is an automation slice.',

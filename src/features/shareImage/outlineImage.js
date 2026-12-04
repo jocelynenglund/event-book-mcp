@@ -7,7 +7,7 @@
 
 import { shotOf } from './shotOf.js';
 import { drawStageTab } from '../sliceStage/sliceStage.canvas.js'; // feature: slice-stage
-import { DISPLAY, BODY, MONO, notes, themes, sliceAccent, wrap, roundRect, drawSwatch, drawGrain, MAX_SIDE } from './render.js';
+import { DISPLAY, BODY, MONO, lookOf, sliceAccent, wrap, roundRect, drawSwatch, drawGrain, MAX_SIDE } from './render.js';
 
 const W = 1080;
 const PAD = 64;
@@ -58,9 +58,9 @@ function blockHeight(b) {
 // too (its name, slice count and a square per slice).
 export function renderOutlineImage(args = {}) {
   const { shot = shotOf({ ...args, outline: true }), theme = 'light', scale = 1.5, columns = null } = args;
-  const t = themes[theme] || themes.light;
+  const t = lookOf(theme);
   const opts = { showValues: shot.values };
-  const groups = shot.chapters.map(g => ({ ...g, chapter: g.chapterId ? { id: g.chapterId, name: g.name } : null }));
+  const groups = shot.chapters.map(g => ({ ...g, chapter: g.chapterId ? { id: g.chapterId, name: g.name, context: g.context } : null }));
   const only = shot.scope.slices;
 
   const measure = document.createElement('canvas').getContext('2d');
@@ -135,6 +135,7 @@ export function renderOutlineImage(args = {}) {
       ctx.fillStyle = g.chapter ? t.text : t.muted;
       ctx.font = g.chapter ? `700 36px ${DISPLAY}` : `700 26px ${DISPLAY}`;
       ctx.fillText(g.chapter ? g.chapter.name : 'Not in a chapter', PAD, y + 4);
+      if (g.chapter?.context) { const at = PAD + ctx.measureText(g.chapter.name).width + 16; ctx.fillStyle = t.muted; ctx.font = `700 14px ${MONO}`; ctx.fillText(g.chapter.context, at, y + 4); } // feature: chapter-context
       ctx.fillStyle = t.text;
       ctx.fillRect(PAD, y + head - 14, W - 2 * PAD, g.chapter ? 2.5 : 1);
       y += head;
@@ -164,7 +165,7 @@ export function renderOutlineImage(args = {}) {
     ctx.fillStyle = t.muted; ctx.font = `600 20px ${BODY}`;
     ctx.fillText(`…and ${more} more ${more === 1 ? 'slice' : 'slices'}: share ${shot.scope.chapters.length ? 'them one slice at a time' : 'a chapter for the rest'}`, PAD, y);
   }
-  ctx.fillStyle = t.text; ctx.font = `700 16px ${MONO}`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = t.accent || t.text; ctx.font = `700 16px ${MONO}`; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
   ctx.fillText('Made with Event Book · eventbook.itsybit.se', W - PAD, height - PAD + 20);
   return canvas;
 }
@@ -173,7 +174,7 @@ function drawSliceCard(ctx, card, x, y, t) {
   const w = W - 2 * PAD;
   const { slice } = card;
   const actor = slice.actor;
-  ctx.fillStyle = t === themes.dark ? '#2b2620' : '#fffdf8';
+  ctx.fillStyle = t.card;
   ctx.save(); ctx.shadowColor = t.shadow; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
   roundRect(ctx, x, y, w, card.height, 12); ctx.fill();
   ctx.restore();
@@ -208,8 +209,8 @@ function drawSliceCard(ctx, card, x, y, t) {
       ctx.fillStyle = t.muted; ctx.font = `700 13px ${MONO}`;
       ctx.fillText(line.kw.toUpperCase(), cx + 4, ty + 3);
       const sx = cx + 96;
-      if (line.type) drawSwatch(ctx, sx, ty + 4, 12, line);
-      ctx.fillStyle = line.reject ? '#c0392b' : t.text; ctx.font = `500 18px ${BODY}`;
+      if (line.type) drawSwatch(ctx, sx, ty + 4, 12, line, t.notes);
+      ctx.fillStyle = line.reject ? t.reject : t.text; ctx.font = `500 18px ${BODY}`;
       line.wrapped.forEach((l, i) => { ctx.fillText(l, sx + 18, ty + i * 24); });
       ty += line.wrapped.length * 24 + 2;
     }

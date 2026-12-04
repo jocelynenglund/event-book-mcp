@@ -92,12 +92,15 @@ export function padSwatches(view) {
     </div>`;
 }
 
+// One line of the screen notation: its syntax as a code chip, then what it means (the screen editor's syntax help draws the same pair)
+const notationLine = e => `<code class="pad-notation-syntax">${escapeHtml(e.syntax)}</code><span class="pad-notation-meaning">${escapeHtml(e.meaning)}</span>`;
+
 // One kind of note, written out: its name, what it is for, how it is written, its example drawn as that note (the Pad note component), and
 // "Add this example" when the book can be changed. Used by the hover card and by each entry of the guide.
 const kindBody = (k, canAdd, variants = []) => `
       <div class="pad-kind-name">${escapeHtml(k.name)}</div>
       <p class="pad-kind-purpose">${escapeHtml(k.purpose)}</p>
-      <ul class="pad-kind-format">${k.format.map(f => `<li>${escapeHtml(f)}</li>`).join('')}</ul>
+      <ul class="pad-kind-format">${k.format.map(f => typeof f === 'string' ? `<li>${escapeHtml(f)}</li>` : `<li class="pad-notation">${notationLine(f)}</li>`).join('')}</ul>
       <div class="pad-kind-example">${padNote(k.example)}</div>
       ${variants.length ? `<div class="pad-kind-variants">${variants.map(v => `<figure class="pad-kind-variant"><div class="pad-kind-variant-note">${padNote(v.example)}</div><figcaption>${escapeHtml(v.label)}</figcaption></figure>`).join('')}</div>` : ''}
       ${canAdd ? `<button class="pad-kind-add" data-pad-action="add-example" data-colour="${escapeHtml(k.key)}">Add this example</button>` : ''}`;

@@ -1,13 +1,13 @@
 // PUBLIC LIBRARY - the feature's own CSS (feature: public-library). Added to the page once, when the feature starts.
 
 const CSS = `
-.pl-book .pl-mark { position: absolute; top: 6px; right: 5px; padding: 0 4px; border-radius: 3px; background: rgba(246, 230, 189, .9); color: #2a1a06; font: 800 8px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.pl-book .pl-mark { position: absolute; top: 6px; right: 5px; padding: 0 4px; border-radius: 3px; background: var(--c-bg-f6e6bd-a09); color: var(--c-fg-2a1a06); font: 800 8px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
 .ed-public .ed-shelf { min-height: 190px; }
 /* The plate stays readable: the books stand on the plank (no sinking into it, and the leaning last one clears it) and the plate is drawn above them */
 .ed-public .ed-book { margin-bottom: 0; }
 .ed-public .ed-plank { height: 44px; padding-top: 14px; }
 .ed-public .ed-plate { position: relative; z-index: 2; }
-.pl-try { position: absolute; top: -10px; left: 50%; transform: translateX(-50%) rotate(-4deg); background: #e0603a; color: #fff; font: 700 9px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: 3px 7px; border-radius: 5px; white-space: nowrap; z-index: 3; box-shadow: 0 2px 4px rgba(0, 0, 0, .4); }
+.pl-try { position: absolute; top: -10px; left: 50%; transform: translateX(-50%) rotate(-4deg); background: var(--c-bg-e0603a); color: #fff; font: 700 9px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: 3px 7px; border-radius: 5px; white-space: nowrap; z-index: 3; box-shadow: 0 2px 4px rgba(0, 0, 0, .4); }
 .fv { max-width: 720px; margin: 0 auto; padding: 18px 18px 110px; }
 .fv-hero h1 { font: 700 24px/1.15 var(--font-body); margin: 0 0 8px; letter-spacing: -.01em; }
 .fv-hero p { margin: 0; color: var(--text-muted); font-size: 14.5px; line-height: 1.4; }
@@ -50,14 +50,14 @@ const CSS = `
 .pl-sheet .pl-in { color: var(--text); font-weight: 700; }
 .pl-link { display: block; text-align: center; text-decoration: none; margin-top: 8px; }
 .pl-sheet .sheet-btn[disabled] { opacity: .5; cursor: default; }
-.pl-warn { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fde9c8; color: #4a2a06; font-weight: 600; font-size: 14px; }
+.pl-warn { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--c-bg-fde9c8); color: var(--c-fg-4a2a06); font-weight: 600; font-size: 14px; }
 .pl-goes { margin: 0 0 10px; font-size: 13px; color: var(--text-muted); }
 .pl-goes b { display: block; color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
 .pl-label { display: block; margin: 8px 0 4px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
 .pl-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pl-shelves { display: grid; gap: 4px; }
 .pl-dons { margin: 6px 4px 14px; padding: 10px 12px 4px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--border); }
-.pl-dons-waiting { border-color: #e0603a; }
+.pl-dons-waiting { border-color: var(--c-bd-e0603a); }
 .pl-dons-head { margin: 0 0 6px; font: 700 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); }
 .pl-dons-head i { font-style: normal; margin-left: 4px; }
 .pl-don-list { list-style: none; margin: 0; padding: 0; }
@@ -66,14 +66,14 @@ const CSS = `
 .pl-don-title { flex: 1 1 160px; min-width: 0; font: 700 15px var(--font-body); color: var(--text); text-align: left; background: none; border: 0; padding: 0; }
 button.pl-don-title { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .pl-don-status { flex: 1 1 100%; order: 3; font-size: 13px; color: var(--text-muted); }
-.pl-don-declined .pl-don-status { color: #a23b1d; }
-.pl-don-accepted .pl-don-status { color: #2f6a4f; }
+.pl-don-declined .pl-don-status { color: var(--c-fg-a23b1d); }
+.pl-don-accepted .pl-don-status { color: var(--c-fg-2f6a4f); }
 .pl-don-note { flex: 1 1 100%; order: 4; font-size: 13px; color: var(--text); }
 .pl-don-acts { flex: 1 1 100%; order: 5; display: flex; flex-wrap: wrap; gap: 8px; }
 .pl-don-act { flex: 0 0 auto; }
 .pl-don-stamp { flex: 1 1 100%; order: 4; }
 /* A donated-by stamp: the credit's words, and a small seal in the donor's house colours */
-.pl-stamp { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 3px 10px 3px 4px; border: 1.5px dashed #a23b1d; border-radius: 999px; color: #8a2f16; background: rgba(162, 59, 29, .06); font: 700 12.5px var(--font-body); letter-spacing: .02em; transform: rotate(-.6deg); }
+.pl-stamp { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 3px 10px 3px 4px; border: 1.5px dashed var(--c-bd-a23b1d); border-radius: 999px; color: var(--c-fg-8a2f16); background: rgba(162, 59, 29, .06); font: 700 12.5px var(--font-body); letter-spacing: .02em; transform: rotate(-.6deg); }
 .pl-stamp-plain { padding-left: 10px; border-color: var(--border); color: var(--text-muted); background: transparent; }
 .pl-stamp-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-seal { flex: 0 0 auto; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--sb); color: var(--si); box-shadow: inset 0 0 0 1.5px var(--sr), 0 0 0 1px rgba(0, 0, 0, .15); font: 700 9px/1 var(--font-mono); letter-spacing: .02em; }
