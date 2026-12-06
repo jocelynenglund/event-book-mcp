@@ -5,7 +5,9 @@
 // ===========================================
 
 import { listModels, readModelEvents, bookStamps } from '../../core/eventStore.js';
-import { buildSummary } from './rules.js';
+import { buildSummary, summariesFrom } from './rules.js';
+import { account, kept } from '../sync/client.js';
+import { libraryEntries, onLibraryBuilt } from './libraryBuilt.js';
 import { velocityOf } from '../library/screen.js';
 import { libraryVelocity } from '../library/rowView.js';
 
@@ -33,12 +35,17 @@ function save(ids) {
 }
 const later = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 200 }) : setTimeout(fn, 0));
 let filling = false;
+
+// The build shelves the library says `built` of (signed in): counted by the server, so this device's copies of them aren't worked out
+const serverIdOf = id => kept()[id]?.serverId || id;
+const fromServer = () => account() ? libraryEntries() : [];
+const counted = () => new Set(fromServer().map(e => e.modelId));
 function fillIn() {
   if (filling) return;
   filling = true;
   const step = () => {
-    const ids = listModels().map(m => m.id), stamps = bookStamps();
-    const next = ids.find(id => cached(id, stamps.get(id)) === undefined);
+    const ids = listModels().map(m => m.id), stamps = bookStamps(), told = counted();
+    const next = ids.find(id => !told.has(serverIdOf(id)) && cached(id, stamps.get(id)) === undefined);
     if (next) { work(next, stamps.get(next)); return later(step); }
     filling = false;
     save(ids);
@@ -51,11 +58,15 @@ function fillIn() {
 // The books' summaries, or undefined while some are still being worked out (they fill in, then the line is drawn again)
 export function velocitySummaries() {
   const stamps = bookStamps();
-  const summaries = listModels().map(m => cached(m.id, stamps.get(m.id)));
-  if (summaries.includes(undefined)) { fillIn(); return undefined; }
-  return summaries;
+  const told = counted();
+  const local = listModels().map(m => ({ serverId: serverIdOf(m.id), summary: told.has(serverIdOf(m.id)) ? null : cached(m.id, stamps.get(m.id)) }));
+  if (local.some(l => l.summary === undefined)) { fillIn(); return undefined; }
+  return summariesFrom(local, fromServer());
 }
 export const velocityOpen = () => open;
 
 // The line ('' when hidden): drawn by the Library velocity component from the Library screen's part
 export const velocitySection = () => libraryVelocity(velocityOf(velocitySummaries(), { open }));
+
+// A library answer that changed what was built: the line is drawn again where it is
+onLibraryBuilt(() => { const slot = document.querySelector('[data-velocity]'); if (slot) slot.outerHTML = velocitySection(); });

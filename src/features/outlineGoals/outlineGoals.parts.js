@@ -10,15 +10,15 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const can = ui => ui.editable !== false;
 
-// The goal (the book's preface, large) and its one line. Tap either to edit them. view: Outline Goal
+// The goal (the book's preface; a headline when short, a paragraph when long: data-length) and its one line. Tap either to edit them. view: Outline Goal
 export function outlineGoalCard(view, ui = {}) {
   if (!can(ui) && !view.goal && !view.oneLine) return '';
-  const tap = (cls, text, ask, label) => can(ui)
-    ? `<button class="${cls}${text ? '' : ' og-ask'}" data-goals-action="edit-goal" aria-label="${label}">${esc(text || ask)}</button>`
-    : `<p class="${cls}">${esc(text)}</p>`;
+  const tap = (cls, text, ask, label, extra = '') => can(ui)
+    ? `<button class="${cls}${text ? '' : ' og-ask'}"${extra} data-goals-action="edit-goal" aria-label="${label}">${esc(text || ask)}</button>`
+    : `<p class="${cls}"${extra}>${esc(text)}</p>`;
   return `<section class="og-goal" data-component="Outline goal" data-key="goal">
     <div class="og-kicker">Goal</div>
-    ${view.goal || can(ui) ? tap('og-goal-text', view.goal, 'What is this book for? Write its goal', 'Edit the goal') : ''}
+    ${view.goal || can(ui) ? tap('og-goal-text', view.goal, 'What is this book for? Write its goal', 'Edit the goal', ` data-length="${view.length || 'short'}"`) : ''}
     ${view.oneLine || can(ui) ? tap('og-oneline', view.oneLine, 'Add a one-line description', 'Edit the one-line description') : ''}
   </section>`;
 }

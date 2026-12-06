@@ -79,6 +79,7 @@ import { shippedLead } from '../buildVersions/rules.js';
 import { builtChapter } from '../buildVersions/builtChapter.read.js';
 import { suggestShow, suggestClear, suggestKey, initSuggest } from '../pad/suggestInput.js';
 import { noteConnectionsDraw } from '../sliceConnections/sliceConnections.focus.js'; // feature: slice-connections
+import { copyForAgentLine } from '../copyForAgent/copyForAgentLine.read.js'; // feature: copy-for-agent
 import { drawOutlineDesktop, initOutlineDesktop } from '../outlineDesktop/outlineDesktop.screen.js'; // feature: outline-desktop
 import { imprintColophonOfOpenBook } from '../imprint/index.js'; // feature: imprint
 
@@ -273,7 +274,8 @@ export function renderOutline() {
     selecting, selected: selected.has(row.sliceId), query,
     open: gwtOpen(row.sliceId), nice: allScenarios.has(row.sliceId), showFields,
     fields: openFields.has(row.sliceId), values: openValues.has(row.sliceId),
-    canAdd: !isReadOnly() || canAddScenariosHere(), verifying: !!layout.verify
+    canAdd: !isReadOnly() || canAddScenariosHere(), verifying: !!layout.verify,
+    agent: copyForAgentLine(state, { sliceId: row.sliceId }), // feature: copy-for-agent
   });
   const first = outlineChapterFirst(state, layout, { editable: !isReadOnly() && !built });
   const sections = first.chapterFirst ? '' : layout.chapters.map(chapter => {

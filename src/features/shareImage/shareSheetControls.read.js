@@ -30,6 +30,8 @@ export function shareSheetControls(state, { scope = null, options = {}, events =
     chip('showScenarios', 'Scenarios', 'true', 'false', scenarios.length > 0, 'shareGwtOpt'),
     // Values: with the scenarios, when any of them has some
     chip('showValues', 'Values', 'true', 'false', !!options.showScenarios && scenarios.some(hasValues), 'shareValuesOpt'),
+    // Screens as wireframes: a screen with a sketch is drawn as its components (the picture and slides, not the outline)
+    chip('screensAsWireframes', 'Screens as wireframes', 'true', 'false', !options.outline && Object.values(state.elements).some(e => e.type === 'screen' && e.sketch), 'shareWireframesOpt'),
     // Usage: the outline of a book with usage (a build book the nightly job gave its app's use)
     chip('showUsage', 'Usage', 'true', 'false', !!options.outline && hasUsage(state, events), 'shareUsageOpt'),
     // Folded / All open only matters for the whole model (a picture or the outline), with a chapter folded

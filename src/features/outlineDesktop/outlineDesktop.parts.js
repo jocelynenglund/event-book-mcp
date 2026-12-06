@@ -4,6 +4,7 @@
 //   deskRow          Outline Desk Row            openSlice            Outline Open Slice (the scenarios come in as a slot)
 //   scenarioColumnsCard  Scenario Columns        bookCommentsColumn   Book Comments (each link comes in as a slot)
 //   commentTargetLink    Comment Target       sliceFieldChips      Outline Slice Fields
+//   thenRowsTable    Outline Then Rows (a list view's rows in a Then; comes into scenarioColumnsCard as a slot)
 // What a part does when tapped is said in data-od (the screen's wire answers it). Nothing here reads the book.
 // ===========================================
 
@@ -53,6 +54,7 @@ export function deskRow(view, slots = {}) {
     </button>
     ${view.stage ? sliceStageTab(view.stage) : ''} <!-- feature: slice-stage -->
     ${slots.links ? `<span class="od-row-links">${slots.links}</span>` : ''} <!-- feature: work-item-links -->
+    ${slots.agent || ''} <!-- feature: copy-for-agent -->
     ${slots.progress ? `<span class="od-row-progress">${slots.progress}</span>` : ''}
     ${slots.verdict ? `<span class="od-row-verdict">${slots.verdict}</span>` : ''}
   </div>`;
@@ -92,11 +94,14 @@ export function openSlice(view, slots = {}) {
 
 // ----- Scenario Columns -----
 
-// A sticky's chip with the values it carries, each a labelled box (or, where the book can't be changed, just the set ones)
+// A sticky's chip with the values it carries, each a labelled box, then (where the book can be changed) a "+ field" chip for each it doesn't set
 function values(v, part, editable, extra = '') {
-  return v.values.filter(x => editable || x.set).map(x => editable
+  const boxes = v.values.map(x => editable
     ? `<label class="od-val${x.set ? '' : ' empty'}"><b>${esc(x.key)}</b><input data-od-edit="${part}" data-key="${esc(x.key)}" data-scenario="${esc(v.scenarioId)}"${extra} value="${esc(x.text)}" autocomplete="off" spellcheck="false"></label>`
-    : `<span class="od-val"><b>${esc(x.key)}</b> ${esc(x.text)}</span>`).join('\n');
+    : `<span class="od-val"><b>${esc(x.key)}</b> ${esc(x.text)}</span>`);
+  const adds = editable && v.addable?.length
+    ? [`<span class="od-adds">${v.addable.map(k => `<button type="button" class="od-add-val" data-od="add-val" data-part="${part}" data-key="${esc(k)}" data-scenario="${esc(v.scenarioId)}"${extra} aria-label="Add ${esc(k)}">+ ${esc(k)}</button>`).join('')}</span>`] : [];
+  return [...boxes, ...adds].join('\n');
 }
 const stickyBox = (v, cls, part, editable, extra = '') => `<span class="od-chip ${cls}">${esc(v.name)}</span>\n${values(v, part, editable, extra)}`;
 
@@ -104,6 +109,13 @@ function reasonBox(text, part, editable, scenarioId) {
   return editable
     ? `<input class="od-reason" data-od-edit="${part}" data-key="reason" data-scenario="${esc(scenarioId)}" value="${esc(text)}" placeholder="why" autocomplete="off" aria-label="Reason">`
     : text ? `<span class="od-val">${esc(text)}</span>` : '';
+}
+
+// A list view's example rows in a Then: the field names, then a line per row ("+N more" past the cap, "shows nothing" with none)
+export function thenRowsTable(view) {
+  if (!view.rows.length) return '<i class="od-quiet od-rows-none" data-component="Then rows table" data-key="rows">shows nothing</i>';
+  return `<div class="od-rows-wrap" data-component="Then rows table" data-key="rows"><table class="od-rows"><thead><tr>${view.fields.map(f => `<th>${esc(f)}</th>`).join('')}</tr></thead><tbody>${view.rows.map(r =>
+    `<tr>${view.fields.map(f => `<td>${esc(r[f] ?? '')}</td>`).join('')}</tr>`).join('')}${view.more ? `<tr><td class="od-rows-more" colspan="${view.fields.length}">+${view.more} more</td></tr>` : ''}</tbody></table></div>`;
 }
 
 // One scenario: header (must have, name, comments, must/nice chip), then Given | When | Then
@@ -117,7 +129,7 @@ export function scenarioColumnsCard(view, slots = {}) {
     : view.when.kind === 'query' ? (ed ? `<input class="od-reason" data-od-edit="query" data-key="query" data-scenario="${id}" value="${esc(view.when.text)}" aria-label="Query" autocomplete="off">` : `<span class="od-val">${esc(view.when.text)}</span>`)
     : '<i class="od-quiet">not set</i>';
   const then = view.then.kind === 'event' ? stickyBox(tag(view.then), 'evt', 'then', ed)
-    : view.then.kind === 'readModel' ? stickyBox(tag(view.then), 'rm', 'then', ed)
+    : view.then.kind === 'readModel' ? (view.then.list && slots.thenRows ? `<span class="od-chip rm">${esc(view.then.name)}</span>\n${slots.thenRows}` : stickyBox(tag(view.then), 'rm', 'then', ed))
     : view.then.kind === 'rejected' ? `<span class="od-rej">Rejected</span>\n${reasonBox(view.then.reason, 'rejection', ed, view.scenarioId)}`
     : view.then.kind === 'nothing' ? `<span class="od-nothing">Nothing happens</span>\n${reasonBox(view.then.reason, 'nothing', ed, view.scenarioId)}`
     : '<i class="od-quiet">not set</i>';
@@ -128,6 +140,7 @@ export function scenarioColumnsCard(view, slots = {}) {
       <b class="od-sc-name">${esc(view.name)}</b>
       <button class="od-mk${view.comments ? ' has' : ''}" data-outline-action="comment" data-slice="${esc(view.sliceId)}" data-scenario="${id}" aria-label="${view.comments ? `${view.comments} open comments` : 'Comment'}">${view.comments ? `💬 ${view.comments}` : ''}</button>
       <span class="od-grow"></span>
+      ${slots.agent || ''} <!-- feature: copy-for-agent -->
       ${ed ? `<button class="od-ico od-ico-edit" data-outline-action="edit-scenario" data-scenario="${id}" aria-label="Edit in a sheet"></button>` : ''}
       ${ed ? `<button class="od-pill od-must-chip" data-od="must" data-scenario="${id}" aria-pressed="${view.mustHave}">${chip}</button>` : `<span class="od-pill">${chip}</span>`}
     </header>

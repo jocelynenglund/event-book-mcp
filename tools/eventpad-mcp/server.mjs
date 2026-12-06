@@ -21,41 +21,101 @@ console.log = console.error; // the event store logs every event
 // The event store keeps models in browser storage: here, a map saved to a file
 const home = process.env.EVENTPAD_MCP_HOME || path.join(os.homedir(), '.eventpad-mcp');
 const storeFile = path.join(home, 'store.json');
-// Every agent session runs its own copy of this server on the one store file. Each used to read it once and write
-// its whole memory back, so a session's save dropped what other sessions had made since it started (Santa's plan,
-// 2026-11-07). Now: what another session saved is picked up before reading, and a save writes only the keys this
-// session changed, merged into the file as it is (written whole and renamed, so nobody reads half a file).
+// Every agent session runs its own copy of this server on the one store file. So:
+//  - The open book is the session's own. Its key (eventpad_current_model) lives in this process only: never read from the
+//    file, never written to it (2026-12-05: one session opened another book and the other's next 12 slices went into it).
+//    A session starts with no book open; tools that work on the open book refuse until open_model / new_model / an import.
+//  - What another session saved is picked up before reading, and a save writes only the keys this session changed,
+//    merged into the file as it is under a lock file (written whole to a temp file and renamed, so nobody reads half a
+//    file). A key that holds a map (library links, opened-at stamps) or the shelf index merges entry by entry against what
+//    this session last saw, so two sessions each adding a book (or one link) keep both. A book's own stream is one key:
+//    whoever has it open writes it.
+const LOCAL_KEYS = new Set(['eventpad_current_model']);
 const readDisk = () => { try { return JSON.parse(fs.readFileSync(storeFile, 'utf8')); } catch (e) { return {}; } };
 const mtime = () => { try { return fs.statSync(storeFile).mtimeMs; } catch (e) { return 0; } };
-let mem = new Map(Object.entries(readDisk()));
+const disk0 = readDisk();
+delete disk0.eventpad_current_model;   // an older server saved it here: ignored now
+let mem = new Map(Object.entries(disk0));
 let seen = mtime();
+const base = new Map(mem);   // key → the text this session last read from the file (what its own changes are measured against)
+const local = new Map();     // process-local keys
 const dirty = new Map();   // key → its new value, or undefined when removed; not saved yet
 function refresh() {
   const now = mtime();
   if (now === seen) return;
   const disk = readDisk();
   for (const k of [...mem.keys()]) if (!(k in disk) && !dirty.has(k)) mem.delete(k);
-  for (const [k, v] of Object.entries(disk)) if (!dirty.has(k)) mem.set(k, v);
+  for (const [k, v] of Object.entries(disk)) if (!dirty.has(k) && !LOCAL_KEYS.has(k)) { mem.set(k, v); base.set(k, v); }
   seen = now;
 }
 globalThis.localStorage = {
-  getItem: k => { refresh(); return mem.has(k) ? mem.get(k) : null; },
-  setItem: (k, v) => { refresh(); mem.set(k, String(v)); dirty.set(k, String(v)); },
-  removeItem: k => { mem.delete(k); dirty.set(k, undefined); },
-  clear: () => { for (const k of mem.keys()) dirty.set(k, undefined); mem.clear(); },
+  getItem: k => { if (LOCAL_KEYS.has(k)) return local.has(k) ? local.get(k) : null; refresh(); return mem.has(k) ? mem.get(k) : null; },
+  setItem: (k, v) => { if (LOCAL_KEYS.has(k)) { local.set(k, String(v)); return; } refresh(); mem.set(k, String(v)); dirty.set(k, String(v)); },
+  removeItem: k => { if (LOCAL_KEYS.has(k)) { local.delete(k); return; } mem.delete(k); dirty.set(k, undefined); },
+  clear: () => { local.clear(); for (const k of mem.keys()) dirty.set(k, undefined); mem.clear(); },
   key: i => { refresh(); return [...mem.keys()][i]; },
   get length() { refresh(); return mem.size; }
 };
+// The session has a book of its own open (open_model, new_model, an import: the app's openModel sets the key)
+const hasOpenBook = () => local.has('eventpad_current_model');
+
+const parse = t => { try { return JSON.parse(t); } catch (e) { return undefined; } };
+const isMap = v => v && typeof v === 'object' && !Array.isArray(v);
+const isShelf = v => Array.isArray(v) && v.every(x => x && typeof x === 'object' && 'id' in x);
+// Our change to a key, laid over what the file holds now. Maps and the shelf index merge by entry; anything else is ours.
+function merged(key, ours, theirs, was) {
+  const o = parse(ours), t = parse(theirs), b = parse(was);
+  if (isMap(o) && isMap(t)) {
+    const out = { ...t }, old = isMap(b) ? b : {};
+    for (const k of Object.keys(o)) if (JSON.stringify(o[k]) !== JSON.stringify(old[k])) out[k] = o[k];
+    for (const k of Object.keys(old)) if (!(k in o)) delete out[k];
+    return JSON.stringify(out);
+  }
+  if (key === 'eventpad_models' && isShelf(o) && isShelf(t)) {
+    const old = isShelf(b) ? b : [], oldIds = new Set(old.map(x => x.id)), ourIds = new Set(o.map(x => x.id));
+    const out = t.filter(x => !(oldIds.has(x.id) && !ourIds.has(x.id)));   // we deleted it
+    for (const x of o) {
+      const at = out.findIndex(y => y.id === x.id), was1 = old.find(y => y.id === x.id);
+      if (at < 0) out.push(x);
+      else if (!was1 || JSON.stringify(was1) !== JSON.stringify(x)) out[at] = { ...out[at], ...x };
+    }
+    return JSON.stringify(out);
+  }
+  return ours;
+}
+// A lock file (created exclusively) is held while the file is read, merged and renamed; one a dead session left is taken after 10 s
+const lockFile = `${storeFile}.lock`;
+const nap = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+function withLock(fn) {
+  const until = Date.now() + 15000;
+  for (;;) {
+    try { fs.closeSync(fs.openSync(lockFile, 'wx')); break; }
+    catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      try { if (Date.now() - fs.statSync(lockFile).mtimeMs > 10000) fs.rmSync(lockFile, { force: true }); } catch (x) { /* gone already */ }
+      if (Date.now() > until) fs.rmSync(lockFile, { force: true });
+      else nap(5 + Math.floor(Math.random() * 20));
+    }
+  }
+  try { return fn(); } finally { fs.rmSync(lockFile, { force: true }); }
+}
 const persist = () => {
   fs.mkdirSync(home, { recursive: true });
-  const disk = readDisk();
-  for (const [k, v] of dirty) { if (v === undefined) delete disk[k]; else disk[k] = v; }
-  const tmp = `${storeFile}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(disk));
-  fs.renameSync(tmp, storeFile);
-  dirty.clear();
-  mem = new Map(Object.entries(disk));
-  seen = mtime();
+  withLock(() => {
+    const disk = readDisk();
+    delete disk.eventpad_current_model;
+    for (const [k, v] of dirty) {
+      if (v === undefined) delete disk[k];
+      else disk[k] = k in disk ? merged(k, v, disk[k], base.get(k)) : v;
+    }
+    const tmp = `${storeFile}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(disk));
+    fs.renameSync(tmp, storeFile);
+    dirty.clear();
+    mem = new Map(Object.entries(disk));
+    base.clear(); for (const [k, v] of mem) base.set(k, v);
+    seen = mtime();
+  });
   pushLive();
 };
 
@@ -159,7 +219,7 @@ const sliceRefs = st => pr.getOrderedSlices(st).map((s, i) => ({ ref: `S${i + 1}
 // change, and don't move when slices are inserted: unlike the S-number). findSlice takes it as the S-number or the title.
 const sliceLabelIn = st => id => { const hit = sliceRefs(st).find(x => x.slice.id === id); return hit ? `${hit.ref} ${pr.sliceTitle(hit.slice, st)}` : 'removed slice'; };
 const sliceLabel = id => sliceLabelIn(state())(id);
-const shortRef = s => `#${String(s.id).slice(-5).toLowerCase()}`;
+const shortRef = s => pr.sliceShortRef(s.id);
 
 // What this session has been told about the slice numbering, per open model: slice id → { n, title }. An S-number
 // outline, add_steps or edit_slice printed is a promise; when a slice has moved since, naming it by that S-number is
@@ -1856,6 +1916,12 @@ sdMcp.withDescriptions(tools, { state, findSlice, pickByKind }); // feature: sti
 const send = msg => process.stdout.write(JSON.stringify(msg) + '\n');
 const reply = (id, result) => send({ jsonrpc: '2.0', id, result });
 
+// The tools that need no open book: they open or make one, take the book they work on by name, or are not about a book
+const needsNoBook = new Set(['list_models', 'open_model', 'new_model', 'import_file', 'import_draft', 'outline_article', 'press_queue', 'start_building',
+  'retire_plan', 'publish_public', 'unpublish_public', 'donate_public', 'public_library', 'decide_donation',
+  'checkout_log', 'connect_library', 'disconnect_library', 'list_shares', 'remove_share', 'update_mcp', 'introduce']);
+needsNoBook.add('reject_plan').add('reopen_plan'); // feature: reject-plan
+needsNoBook.add('supersede_build'); // feature: supersede
 let callQueue = Promise.resolve();
 async function callTool(id, params) {
   const tool = tools.find(t => t.name === params?.name);
@@ -1865,6 +1931,11 @@ async function callTool(id, params) {
   const args = params.arguments || {};
   const wrong = lib.checkArgs(tool, args);
   if (wrong) return reply(id, { content: [{ type: 'text', text: wrong }], isError: true });
+  // Each session has its own open book: with none open, a tool that works on "the open book" says how to open one
+  if (!hasOpenBook() && !needsNoBook.has(tool.name) && !tool.name.startsWith('import_')) {
+    const recent = es.listModels().slice(0, 5).map(m => `  ${pr.projectState(es.readModelEvents(m.id)).modelName || 'Untitled model'} (id=${m.id})`);
+    return reply(id, { content: [{ type: 'text', text: `No book is open in this session. Open a book first: open_model {model}, or new_model / import_file.${recent.length ? `\nRecent:\n${recent.join('\n')}` : ''}` }], isError: true });
+  }
   clearTimeout(idleTimer);   // busy: not idle while a tool runs
   // The first reply of a session says when the checkout is behind origin (once, quietly)
   const note = tool.name === 'update_mcp' ? '' : await upd.updateNote({ dir: checkoutDir, version: SERVER_VERSION });
@@ -1887,7 +1958,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.36.0' },
+      serverInfo: { name: 'eventpad', version: '0.37.0' },
       instructions: 'Start: call introduce {model} first, so Jocelyn sees which model is working (shown on loans, the press and edits). Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
   }
   if (method === 'ping') return reply(id, {});

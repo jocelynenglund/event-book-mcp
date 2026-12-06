@@ -12,6 +12,7 @@ import { outlineBookCounts } from './outlineBookCounts.read.js';
 import { outlineDeskRow } from './outlineDeskRow.read.js';
 import { outlineOpenSlice } from './outlineOpenSlice.read.js';
 import { scenarioColumns } from './scenarioColumns.read.js';
+import { outlineThenRows } from './outlineThenRows.read.js';
 import { bookComments } from './bookComments.read.js';
 import { commentTarget } from './commentTarget.read.js';
 import { outlineSliceFields } from './outlineSliceFields.read.js';
@@ -31,7 +32,9 @@ import { outlineScreenPictures } from '../screenPictures/outlineScreenPictures.r
 import { outlineScreenPicturesPart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
 import { outlineStickyDescriptions } from '../stickyDescriptions/outlineStickyDescriptions.read.js'; // feature: sticky-descriptions
 import { outlineStickyDescriptionsPart } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
-import { chapterRail, bookCounts, deskRow, openSlice, sliceFieldChips, scenarioColumnsCard, bookCommentsColumn, commentTargetLink } from './outlineDesktop.parts.js';
+import { copyForAgentLine } from '../copyForAgent/copyForAgentLine.read.js'; // feature: copy-for-agent
+import { copyForAgentButton } from '../copyForAgent/copyForAgent.parts.js'; // feature: copy-for-agent
+import { chapterRail, bookCounts, deskRow, openSlice, sliceFieldChips, scenarioColumnsCard, thenRowsTable, bookCommentsColumn, commentTargetLink } from './outlineDesktop.parts.js';
 import { ensureOutlineDesktopStyles } from './outlineDesktop.styles.js';
 import { addScenarioInline, editScenarioValue } from './outlineDesktop.command.js';
 import { verifyingEdition } from '../verify/command.js';
@@ -70,6 +73,7 @@ const openIds = new Set((() => { try { return JSON.parse(read(OPEN_KEY) || '[]')
 let showing = read(SHOWING_KEY) === 'resolved' ? 'resolved' : 'open';
 let current = null;          // the chapter the document is at ('' is "Not in a chapter")
 let adding = null;           // the slice whose new-scenario name box is open
+let opening = null;          // the "+ field" chip just tapped: { scenario, part, index, key }, drawn as an empty box until it is filled
 let replying = null;         // the thread a reply is being written to
 let jumped = null;           // { commentId, sliceId, scenarioId }: where the last jump went
 let targets = {};            // commentId → Comment Target, as last drawn (what a tap on a link means)
@@ -81,14 +85,20 @@ export const outlineDesktopOn = () => typeof window !== 'undefined' && !!window.
 const anchorOf = id => `od-ch-${id || 'none'}`;
 
 // One slice: its row, and opened, its body with its scenarios as columns
+// A list view's Then: its rows as a table (nothing for any other Then)
+const thenRowsOf = (state, sid) => { const v = outlineThenRows(state, sid); return v ? thenRowsTable(v) : ''; };
+
 function sliceItem(state, row, ui) {
   const id = row.slice.id, open = openIds.has(id);
   const edition = verifyingEdition(state); // while verifying an edition: each scenario's verdict row and the slice's verdict
   const view = outlineDeskRow(state, row.slice, { open, trace: ui.trace });
+  let sliceAgent = '', scenarioAgent = () => '';   // a 🔗 a feature draws on the slice's row and on each scenario's header
+  sliceAgent = copyForAgentButton(copyForAgentLine(state, { sliceId: id })); // feature: copy-for-agent
+  scenarioAgent = sid => copyForAgentButton(copyForAgentLine(state, { sliceId: id, scenarioId: sid })); // feature: copy-for-agent
   const slice = outlineOpenSlice(state, id, { editable: ui.editable, adding: adding === id });
   const body = !open ? '' : openSlice(slice, {
     fields: sliceFieldChips(outlineSliceFields(state, id, { trace: ui.trace })),
-    scenarios: slice.scenarioIds.map(sid => `<div class="od-scw${jumped?.scenarioId === sid ? ' od-hl' : ''}">${scenarioColumnsCard(scenarioColumns(state, sid, { editable: ui.editable }), { verdict: edition == null ? '' : verdictRow({ verdict: scenarioVerdict(state, edition, sid), own: scenarioOwnVerdict(state, edition, id, sid, nickname()) }) })}</div>`).join('\n')
+    scenarios: slice.scenarioIds.map(sid => `<div class="od-scw${jumped?.scenarioId === sid ? ' od-hl' : ''}">${scenarioColumnsCard(scenarioColumns(state, sid, { editable: ui.editable, opening: opening?.scenario === sid ? opening : null }), { agent: scenarioAgent(sid), thenRows: thenRowsOf(state, sid), verdict: edition == null ? '' : verdictRow({ verdict: scenarioVerdict(state, edition, sid), own: scenarioOwnVerdict(state, edition, id, sid, nickname()) }) })}</div>`).join('\n')
   });
   const hl = jumped && jumped.sliceId === id && !jumped.scenarioId ? ' od-hl' : '';
   const pictures = outlineScreenPicturesPart(outlineScreenPictures(state, row.slice)?.view); // feature: screen-pictures
@@ -96,7 +106,7 @@ function sliceItem(state, row, ui) {
   links = sliceWorkLinksChip(sliceWorkLinks(state, row.slice)?.view); // feature: work-item-links
   let beneath = '';   // what a feature draws under the slice's row (after its pictures)
   beneath = outlineStickyDescriptionsPart(outlineStickyDescriptions(state, row.slice)?.view); // feature: sticky-descriptions
-  return `<div class="od-item od-${view.kind}${open ? ' open' : ''}${hl}" id="od-s-${id}">${deskRow(view, { links, progress: sliceProgressChip(sliceProgress(state, id)), verdict: edition == null ? '' : sliceVerdictBadge(sliceVerdict(state, edition, id)) })}${pictures}${beneath}${body}</div>`;
+  return `<div class="od-item od-${view.kind}${open ? ' open' : ''}${hl}" id="od-s-${id}">${deskRow(view, { agent: sliceAgent, links, progress: sliceProgressChip(sliceProgress(state, id)), verdict: edition == null ? '' : sliceVerdictBadge(sliceVerdict(state, edition, id)) })}${pictures}${beneath}${body}</div>`;
 }
 
 function chapterSection(state, layout, chapter, ui) {
@@ -129,8 +139,7 @@ function documentHtml(state, layout, ui) {
 const railHtml = (state, layout) => `${verifyLine(layout.verify)}${roundsLine(layout.rounds)}
   ${chapterRail(outlineChapterRail(state, layout, { current }))}
   <div class="od-lbl sec">Show</div>
-  ${statusChips(layout.stageSlices)}
-  ${/* feature: slice-connections */ focusToggleChip()}
+  <div class="od-show">${statusChips(layout.stageSlices)}${/* feature: slice-connections */ focusToggleChip()}</div>
   <div class="od-lbl sec">Book</div>
   ${bookCounts(outlineBookCounts(state))}
   ${imprintColophonOfOpenBook('rail')}<!-- feature: imprint -->
@@ -230,12 +239,14 @@ const ACTIONS = {
   'cancel-reply': () => { replying = null; render(); },
   resolve: t => { const why = resolveComment(t.dataset.comment); if (why) showToast(why); else { if (jumped?.commentId === t.dataset.comment) jumped = null; render(); } },
   show: t => { showing = t.dataset.show === 'resolved' ? 'resolved' : 'open'; write(SHOWING_KEY, showing); render(); },
+  'add-val': t => { opening = { part: t.dataset.part, index: t.dataset.index || 0, key: t.dataset.key, scenario: t.dataset.scenario }; render(); focusLater(`[data-od-edit="${t.dataset.part}"][data-scenario="${CSS.escape(t.dataset.scenario)}"][data-key="${CSS.escape(t.dataset.key)}"]`); },
   jump: t => jump(t.dataset.comment)
 };
 
 // A value box left: write it, then redraw and put the focus where it went (the next box, when Tab moved it)
 function commit(input) {
   const why = editScenarioValue({ scenarioId: input.dataset.scenario, part: input.dataset.odEdit, key: input.dataset.key, index: Number(input.dataset.index || 0), text: input.value });
+  opening = null;
   if (why) showToast(why);
   setTimeout(() => {
     const a = document.activeElement, sig = a?.dataset?.odEdit ? { ...a.dataset } : null;

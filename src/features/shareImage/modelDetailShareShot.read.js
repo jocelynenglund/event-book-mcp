@@ -17,28 +17,42 @@ import { fieldsFolded, foldedLabel } from '../board/foldedFields.js';
 import { latestUsage, sliceUsage } from '../usage/rules.js';
 import { sliceUsageText } from '../usage/view.js';
 import { isChapterFolded, firstAppearances, cardTags, applyFlows, otherFlowOutcome } from '../board/view.js';
+import { wireframe, liveViews } from '../pad/padScreen.rules.js';
 import { scopeOf } from './scope.js';
 import { gwtLines } from './lines.js';
 import { sliceStage } from '../sliceStage/sliceStage.read.js'; // feature: slice-stage
 import { chapterContextTag } from '../chapterContext/chapterContextTag.read.js'; // feature: chapter-context
 
+// A screen's sketch as the picture draws it: its title and up to WIRE_ROWS lines of components (a { View: fields } box, an input, a button, text), `more` being the lines left out
+export const WIRE_ROWS = 8;
+const wirePart = p => p.type === 'readModel' ? { kind: 'box', name: p.name, fields: [...p.fields] }
+  : p.type === 'button' ? { kind: 'button', label: p.label }
+  : p.type === 'text' ? { kind: 'text', text: p.text }
+  : p.type === 'hidden' ? null : { kind: 'input', label: p.label || p.field };
+function wireOf(el, state) {
+  const w = wireframe(el.sketch, null, liveViews(state, el.id));
+  const rows = w.lines.map(line => line.map(wirePart).filter(Boolean)).filter(r => r.length);
+  return { title: w.title, rows: rows.slice(0, WIRE_ROWS), more: Math.max(0, rows.length - WIRE_ROWS) };
+}
+
 // One sticky of a slice, as the picture draws it
-function cardOf(el, slice, state, { showProps, first, trigger }) {
+function cardOf(el, slice, state, { showProps, first, trigger, wireframes }) {
   const todo = el.type === 'readModel' && !!el.todo;
   const base = { id: el.id, kind: el.type, label: elementLabel(el), name: el.name, external: !!el.external, stored: !!el.storage, published: el.type === 'event' && !!el.published && !el.external, to: el.type === 'event' && el.published && !el.external ? (el.to || []).join(', ') : '', todo };
   // A to-do list seen again: a slim reference, not a second full card
   if (todo && !first) return { ...base, slim: true, tags: [], fields: [], list: false, trigger: false };
   const props = !showProps ? [] : el.properties?.length && fieldsFolded(el.id) ? [foldedLabel(el.properties.length)] : (el.properties || []).map(p => fieldLabel(el, p));
+  if (wireframes && el.type === 'screen' && el.sketch) return { ...base, slim: false, list: false, trigger: false, fields: [], tags: cardTags(el, slice, state), wire: wireOf(el, state) };
   return { ...base, slim: false, list: el.type === 'readModel' && !!el.list && !todo, trigger: !!trigger, fields: props, tags: cardTags(el, slice, state) };
 }
 
 const scenarioOf = (scn, state, showValues) => ({ name: scn.name || 'Scenario', mustHave: !!scn.mustHave, lines: gwtLines(scn, state, showValues) });
 
 // scope: see scopeOf. options: the share sheet's (theme and the like are the renderer's own):
-//   showProps, showDescription, showScenarios, showValues, showSliceNotes, showUsage, foldChapters, slides, outline
+//   showProps, showDescription, showScenarios, showValues, showSliceNotes, showUsage, foldChapters, slides, outline, screensAsWireframes
 // folded(chapterId): whether the board has the chapter folded. events: the book's, for its usage.
 export function modelDetailShareShot(state, { scope = null, options = {}, folded = isChapterFolded, events = null } = {}) {
-  const { showProps = true, showDescription = true, showScenarios = false, showValues = false, showSliceNotes = false, showUsage = false, foldChapters = true, outline = false } = options;
+  const { showProps = true, showDescription = true, showScenarios = false, showValues = false, showSliceNotes = false, showUsage = false, foldChapters = true, outline = false, screensAsWireframes = false } = options;
   const wanted = scopeOf(scope);
   const whole = !wanted.chapters && !wanted.slices;
   const { slides = false } = options;
@@ -69,7 +83,7 @@ export function modelDetailShareShot(state, { scope = null, options = {}, folded
       } : {
         used: usage && slice.id in used ? used[slice.id] : null,
         givens: count && !showScenarios ? givenEventsOf(slice.id, state).map(g => g.element.name) : [],
-        lanes: lanesOf(slice, state, { showProps, first, processor: sliceProcessor(slice, state) })
+        lanes: lanesOf(slice, state, { showProps, first, wireframes: screensAsWireframes, processor: sliceProcessor(slice, state) })
       })
     };
   };
@@ -91,18 +105,18 @@ export function modelDetailShareShot(state, { scope = null, options = {}, folded
 }
 
 // The three lanes of cards (screen/automation, command/view, event), as the board lays them out
-function lanesOf(slice, state, { showProps, first, processor }) {
+function lanesOf(slice, state, { showProps, first, processor, wireframes }) {
   // Another flow's outcome (e.g. Capture failed on the main line) stays out of the picture
   const els = slice.elements.map(id => state.elements[id]).filter(el => el && !(el.type === 'event' && otherFlowOutcome(el, slice, state)));
   return [0, 1, 2].map(l => {
     const inLane = els.filter(e => laneOf[e.type] === l);
     // A view's events lane is one card, as on the board: "N EVENTS IT READS" with their names
     if (l === 2 && slice.type === 'SV' && inLane.length) {
-      return [{ id: slice.id + 'pile', kind: 'event', label: `${inLane.length} ${inLane.length === 1 ? 'event' : 'events'} it reads`, name: inLane.map(e => e.name).join(', '),
+      return [{ id: slice.id + 'pile', kind: 'event', label: `${inLane.length} ${inLane.length === 1 ? 'event' : 'events'} it reads`, name: inLane.map(e => e.name).join(', '), pile: inLane.map(e => e.name),
         external: false, stored: false, published: false, to: '', todo: false, slim: false, list: false, trigger: false, fields: [], tags: [] }];
     }
     return inLane.map(el =>
-      cardOf(el, slice, state, { showProps, first: first[el.id] === slice.id, trigger: el.type === 'event' && processor && isLabelledTrigger(el.id, processor.id, state) }));
+      cardOf(el, slice, state, { showProps, first: first[el.id] === slice.id, wireframes, trigger: el.type === 'event' && processor && isLabelledTrigger(el.id, processor.id, state) }));
   });
 }
 

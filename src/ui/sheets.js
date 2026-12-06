@@ -11,36 +11,38 @@ export function growToFit(el) {
 document.addEventListener('input', e => {
   if (e.target.matches?.('.ol-add-desc, .bd-slice-desc')) growToFit(e.target);
 });
-// Sized when a sheet opens: after it's laid out
-new MutationObserver(() => requestAnimationFrame(() => document.querySelectorAll('.sheet-overlay.active .ol-add-desc, .sheet-overlay.active .bd-slice-desc').forEach(growToFit)))
-  .observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+// Sized when a sheet opens (after it is laid out, and again once it has slid in), and as you type
+const growSheetFields = overlay => overlay?.querySelectorAll('.ol-add-desc, .bd-slice-desc').forEach(growToFit);
 
 import { holdsDraft } from './sheetDraft.js';
 
-export function showSheet(idOrContent) {
-  // If it looks like HTML content, use dynamic sheet
-  if (idOrContent.includes('<')) {
-    const overlay = document.getElementById('dynamicSheet');
-    const content = document.getElementById('dynamicSheetContent');
-    content.innerHTML = idOrContent;
-    overlay.classList.add('active');
-  } else {
-    // Static sheet by ID
-    document.getElementById(idOrContent).classList.add('active');
-  }
+// Out of sight is out of reach: a closed panel is inert (no Tab stop, nothing for a screen reader) until it opens
+export function setOpen(el, open) {
+  if (el) el.inert = !open;
+}
+// Keeps `inert` in step with a class that something else may add or remove (sheets close from many places)
+export function inertWhenClosed(el, openClass) {
+  if (!el) return;
+  setOpen(el, el.classList.contains(openClass));
+  new MutationObserver(() => setOpen(el, el.classList.contains(openClass))).observe(el, { attributes: true, attributeFilter: ['class'] });
+}
+
+export function showSheet(id) {
+  const overlay = document.getElementById(id);
+  setOpen(overlay, true);
+  overlay.classList.add('active');
+  requestAnimationFrame(() => growSheetFields(overlay));
+  setTimeout(() => growSheetFields(overlay), 320);
 }
 
 export function hideSheet(id) {
-  if (id) {
-    document.getElementById(id).classList.remove('active');
-  } else {
-    // Hide dynamic sheet
-    document.getElementById('dynamicSheet').classList.remove('active');
-  }
+  const overlay = document.getElementById(id);
+  overlay.classList.remove('active');
+  setOpen(overlay, false);
 }
 
 export function hideAllSheets() {
-  document.querySelectorAll('.sheet-overlay').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.sheet-overlay').forEach(s => { s.classList.remove('active'); setOpen(s, false); });
 }
 
 // Swipe a sheet down to close it. The sheet follows the finger; past the
@@ -113,6 +115,16 @@ export function initSheets() {
       if (e.target === overlay && !holdsDraft(overlay)) hideAllSheets();
     };
     enableSwipeToClose(overlay);
+    inertWhenClosed(overlay, 'active');
+  });
+  inertWhenClosed(document.getElementById('eventLog'), 'open');
+  inertWhenClosed(document.getElementById('fabMenu'), 'open');
+  // Escape closes the top open sheet, like tapping outside it (a sheet holding a draft keeps it; something else that took the key first leaves it be)
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    const open = [...document.querySelectorAll('.sheet-overlay.active')].pop();
+    if (!open || holdsDraft(open)) return;
+    open.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   });
   trackKeyboard();
   document.addEventListener('focusin', keepFieldInView);

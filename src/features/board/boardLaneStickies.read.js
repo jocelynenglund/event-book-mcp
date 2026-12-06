@@ -9,7 +9,7 @@ import { elementFlow, getTodoUpdates } from '../../core/projections.js';
 import { elementLabel, externalAttr } from '../../core/constants.js';
 import { fieldLabel } from '../viewQueries/queryFields.js';
 import { laneOf, laneTypeFor, sliceActor, sliceProcessor } from './command.js';
-import { processorReads, readSliceHasEvent, isLabelledTrigger, shownStickies } from './processorReads.js';
+import { processorReads, isLabelledTrigger, shownStickies } from './processorReads.js';
 import { fieldsFolded, foldedLabel } from './foldedFields.js';
 import { stickyFieldGaps } from '../fieldSources/stickyFieldGaps.read.js';
 import { stickyFieldMappings, mappedFrom } from '../fieldMapping/stickyFieldMappings.read.js';
@@ -38,7 +38,7 @@ const arrows = { SC: [null, 'down', 'down'], SV: [null, 'up', 'up'], AU: [null, 
 // Small tags under a card, shared by the board and the poster:
 // - a to-do list: the events that add (+) or tick off (✓) its items
 // - a processor: the view slice it reads ("reads Reminders Due", a tap goes there; the read model's own name when no
-//   view slice holds it), and, the older way, the events that trigger it when no read slice shows them
+//   view slice holds it), and every event that wakes it ("⚡ on <event>"), also one that view holds
 export function cardTags(el, slice, state) {
   if (el.type === 'readModel' && el.todo) {
     // Start to finish: what adds an item first, then what ticks it off
@@ -58,9 +58,9 @@ export function cardTags(el, slice, state) {
       .filter(r => (r.sliceId ? r.sliceId !== slice?.id : !here.has(r.readModelId)))
       .map(r => ({ text: `${r.todo ? '☑ ' : ''}reads ${r.title || r.name}`, kind: 'reads', goto: r.sliceId }))
       .filter((t, i, all) => all.findIndex(x => x.text === t.text) === i);
-    // The older way: an event that wakes it with no read slice showing that event
+    // Every event that wakes it (one the read slice holds too, still), unless it is drawn right here
     const triggers = state.connections
-      .filter(c => c.to === el.id && c.relation === 'trigger' && !here.has(c.from) && state.elements[c.from] && !state.elements[c.from].orphaned && !readSliceHasEvent(state, el.id, c.from))
+      .filter(c => c.to === el.id && c.relation === 'trigger' && !here.has(c.from) && state.elements[c.from] && !state.elements[c.from].orphaned)
       .map(c => ({ text: `⚡ on ${state.elements[c.from].name}`, kind: 'trigger', goto: null, external: !!state.elements[c.from].external }));
     return [...reads, ...triggers];
   }

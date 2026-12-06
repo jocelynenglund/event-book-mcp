@@ -15,6 +15,7 @@ import { alternateFlowTag } from '../alternateFlows/alternateFlows.parts.js'; //
 import { alternateEndingNote } from '../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
 import { outlineStickyDescriptionsPart } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
 import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
+import { copyForAgentButton } from '../copyForAgent/copyForAgent.parts.js'; // feature: copy-for-agent
 import { sliceWorkLinksChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 import { outlineScreenPicturesPart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
 
@@ -165,6 +166,7 @@ function scenarioParts(row, ui) {
         </button>
         ${ui.verifying && scn.verdict ? verdictRow(scn) : ''}
         ${commentButton(row, scn)}
+        ${copyForAgentButton(scn.agent)} <!-- feature: copy-for-agent -->
       </div>${inlineComments(row, scn)}`).join('') + (must.length && extra
         ? `<button class="ol-more" data-outline-action="nice" data-slice="${row.sliceId}">${everything ? 'Only the must haves' : `+ ${extra} nice to ${extra === 1 ? 'have' : 'haves'}`}</button>` : '') + add('ol-more') : ''
   };
@@ -207,6 +209,7 @@ export function outlineRow(row, ui = {}) {
       </div>
       ${ui.selecting ? '' : `
       <div class="ol-step">
+        ${copyForAgentButton(ui.agent)} <!-- feature: copy-for-agent -->
         <button aria-label="Show on the board" data-outline-action="jump" data-slice="${row.sliceId}">↗</button>
         ${ui.query ? '' : `
         <button aria-label="Move up" data-outline-action="up" data-slice="${row.sliceId}" ${row.canMoveUp ? '' : 'disabled'}>↑</button>

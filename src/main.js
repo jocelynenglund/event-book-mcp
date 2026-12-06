@@ -21,6 +21,9 @@ import { initBoard, openChapterPicker, toggleFabMenu, openUpdatedByPicker, openP
 import { openEventsSheet } from './features/board/sheets/events.js';
 import { initDetails } from './features/details/view.js';
 import { initOutline } from './features/outline/view.js';
+import { initCopyForAgent } from './features/copyForAgent/copyForAgent.wire.js'; // feature: copy-for-agent
+import { copyForAgentMenuOption } from './features/copyForAgent/copyForAgentMenuOption.read.js'; // feature: copy-for-agent
+import { copyForAgentOption } from './features/copyForAgent/copyForAgent.parts.js'; // feature: copy-for-agent
 import { initSliceConnections } from './features/sliceConnections/sliceConnections.focus.js'; // feature: slice-connections
 import { initSliceStage, onStageTap } from './features/sliceStage/sliceStage.sheet.js'; // feature: slice-stage
 import { initWorkItemLinks, onWorkLinkTap } from './features/workItemLinks/workItemLinks.sheet.js'; // feature: work-item-links
@@ -96,6 +99,7 @@ function openTitleMenu() {
       : option('keep', '☁', 'Sign in to keep it in your library', 'Then invite reviewers and send review links', 'data-sync-action')}
     ${option('checkout-log', '🧾', 'Who worked on this book', 'Each agent, session and person who made changes, and when: tap one to see the history from there')} <!-- feature: checkout-log -->
     ${option('events', '📋', 'Events of this book', 'Its event log: every change, newest first, tap one to copy it')}
+    ${copyForAgentOption(copyForAgentMenuOption(st))} <!-- feature: copy-for-agent -->
     ${option('copy-id', '#', 'Copy book id', `${escapeHtml(bookIdFor(id))}: paste it to an agent (open_model) so it works on this very book`)}
     ${option('close', '▤', 'Close the book', 'Back to the bookshelves')}`);
 }
@@ -287,7 +291,10 @@ window.EventPad = {
   hideSheets: hideAllSheets,
   toggleBurger: () => {
     const dd = document.getElementById('burgerDropdown');
-    if (dd) dd.style.display = dd.style.display === 'none' ? 'block' : 'none';
+    if (!dd) return;
+    const open = dd.style.display === 'none';
+    dd.style.display = open ? 'block' : 'none';
+    document.body.classList.toggle('burger-open', open);   // the floating pen and What's-new pill step aside while it is open
   },
 
   // scenarios
@@ -357,7 +364,7 @@ function updateDebugUI() {
     logsEl.innerHTML = debugLogs.map(log => `
       <div class="debug-log-entry">
         <span class="debug-log-time">${log.timestamp}</span>
-        ${log.message}
+        ${escapeHtml(log.message)}
       </div>
     `).join('');
     logsEl.scrollTop = logsEl.scrollHeight;
@@ -435,6 +442,7 @@ async function init() {
   initBoard();
   initDetails();
   initOutline();
+  initCopyForAgent(); // feature: copy-for-agent
   initSliceConnections(); // feature: slice-connections
   initSliceStage(); // feature: slice-stage
   document.addEventListener('click', onStageTap, true); // feature: slice-stage
@@ -528,6 +536,11 @@ async function init() {
   
   // Wire up FAB: quick ＋ Slice / ＋ Chapter on the board, new element in the list
   document.getElementById('fab').onclick = () => toggleFabMenu();
+  // The pen is a button for the keyboard too: Enter or Space opens its menu, Escape shuts it
+  document.getElementById('fab').addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFabMenu(); }
+    else if (e.key === 'Escape') toggleFabMenu(false);
+  });
   
   
   // Wire up event log toggle
@@ -556,3 +569,10 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
+
+// An open ☰ menu closes on Escape or a tap outside it
+(() => {
+  const close = () => { const dd = document.getElementById('burgerDropdown'); if (dd && dd.style.display !== 'none') window.EventPad.toggleBurger(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.burger-menu')) close(); }, true);
+})();

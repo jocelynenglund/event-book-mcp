@@ -6,6 +6,7 @@
 // ===========================================
 
 import { externalAttr } from '../../core/constants.js';
+import { viewThen } from '../../core/viewThen.js';
 import { idsHidden, aliaser, shownEntries } from './ids.js';
 
 // Only values that were filled in: an empty one says nothing
@@ -38,7 +39,7 @@ export function scenarioLines(book, scn, { values = true } = {}) {
   if (scn.when?.commandId) lines.push({ kw: 'When', body: { ref: ref(scn.when.commandId, scn.when.values) } });
   if (scn.when?.query) lines.push({ kw: 'Q', body: { query: scn.when.query } });
 
-  const then = scn.then;
+  const then = viewThen(scn.then);
   let body = { none: 'not set' };
   if (then?.type === 'event') body = { ref: ref(then.eventId, then.values) };
   else if (then?.type === 'readModel' && then.rows?.length && !values) body = { ref: ref(then.readModelId), rowCount: then.rows.length };

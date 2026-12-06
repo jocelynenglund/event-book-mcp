@@ -188,6 +188,79 @@ export function drawSwatch(ctx, x, y, size, line, set = notes) {
   ctx.restore();
 }
 
+// A screen drawn as a wireframe of its components (card.wire: title, rows of parts, more), laid out in `width`:
+// { items: [{ part, x, y, w, h, lines? }], title, h } with y from the top of the block. A part is a box ({ View: fields }), an input, a button or text;
+// parts on one line sit side by side while they fit, then the next one starts a new line.
+const WIRE = { gap: 5, input: 19, button: 19, box: { pad: 5, line: 12 }, line: 13 };
+export function wireLayout(ctx, wire, width) {
+  const items = [];
+  let y = 0;
+  const title = wire.title ? wrap(ctx, wire.title, width, 1)[0] : null;
+  if (title) y += 15;
+  wire.rows.forEach(row => {
+    let x = 0, rowH = 0;
+    row.forEach(part => {
+      let w, h, lines = null;
+      if (part.kind === 'box') {
+        ctx.font = `700 11px ${DISPLAY}`;
+        w = width;
+        ctx.font = `500 10px ${MONO}`;
+        lines = part.fields.length ? wrap(ctx, part.fields.join(' · '), width - 2 * WIRE.box.pad, 3) : [];
+        h = WIRE.box.pad + 14 + lines.length * WIRE.box.line + WIRE.box.pad;
+      } else if (part.kind === 'text') {
+        ctx.font = `500 11px ${DISPLAY}`;
+        lines = wrap(ctx, part.text, width, 2);
+        w = Math.min(width, Math.max(...lines.map(l => ctx.measureText(l).width)));
+        h = lines.length * WIRE.line;
+      } else {
+        ctx.font = `600 10.5px ${DISPLAY}`;
+        const label = wrap(ctx, part.label, width - 18, 1)[0] || '';
+        lines = [label];
+        w = Math.min(width, ctx.measureText(label).width + (part.kind === 'button' ? 22 : 18));
+        h = part.kind === 'button' ? WIRE.button : WIRE.input;
+      }
+      if (x > 0 && x + w > width) { y += rowH + WIRE.gap; x = 0; rowH = 0; }
+      items.push({ part, x, y, w, h, lines });
+      x += w + WIRE.gap; rowH = Math.max(rowH, h);
+    });
+    y += rowH + WIRE.gap;
+  });
+  if (wire.more) { items.push({ part: { kind: 'more', text: `+${wire.more} more` }, x: 0, y, w: width, h: 12, lines: [`+${wire.more} more`] }); y += 12 + WIRE.gap; }
+  return { items, title, h: Math.max(0, y - WIRE.gap) };
+}
+
+function drawWire(ctx, layout, ox, oy, n, t) {
+  const ink = n.text, edge = n.stroke || n.edge || ink;
+  ctx.save();
+  ctx.textBaseline = 'top';
+  if (layout.title) {
+    ctx.fillStyle = ink; ctx.font = `700 11px ${DISPLAY}`; ctx.fillText(layout.title, ox, oy);
+    ctx.globalAlpha = 0.35; ctx.fillStyle = ink; ctx.fillRect(ox, oy + 12, L.cardW - 24, 1); ctx.globalAlpha = 1;
+  }
+  layout.items.forEach(({ part, x, y, w, h, lines }) => {
+    const px = ox + x, py = oy + y;
+    if (part.kind === 'box') {
+      const rm = t.notes.readModel || n;
+      roundRect(ctx, px, py, w, h, 3); ctx.fillStyle = rm.fill; ctx.fill();
+      ctx.strokeStyle = rm.edge || rm.stroke || edge; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = rm.text || ink; ctx.font = `700 11px ${DISPLAY}`; ctx.fillText(part.name, px + WIRE.box.pad, py + WIRE.box.pad);
+      ctx.font = `500 10px ${MONO}`; ctx.globalAlpha = 0.85;
+      lines.forEach((l, i) => ctx.fillText(l, px + WIRE.box.pad, py + WIRE.box.pad + 14 + i * WIRE.box.line));
+    } else if (part.kind === 'input') {
+      roundRect(ctx, px + 0.5, py + 0.5, w - 1, h - 1, 3); ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = ink; ctx.globalAlpha = 0.7; ctx.font = `600 10.5px ${DISPLAY}`; ctx.fillText(lines[0], px + 8, py + 4.5);
+    } else if (part.kind === 'button') {
+      roundRect(ctx, px, py, w, h, h / 2); ctx.fillStyle = ink; ctx.fill();
+      ctx.fillStyle = n.fill; ctx.font = `700 10.5px ${DISPLAY}`; ctx.fillText(lines[0], px + 11, py + 4.5);
+    } else {
+      ctx.fillStyle = ink; ctx.globalAlpha = part.kind === 'more' ? 0.6 : 0.9; ctx.font = `500 ${part.kind === 'more' ? 10 : 11}px ${DISPLAY}`;
+      lines.forEach((l, i) => ctx.fillText(l, px, py + i * WIRE.line));
+    }
+    ctx.globalAlpha = 1;
+  });
+  ctx.restore();
+}
+
 // Measure a card (from the shot): returns { h, nameLines, propLines, tags, slim }
 export function measureCard(ctx, card) {
   ctx.font = `700 ${L.nameSize}px ${DISPLAY}`;
@@ -195,11 +268,14 @@ export function measureCard(ctx, card) {
     const lines = wrap(ctx, `☑ ${card.name} ↺`, L.cardW - 24, 2);
     return { h: 16 + lines.length * L.nameLine + 12, nameLines: lines, propLines: [], tags: [], slim: true };
   }
-  const nameLines = wrap(ctx, card.name, L.cardW - 24, 3);
+  // A pile of events (a view's "N events it reads"): one event a line like the board, 4 at most then "+N more", a long name wraps to 2 lines
+  const pile = card.pile ? pileLines(ctx, card.pile, L.cardW - 24) : null;
+  const nameLines = pile || wrap(ctx, card.name, L.cardW - 24, 3);
   ctx.font = `500 ${L.propSize}px ${MONO}`;
   // A long one (stuff[]{stuffId, name, price}) wraps after its commas instead of being cut
   const fitted = card.fields.flatMap(p => ctx.measureText(p).width > L.cardW - 24 ? wrap(ctx, p, L.cardW - 24, 4) : [p]);
   const propLines = fitted.length ? flowProps(ctx, fitted, L.cardW - 24) : [];
+  const wire = card.wire ? wireLayout(ctx, card.wire, L.cardW - 24) : null;
   // Tags wrap rather than truncate, so a to-do list's full name stays readable
   ctx.font = `700 11.5px ${MONO}`;
   const tags = card.tags.map(tag => ({ ...tag, lines: wrap(ctx, tag.text, L.cardW - 38, 4) }));
@@ -210,8 +286,17 @@ export function measureCard(ctx, card) {
   const h = 11 + L.kindSize + 5 + nameLines.length * L.nameLine
     + (toLines.length ? 3 + toLines.length * L.propLine : 0)
     + (propLines.length ? 5 + propLines.length * L.propLine : 0)
+    + (wire ? 7 + wire.h : 0)
     + (tags.length ? 8 + tagsH : 0) + 12;
-  return { h, nameLines, toLines, propLines, tags, slim: false, todo: card.todo, list: card.list };
+  return { h, nameLines, toLines, propLines, wire, tags, slim: false, todo: card.todo, list: card.list || !!(card.pile && card.pile.length > 1) };
+}
+
+export const PILE_MAX = 4;
+export function pileLines(ctx, names, maxW) {
+  ctx.font = `700 ${L.nameSize}px ${DISPLAY}`;
+  const lines = names.slice(0, PILE_MAX).flatMap(n => wrap(ctx, n, maxW, 2));
+  if (names.length > PILE_MAX) lines.push(`+${names.length - PILE_MAX} more`);
+  return lines;
 }
 
 function drawCard(ctx, card, m, x, y, tilt, t) {
@@ -316,6 +401,8 @@ function drawCard(ctx, card, m, x, y, tilt, t) {
     m.toLines.forEach(line => { ctx.fillText(line, 12, ty); ty += L.propLine; });
     ctx.globalAlpha = 1;
   }
+
+  if (m.wire) { drawWire(ctx, m.wire, 12, ty + 7, n, t); ty += 7 + m.wire.h; }
 
   if (m.propLines.length) {
     ty += 5;

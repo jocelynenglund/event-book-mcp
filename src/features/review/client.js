@@ -8,7 +8,7 @@
 // ===========================================
 
 import { api, serverIdOfModel } from '../sync/client.js';
-import { readModelEvents, replaceModelEvents, createModel, listModels, setTypeGuard, onAppend, getCurrentModelId } from '../../core/eventStore.js';
+import { readModelEvents, mergeModelEvents, createModel, listModels, setTypeGuard, onAppend, getCurrentModelId } from '../../core/eventStore.js';
 import { commentEventTypes } from '../../core/constants.js';
 import { canAddScenariosShared } from '../shared/client.js';
 
@@ -18,7 +18,7 @@ export const reviewUrl = token => `${APP_URL}?review=${encodeURIComponent(token)
 const TOKENS_KEY = 'eventpad_review_tokens';   // owner: reviewId → token (the server shows it only once)
 const BOOKS_KEY = 'eventpad_reviewing';        // reviewer: local model id → { token, reviewerId, modelId, name, purpose, canAddScenarios, expiresAt, position, synced, ended }
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
-const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full: next time */ } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(`Event Book: could not save ${k} (storage full?)`, e); } };
 
 // ---------- The owner ----------
 
@@ -105,13 +105,7 @@ export function syncReview(id) {
       if (e.status === 410) setReview(id, { ...r, ended: true });
       throw e;
     }
-    const have = new Set(local.map(e => e.id));
-    const incoming = (res.events || []).filter(e => !have.has(e.id));
-    const undone = new Set(res.undone || []);
-    if (incoming.length || undone.size) {
-      const merged = [...local, ...incoming].sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || ''))).filter(e => !undone.has(e.batch));
-      replaceModelEvents(id, merged);
-    }
+    const { added: incoming } = mergeModelEvents(id, res.events || [], res.undone || []);
     setReview(id, { ...reviewOf(id), position: res.position, synced: [...new Set([...r.synced, ...sent.map(e => e.id), ...incoming.map(e => e.id)])] });
     return { up: sent.length, down: incoming.length, waiting: fresh.length - sent.length };
   })().finally(() => running.delete(id));

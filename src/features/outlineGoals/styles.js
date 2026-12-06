@@ -8,6 +8,8 @@ const CSS = `
 .og-kicker { font: 700 11px var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
 .og-goal-text { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer;
   font: 600 22px/1.25 var(--font-body); overflow-wrap: anywhere; }
+.og-goal-text[data-length="medium"] { font-size: 1.25rem; line-height: 1.35; }
+.og-goal-text[data-length="long"] { font-size: 1.15rem; font-weight: 600; line-height: 1.45; max-width: 70ch; }
 .og-oneline { display: block; width: 100%; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--text-muted); text-align: left; cursor: pointer;
   font: 400 15px/1.4 var(--font-body); overflow-wrap: anywhere; }
 p.og-goal-text, p.og-oneline { cursor: default; }

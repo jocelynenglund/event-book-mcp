@@ -27,6 +27,8 @@ import { cloneSliceOption } from '../../cloneSlice/cloneSlice.parts.js'; // feat
 import { cloneSliceMenuOption } from '../../cloneSlice/cloneSliceMenuOption.read.js'; // feature: clone-slice
 import { alternateOfMenuItem } from '../../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
 import { alternateOfMenuOption } from '../../cloneSlice/alternateOfMenuOption.read.js'; // feature: clone-slice
+import { copyForAgentOption } from '../../copyForAgent/copyForAgent.parts.js'; // feature: copy-for-agent
+import { copyForAgentMenuOption } from '../../copyForAgent/copyForAgentMenuOption.read.js'; // feature: copy-for-agent
 import { showConnectionsOption } from '../../sliceConnections/sliceConnections.parts.js'; // feature: slice-connections
 import { connectionsMenuOption } from '../../sliceConnections/connectionsMenuOption.read.js'; // feature: slice-connections
 import { workLinkMenuOption } from '../../workItemLinks/workLinkMenuOption.read.js'; // feature: work-item-links
@@ -41,6 +43,7 @@ const viewOf = (view, ...args) => view(projectState(), ...args);
 const menuExtras = [
   sliceId => cloneSliceOption(viewOf(cloneSliceMenuOption, sliceId)), // feature: clone-slice
   sliceId => alternateOfMenuItem(viewOf(alternateOfMenuOption, sliceId)), // feature: clone-slice
+  sliceId => copyForAgentOption(viewOf(copyForAgentMenuOption, { sliceId })), // feature: copy-for-agent
   sliceId => showConnectionsOption(viewOf(connectionsMenuOption, sliceId)), // feature: slice-connections
   sliceId => workLinkMenuOptionRow(viewOf(workLinkMenuOption, 'slice', sliceId)), // feature: work-item-links
 ];

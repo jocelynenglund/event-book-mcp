@@ -19,8 +19,9 @@ export function velocity(rows, days, today = new Date()) {
   const count = Object.fromEntries(window.map(d => [d, 0]));
   const apps = new Map();
   rows.filter(r => r.day in count).forEach(r => {
-    count[r.day] += r.slices.length;
-    apps.set(r.app, (apps.get(r.app) || 0) + r.slices.length);
+    const n = r.count ?? r.slices.length;   // a row from the library says how many, not which
+    count[r.day] += n;
+    apps.set(r.app, (apps.get(r.app) || 0) + n);
   });
   const byDay = window.map(day => ({ day, count: count[day] }));
   const total = byDay.reduce((n, d) => n + d.count, 0);
@@ -31,6 +32,26 @@ export function velocity(rows, days, today = new Date()) {
 // What a book adds to the velocity: { editions, rows } for a build book, null for any other.
 // The slow part (a projection per edition); callers can keep it per book while its events are the same.
 export const buildSummary = events => isBuildBook(events) ? { editions: editionRecords(events).length, rows: slicesBuilt(events) } : null;
+
+// SV: Library Build Summary — what GET /library says of a build shelf: { editions, rows } like buildSummary, from its `built`
+// (the editions that added slices: [{ edition, at, slices: n, app }], counted by the server over every build book, the same on every
+// device). `at` is when the build ran: the day is counted here, in the device's time zone. null when the server said nothing of what
+// was built (no `built` list: a plan, or a server from before it).
+export function libraryBuildSummary(entry) {
+  if (!entry || !Array.isArray(entry.built)) return null;
+  const rows = entry.built.flatMap(b => {
+    const day = dayOf(b.at);
+    return day && b.slices > 0 ? [{ app: b.app || entry.app, day, edition: b.edition, count: b.slices }] : [];
+  });
+  return { editions: entry.built.length + 1, rows };   // the first edition (the baseline) isn't listed
+}
+
+// SV: Summaries From — the summaries the velocity line is drawn from: every build shelf the library says `built` of, and this
+// device's own copies of the books it says nothing of (not kept, or a server that doesn't tell yet). local: [{ serverId, summary }]
+export function summariesFrom(local, library = []) {
+  const server = new Map(library.map(e => [e.modelId, libraryBuildSummary(e)]).filter(([, s]) => s));
+  return [...server.values(), ...local.filter(l => !server.has(l.serverId)).map(l => l.summary)];
+}
 
 // SV: Velocity Line — the bookshelves' line: "🚀 0.9 slices/day · last 7 days" with a bar per day.
 // null (hidden) until some build book has a second edition. `summaries`: the build books' buildSummary.
