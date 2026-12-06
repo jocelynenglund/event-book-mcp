@@ -45,3 +45,9 @@ export function shareThemeSwitchPart(view, extra = '') {
   return `<div class="share-theme" role="radiogroup" aria-label="Picture look" data-component="Share theme switch" data-key="theme">${view.options.map(o =>
     `<button type="button" class="share-theme-opt${o.selected ? ' active' : ''}" role="radio" aria-checked="${o.selected}" data-share-theme="${o.value}" ${extra}>${escapeHtml(o.label)}</button>`).join('')}</div>`;
 }
+
+// What the link will hold (Share Link Scope Switch): the whole book, or the chapters the picture is on. Hidden when there is nothing to choose.
+export function shareLinkScopeSwitchPart(view) {
+  return `<div class="share-link-scope" role="radiogroup" aria-label="What the link holds" data-component="Share link scope switch" data-key="linkScope" ${view.show ? "" : "hidden"}><span class="share-link-scope-label">The link carries:</span>${view.options.map(o =>
+    `<button type="button" class="link-scope-opt${o.active ? " active" : ""}" role="radio" aria-checked="${o.active}" data-link-scope="${o.value}">${escapeHtml(o.label)}</button>`).join("")}</div>`;
+}

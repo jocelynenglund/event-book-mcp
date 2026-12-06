@@ -21,7 +21,7 @@ import { renameChapter } from '../board/command.js';
 import { toastWithUndo } from '../undo/command.js';
 import { showToast } from '../../ui/toast.js';
 import { render } from '../../ui/feed.js';
-import { canArrangeCurrent, canEditCurrent, getCurrentModelId } from '../../core/eventStore.js';
+import { canArrangeCurrent, canEditCurrent, getCurrentModelId, getEventCount } from '../../core/eventStore.js';
 
 let arrangingBook = null;   // the model the mode is on (null: off); another model, or one not arrangeable here, ends it
 let editing = null;         // the one name being typed: { kind: 'rename-chapter' | 'rename-part' | 'new-part' | 'new-chapter', id }
@@ -69,8 +69,9 @@ function wrote(refused, message) {
 
 // A chapter or a part let go (Arrange Slots says where it may land)
 function onDrop(kind, key, slot) {
+  const before = getEventCount();
   const refused = (kind === 'part' ? dropPart : dropChapter)(key, slot);
-  wrote(refused, canEditCurrent() ? 'Chapters arranged' : null);
+  wrote(refused, canEditCurrent() && getEventCount() > before ? 'Chapters arranged' : null);   // let go where it already was: nothing changed
 }
 
 // Enter on a name being typed: the command for what it names

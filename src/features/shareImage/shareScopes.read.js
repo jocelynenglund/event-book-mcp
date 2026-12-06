@@ -12,12 +12,14 @@ const WHOLE_MAX = 20;
 
 // picked: the scope the sheet has now ('' / null: whole model; 'slice:<id>'; chapter ids joined by commas).
 // It stays when it still makes sense; otherwise the whole model for a small book, else the first chapter.
-export function shareScopes(state, picked = null) {
+// mode: 'picture' (the picture and slides; the default) or 'link'. A link carries the whole book however big (Jocelyn, 2026-12-05:
+// a 28-slice book shared by link arrived as chapter 1 only), so in link mode the whole book is always offered and is where it starts.
+export function shareScopes(state, picked = null, { mode = 'picture' } = {}) {
   const groups = getBoardGroups(state).filter(g => g.slices.length);
   const chapters = groups.filter(g => g.chapter).map(g => ({ chapterId: g.chapter.id, name: g.chapter.name, slices: g.slices.length }));
   const total = groups.reduce((n, g) => n + g.slices.length, 0);
   // A big book with no chapters has nothing to split into: it stays whole (a slice at a time from the slice's menu)
-  const whole = total <= WHOLE_MAX || !chapters.length;
+  const whole = mode === 'link' || total <= WHOLE_MAX || !chapters.length;
   const scope = scopeOf(picked);
   const known = (scope.chapters || []).filter(id => chapters.some(c => c.chapterId === id));
   const keep = scope.slices ? picked : known.length ? known.join(',') : null;

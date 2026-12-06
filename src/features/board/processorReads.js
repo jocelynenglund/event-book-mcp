@@ -3,7 +3,8 @@
 // information completeness check)
 // An automation's input is always a read model (a view slice), fed by events (ours or another system's); the
 // processor reads it, then triggers a command or translates into an event of its own. So an automation is shown by
-// the view slice it reads ("reads Reminders Due"), not by the event that wakes it.
+// the view slice it reads ("reads Reminders Due"); the events that wake it are said too ("⚡ on <event>"), also when that
+// view holds them.
 //   - the view slice of a read model: the one the processor shares an automation pair with, else the first view
 //     slice that holds the read model (null when none does: it is then named by the read model)
 //   - an automation made the older way (a trigger event, no read model) is shown by "⚡ on <event>", and is an
@@ -72,7 +73,7 @@ export function isLabelledTrigger(eventId, processorId, state) {
 
 // What a slice's row says its automation reads (the Outline's rows and the MCP outline): "reads <view slice title>"
 // (sliceId: where a tap goes), or the read model's own name when no view slice holds it; the older way (a trigger event,
-// nothing read), "⚡ on <event>". A view slice does not read itself. [{ label, name, sliceId }]; none for a slice no
+// nothing read) and every event that wakes it, "⚡ on <event>", even one its read view holds. A view slice does not read itself. [{ label, name, sliceId }]; none for a slice no
 // processor drives.
 export function automationReads(state, slice) {
   const processors = slice.elements.map(id => state.elements[id]).filter(e => e?.type === 'processor');
@@ -81,8 +82,11 @@ export function automationReads(state, slice) {
     .filter(r => (r.sliceId ? r.sliceId !== slice.id : !slice.elements.includes(r.readModelId)))
     .map(r => ({ label: 'reads', name: r.title || r.name, sliceId: r.sliceId }))
     .filter(r => !seen.has(r.name) && seen.add(r.name));
-  const triggers = processors.flatMap(p => processorTriggers(state, p.id).filter(t => !readSliceHasEvent(state, p.id, t.id)))
-    .filter(t => !slice.elements.includes(t.id))
+  const partner = slice.pairWith && state.slices[slice.pairWith];
+  const here = new Set([...slice.elements, ...(partner?.elements || [])]);   // a pair's halves sit side by side
+  const triggers = processors.flatMap(p => processorTriggers(state, p.id))
+    .filter(t => !here.has(t.id))
+    .filter((t, i, all) => all.findIndex(x => x.name === t.name) === i)
     .map(t => ({ label: '⚡ on', name: t.name, sliceId: null }));
   return [...reads, ...triggers];
 }

@@ -1,13 +1,14 @@
 // ===========================================
 // LIVE BOOKS - the connection to the server's hub (feature: live-books)
 // While a kept book is open and the tab is visible, this device listens on /hubs/eventpad-books (the EventPad module's SignalR
-// hub, beside its API). The hub never sends events, only that a book changed: {modelId, position, holder, kind}. A device pulls
+// hub, beside its API). The hub never sends events, only that a book changed: {modelId, position, holder, holderId, kind}. A device pulls
 // the new events through the ordinary sync (syncModel), so everything the sync already guards (ids, undo, holders) stays as it was.
 // While connected the safety-net poll slows to every 5 minutes; when the connection is lost or can't be made, the poll is as it was.
 // ===========================================
 
 import { account, kept, isKept, isBuildShelf, isReviewerAccount, syncModel, serverIdOfModel, syncApiBase, onSyncChange, setPollOverride } from '../sync/client.js';
 import { getCurrentModelId, onOpenModel } from '../../core/eventStore.js';
+import { holderMoved, alwaysPull } from './holderChanged.js';
 
 const SAFETY_POLL_MS = 5 * 60 * 1000;
 const RETRY_MS = [30_000, 60_000, 120_000, 300_000];
@@ -143,9 +144,8 @@ async function pull() {
       pending = null;
       const id = joined, k = id && kept()[id];
       if (!k) break;
-      const holderNow = k.holder?.deviceName ?? null;
-      const holderChanged = m.kind !== 'appended' && (m.holder ?? null) !== holderNow;
-      if (!(m.position > k.position) && !holderChanged) continue;
+      const holderChanged = holderMoved(m, k.holder);
+      if (!(m.position > k.position) && !holderChanged && !alwaysPull(m)) continue;
       try { await syncModel(id, { force: true }); } catch (e) { break; }   // offline or refused: the poll is the net
       const after = kept()[id];
       if (after && m.position > after.position) pending = m;   // the server was still writing: once more

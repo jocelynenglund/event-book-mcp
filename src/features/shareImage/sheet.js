@@ -17,12 +17,15 @@ import { shareScopeChoices } from './shareScopeChoices.read.js';
 import { shareFileName } from './shareFileName.read.js';
 import { shareSheetControls } from './shareSheetControls.read.js';
 import { shareSheetStart } from './shareSheetStart.read.js';
-import { scopeButtons, shareScopeButton, shareFormatButton, shareOptionChip, shareThemeSwitchPart } from './shareImage.parts.js';
+import { scopeButtons, shareScopeButton, shareFormatButton, shareOptionChip, shareThemeSwitchPart, shareLinkScopeSwitchPart } from './shareImage.parts.js';
+import { shareLinkScopeSwitch } from './shareLinkScopeSwitch.read.js';
+import { shareLinkHolds } from '../shareLink/shareLinkHolds.read.js';
+import { shareLinkHoldsLine } from '../shareLink/shareLink.parts.js';
 import { shareThemeSwitch } from './shareThemeSwitch.read.js';
 import { lookNow, lookFor } from './shareLook.js';
 
 const OPTS_KEY = 'eventpad_share_opts';
-let opts = { theme: 'light', showProps: true, foldChapters: true, showDescription: true, showScenarios: false, showValues: false, showSliceNotes: false, showUsage: false, showStages: true, slides: false, outline: false };
+let opts = { theme: 'light', showProps: true, foldChapters: true, showDescription: true, showScenarios: false, showValues: false, showSliceNotes: false, showUsage: false, showStages: true, screensAsWireframes: false, slides: false, outline: false };
 // Picture (the board), Slides 4:5, or the Outline (a table of contents)
 try { opts = { ...opts, ...JSON.parse(localStorage.getItem(OPTS_KEY) || '{}') }; } catch (e) { /* storage blocked */ }
 // The Pad's are for this opening of the sheet, never kept: the picture of the Pad (what a Share from the Pad starts on), only what is selected,
@@ -46,6 +49,11 @@ export function shareSourceEvents() { return sourceEvents(); }
 export function shareSourceId() { return sourceId; }
 // The scope picked now (null: the whole model; 'slice:<id>'; chapter ids joined by commas): what a link carries too
 export function shareScopeNow() { return scope; }
+// What the link carries: the whole book (null) unless the sheet was opened on a chapter or slice, or the link was switched to follow the picture
+let linkWhole = true;
+export function shareLinkScopeNow() { return shareLinkScopeSwitch(sourceState(), { scope, linkWhole }).scope; }
+// What the link holds, drawn (Share Link Holds): under the switch while the sheet is open, and in the result of a link just made
+export function shareLinkHoldsNow() { return shareLinkHoldsLine(shareLinkHolds(sourceState(), shareLinkScopeNow())); }
 // Does the link land on the Pad (so the Pad comes along, whatever the scope)
 export function shareOpenOnPad() { return !!opts.openOnPad; }
 let blobs = [];        // one picture, or one per slide
@@ -98,11 +106,13 @@ function pickScope(id) {
     const ids = chosenChapters();
     const next = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
     scope = next.join(',') || null;
+    linkWhole = false;
     document.getElementById('shareScope').value = next[0] || '';
     refreshPreview();
     return;
   }
   scope = id || null;
+  linkWhole = !id;
   document.getElementById('shareScope').value = id;
   openScopePanel(false);
   refreshPreview();
@@ -119,6 +129,7 @@ async function refreshPreview() {
   await ensureFonts();
   const state = sourceState();
   renderScope(state);
+  document.getElementById('shareLinkScopeMount').innerHTML = shareLinkScopeSwitchPart(shareLinkScopeSwitch(state, { scope, linkWhole })) + shareLinkHoldsNow();
   // Everything the picture draws, from its one view
   const shot = modelDetailShareShot(state, { scope, options: opts, events: sourceEvents() || getEventStream() });
   // The Pad's selection is the open book's: a shelf's book is pictured whole
@@ -176,6 +187,8 @@ export function openShareSheet(modelId = null, { sliceId = null, chapterId = nul
   if (linkBox) { linkBox.hidden = true; linkBox.innerHTML = ''; }
   sliceScope = sliceId;
   scope = start.scope;
+  // Opened on a slice or a chapter: the link follows it; otherwise it carries the whole book
+  linkWhole = !sliceId && !chapterId;
   openScopePanel(false);
   showSheet('shareSheet');
   refreshPreview();
@@ -238,6 +251,8 @@ export function initShareImage() {
       saveOpts();
       refreshPreview();
     }
+    const linkScope = e.target.closest('[data-link-scope]');
+    if (linkScope) { linkWhole = linkScope.dataset.linkScope === 'whole'; refreshPreview(); }
     if (e.target.closest('#shareScopeBtn')) openScopePanel(document.getElementById('shareScopePanel').hidden);
     if (e.target.closest('#shareGo')) share();
     if (e.target.closest('#shareDownload')) download();

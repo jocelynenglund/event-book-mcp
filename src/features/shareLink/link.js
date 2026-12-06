@@ -5,17 +5,18 @@
 // ===========================================
 
 import { beginBrowse, endBrowse, isBrowsing } from '../linkLoading/shareBrowse.js';
-import { getEventStream, createModel, openModel, listModels, getCurrentModelId, setModelStartIn, previewEvents, endPreview } from '../../core/eventStore.js';
+import { getEventStream, createModel, openModel, listModels, getCurrentModelId, setModelStartIn, previewEvents, endPreview, readModelEvents, deleteModel } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
 import { nameModel } from '../board/command.js'; // feature: public-library
 import { snapshotOf } from '../snapshot/command.js';
 import { shareLinkSnapshot } from './read.js';
+import { copyIsEmptied } from './emptiedCopy.rules.js';
 import { showSheet, hideAllSheets } from '../../ui/sheets.js';
 import { showToast } from '../../ui/toast.js';
 import { escapeHtml } from '../board/view.js';
 import { drawLinkLoader, closeLinkLoader, initLinkLoader } from '../linkLoading/loader.js';
 import { linkProblem } from '../linkLoading/linkLoadingState.read.js';
-import { shareSourceEvents, shareSourceId, shareScopeNow, shareOpenOnPad } from '../shareImage/sheet.js';
+import { shareSourceEvents, shareSourceId, shareLinkScopeNow, shareLinkHoldsNow, shareOpenOnPad } from '../shareImage/sheet.js';
 import { markPublicPreview, takeCopyLabel, publicCopyName, fetchPublicBook, donorStamp, stampHtml } from '../publicLibrary/index.js'; // feature: public-library
 import { initShareLinksSheet, shareLinkNameNow, shareHeaders, rememberKey, answerOf, openedShare, TAKEN_DOWN_MESSAGE } from '../shareLinks/index.js'; // feature: share-links
 import { markNewBook } from '../openQuestions/openQuestions.js'; // feature: open-questions
@@ -77,6 +78,7 @@ export async function unpackEvents(events) {
 export const SHARE_TEXT_MAX = 500;
 export const shareText = t => (t && t.length > SHARE_TEXT_MAX ? t.slice(0, SHARE_TEXT_MAX - 1).trimEnd() + '…' : t);
 export class ShareRefusedError extends Error {}
+export class ShareRateLimitedError extends Error {}
 
 // Upload the open model; resolves to its link
 // events: a particular model's (a shelf's, modelId); otherwise the share sheet's, or the open one
@@ -85,7 +87,7 @@ export async function createShareLink(given = null, modelId = null) {
   const from = modelId || shareSourceId() || getCurrentModelId();
   // The sheet's scope (the chapters picked); a shelf's book from the library goes whole
   const onPad = !given && shareOpenOnPad();
-  const book = shareLinkSnapshot(projectState(events), given ? null : shareScopeNow(), { keepPad: onPad });
+  const book = shareLinkSnapshot(projectState(events), given ? null : shareLinkScopeNow(), { keepPad: onPad });
   const res = await fetch(`${API_BASE}/shares`, {
     method: 'POST',
     headers: shareHeaders({ json: true }),   // feature: share-links (the account owns it; signed out, a delete key comes back)
@@ -93,6 +95,7 @@ export async function createShareLink(given = null, modelId = null) {
     body: JSON.stringify({ name: given ? '' : shareLinkNameNow(), bookName: shareText(book.name), bookId: from, description: shareText(book.description), events: await packEvents(snapshotOf(book.state, events.length)) })   // feature: share-links: the link's name
   });
   if (res.status === 413) throw new ShareTooBigError('Too big for a share link');
+  if (res.status === 429) throw new ShareRateLimitedError('Too many links');
   // Refused for a reason the server gives: say it
   if (res.status === 400) throw new ShareRefusedError((await res.json().catch(() => null))?.error || 'The share service refused it');
   if (!res.ok) throw new Error(`Share failed (${res.status})`);
@@ -108,6 +111,7 @@ export async function createShareLink(given = null, modelId = null) {
 export function linkError(e) {
   return e instanceof ShareTooBigError
     ? 'This model is too big for a share link: share the picture, or ☰ → Export the file'
+    : e instanceof ShareRateLimitedError ? 'Too many links made from here just now — try again in a bit'
     : e instanceof ShareRefusedError ? `Couldn't make a link: ${e.message}`
     : "Couldn't make a link — try again";
 }
@@ -131,6 +135,9 @@ export async function copyShareLink(button) {
   button.textContent = 'Making link…';
   try {
     const url = await createShareLink();
+    // Say what the link holds, so a partial link is never silent
+    const holds = shareLinkHoldsNow();
+    document.querySelector('#shareLinkScopeMount .sl-holds')?.setAttribute('hidden', '');   // the result says it
     const box = document.getElementById('shareLinkResult');
     box.innerHTML = `
       <input class="sheet-input sl-url" id="shareLinkUrl" readonly value="${escapeHtml(url)}">
@@ -138,7 +145,8 @@ export async function copyShareLink(button) {
         <button class="sheet-btn secondary" id="shareLinkCopy">Copy</button>
         ${navigator.share ? `<button class="sheet-btn secondary" id="shareLinkShare">Share…</button>` : ''}
       </div>
-      <div class="sl-note">Anyone with the link can see this model and add a copy to their bookshelves.</div>`;
+      ${holds}
+      <div class="sl-note">Anyone with the link can see this book and add a copy to their bookshelves.</div>`;
     box.hidden = false;
     const field = document.getElementById('shareLinkUrl');
     showToast(await copyText(url, field) ? 'Link copied' : 'Link ready — tap Copy');
@@ -195,7 +203,10 @@ export async function openSharedLinkFromUrl() {
   }
 
   const known = readImports()[id];
-  if (!fromPublic && known && listModels().some(m => m.id === known)) {   // feature: public-library: a public book is never linked to a copy
+  const onShelf = !!known && listModels().some(m => m.id === known);
+  // A copy that holds no book (an old Undo emptied it) is not reopened: the link's book is fetched again, and replaces it
+  const emptied = !fromPublic && onShelf && copyIsEmptied(readModelEvents(known));   // feature: public-library
+  if (!fromPublic && onShelf && !emptied) {   // feature: public-library: a public book is never linked to a copy
     dropLinkAddress();
     openModel(known);
     land();
@@ -227,7 +238,7 @@ export async function openSharedLinkFromUrl() {
     drawLinkLoader({ kind: 'share', problem: linkProblem('share', shared ? { unreadable: true } : e) });
     return;
   }
-  pending = { ...shared, onPad, fromPublic, stamp };   // feature: public-library
+  pending = { ...shared, onPad, fromPublic, stamp, replaces: emptied ? known : null };   // feature: public-library
   markPublicPreview(fromPublic);   // feature: public-library
   // The shared book itself is what shows behind the card: a look, read only, nothing of it saved, none of yours shown
   previewEvents(shared.events);
@@ -267,6 +278,7 @@ function addPending() {
   endPreview();
   dropLinkAddress();
   const modelId = createModel(pending.events || []);
+  if (pending.replaces) deleteModel(pending.replaces);   // the emptied copy of this link: the restored book takes its place
   markNewBook(modelId);   // feature: open-questions: a shared or public book starts without the questions
   stampNewBook();   // feature: imprint: a copy taken or a link added carries this device's press
   // A shared book opens as its outline (the board is a tap away), and starts there next time too

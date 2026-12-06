@@ -6,6 +6,7 @@
 import { hideAllSheets } from '../../ui/sheets.js';
 import { showToast } from '../../ui/toast.js';
 import { render } from '../../ui/feed.js';
+import { getEventCount } from '../../core/eventStore.js';
 import { toastWithUndo } from '../undo/command.js';
 import { openBoardSheet } from '../board/sheets/shared.js';
 import { openChapterMenu } from '../board/sheets/chapters.js';
@@ -19,16 +20,18 @@ export function openPartMenu(partId) {
 }
 
 // Done: close the sheet (or open the chapter's menu again, when a chapter was moved) and say so
+let countBefore = 0;
 function done(refused, message, chapterId = null) {
   if (refused) { showToast(refused); return; }
   render();
   if (chapterId) openChapterMenu(chapterId); else hideAllSheets();
-  toastWithUndo(message);
+  if (getEventCount() > countBefore) toastWithUndo(message);   // nothing recorded (already there): nothing to undo
 }
 
 // Taps in the board sheet that arrange; true when handled
 export function onSheetAction(a, t) {
   const { chapter, part } = t.dataset;
+  countBefore = getEventCount();
   const typed = id => document.getElementById(id)?.value.trim() || '';
   if (a === 'arrange-step') done(stepChapter(chapter, Number(t.dataset.by)), 'Chapter moved', chapter);
   else if (a === 'arrange-into-part') done(moveChapterIntoPart(chapter, part), 'Chapter moved into the part', chapter);

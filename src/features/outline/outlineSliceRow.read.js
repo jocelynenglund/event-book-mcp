@@ -28,6 +28,7 @@ import { outlineAlternateNoteExtra } from '../cloneSlice/outlineAlternateNote.re
 import { outlineStickyDescriptions } from '../stickyDescriptions/outlineStickyDescriptions.read.js'; // feature: sticky-descriptions
 import { outlineScreenPictures } from '../screenPictures/outlineScreenPictures.read.js'; // feature: screen-pictures
 import { sliceStageExtra } from '../sliceStage/sliceStage.read.js'; // feature: slice-stage
+import { copyForAgentLine } from '../copyForAgent/copyForAgentLine.read.js'; // feature: copy-for-agent // feature: copy-for-agent
 import { sliceWorkLinks } from '../workItemLinks/sliceWorkLinks.read.js'; // feature: work-item-links
 
 // What other features add to a row: (state, slice) → { kind, view } or null (the row draws each, by its kind: outline.parts.js)
@@ -85,6 +86,7 @@ function scenariosOf(slice, state, edition, threads) {
     [...(scn.given || []).map(g => g.elementId), scn.when?.commandId, scn.then?.eventId, scn.then?.readModelId]
       .filter(Boolean).forEach(id => { if (state.elements[id]) elements[id] = state.elements[id]; });
     return {
+      agent: copyForAgentLine(state, { sliceId: slice.id, scenarioId: scn.id }), // feature: copy-for-agent
       id: scn.id, name: scn.name, mustHave: !!scn.mustHave, scn, hasValues: hasValues(scn),
       comments: threads.filter(t => t.scenarioId === scn.id && !t.resolved),
       // While verifying: the overall verdict on the left, this device's own on the buttons, the testers behind a tap

@@ -314,6 +314,22 @@ export function replaceModelEvents(id, events) {
   if (id === currentModelId && !previewing) eventStream = [...events];
 }
 
+// Fold what a server sent into a book AS IT IS NOW (read again here, after the request came back, so a change made while
+// the request was in flight is kept): adds events the book lacks, in time order, and drops undone batches.
+// -> { added: the events that were new here, events: the book now }
+export function mergeModelEvents(id, incoming = [], undone = []) {
+  const cur = readModelEvents(id);
+  const have = new Set(cur.map(e => e.id));
+  const added = [...new Map(incoming.filter(e => !have.has(e.id)).map(e => [e.id, e])).values()];
+  let merged = added.length
+    ? [...cur, ...added].sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')))
+    : cur;
+  const u = new Set(undone || []);
+  if (u.size) merged = merged.filter(e => !u.has(e.batch));
+  if (added.length || merged.length !== cur.length) replaceModelEvents(id, merged);
+  return { added, events: merged };
+}
+
 // Load the open model (from memory, or from localStorage without IndexedDB)
 export function loadEventStream() {
   previewing = false;   // loading a book from the shelves ends any look at a shared copy
@@ -390,9 +406,18 @@ export function createModel(events = [], { id: givenId = null } = {}) {
       throw isQuota(e) ? new StorageFullError('This device has no room for that model') : e;
     }
   }
-  writeIndex([...readIndex(), { id, createdAt: now, updatedAt: now }]);
+  // origin: how many events the book came with (a share link, a file, a copy, a download): Undo never takes those back
+  writeIndex([...readIndex(), { id, createdAt: now, updatedAt: now, origin: events.length }]);
   openModel(id);
   return id;
+}
+
+// A whole book built at once on a fresh shelf (an import) arrived with what it holds now
+function sealOrigin() {
+  const index = readIndex(), entry = index.find(m => m.id === currentModelId);
+  if (!entry || previewing) return;
+  entry.origin = eventStream.length;
+  writeIndex(index);
 }
 
 // A look at a book that isn't on this device (a share link, before you add it): its events stand in for the open
@@ -453,7 +478,7 @@ function warnFull() {
 let holdSave = false;
 export function withoutSaving(fn) {
   holdSave = true;
-  try { return fn(); } finally { holdSave = false; saveEventStream(); }
+  try { return fn(); } finally { holdSave = false; saveEventStream(); sealOrigin(); }
 }
 
 export function saveEventStream() {
@@ -618,11 +643,25 @@ export function popEvent() {
 
 // Pop the last user action: every event of the latest batch (older events
 // without a batch id go one at a time)
+// How many of the open book's first events Undo may not take back: what it arrived with (createModel, an import), and a book
+// that starts as one snapshot (a share link's or a file's whole book in a single event)
+function undoFloor() {
+  const entry = readIndex().find(m => m.id === currentModelId);
+  const floor = Math.max(entry?.origin || 0, eventStream[0]?.type === EventTypes.ModelSnapshot ? 1 : 0);
+  return Math.min(floor, eventStream.length);
+}
+
+// Is there an action of this book's own to take back?
+export function canUndo() {
+  return !previewing && eventStream.length > undoFloor() && !isFrozen(eventStream);
+}
+
 export function popBatch() {
-  if (eventStream.length === 0 || isFrozen(eventStream)) return [];
+  if (previewing || !canUndo()) return [];
+  const floor = undoFloor();
   const last = eventStream[eventStream.length - 1];
   const popped = [];
-  while (eventStream.length && (popped.length === 0 || (last.batch && eventStream[eventStream.length - 1].batch === last.batch))) {
+  while (eventStream.length > floor && (popped.length === 0 || (last.batch && eventStream[eventStream.length - 1].batch === last.batch))) {
     popped.push(eventStream.pop());
   }
   saveEventStream();

@@ -13,7 +13,7 @@
   (function () { try {
     var t = localStorage.getItem('eventbook:appearance'), a = localStorage.getItem('eventbook:accent'), r = document.documentElement; /* feature: appearance */
     if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t);
-    r.setAttribute('data-accent', /^(orange|ink|forest|plum|oxblood|ochre)$/.test(a) ? a : 'orange');
+    r.setAttribute('data-accent', /^(neutral|teal|ink|forest|plum|oxblood)$/.test(a) ? a : 'neutral');
     var n = localStorage.getItem('eventbook:notes'); /* feature: appearance */
     r.setAttribute('data-notes', /^(paper|pastel|neon)$/.test(n) ? n : 'pastel'); /* feature: appearance: the sticky colours on a dark page; NOTES_VARIANT in appearance.notes.js */
     var dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -47,7 +47,7 @@
     <div class="ll-text" data-component="Link loader" data-key="opening"><p class="ll-title">Opening a shared book…</p></div>
   </div>
   <script>if (/[?&]book=/.test(location.search)) document.querySelector('#linkLoader .ll-title').textContent = 'Opening a book from your library…';</script>
-  <div class="header">
+  <header class="header">
     <button class="hd-strip" id="headerStrip" aria-label="Show the header"><span class="hd-strip-title"></span><span class="hd-strip-icon" aria-hidden="true">⤡</span></button>
     <div class="header-title">
       <h1 hidden><button class="lib-link" id="libraryBtn" aria-label="Back">‹ Bookshelves</button></h1>
@@ -59,7 +59,7 @@
       <span id="homeNewSlot"></span><!-- feature: home: ＋ New, drawn by the home page while the Bookshelves are showing -->
       <div class="burger-menu">
         <span id="syAccount"></span><!-- feature: sync: drawn by sync/view.js -->
-        <button class="header-btn burger-btn" onclick="window.EventPad.toggleBurger()">☰</button>
+        <button class="header-btn burger-btn" aria-label="Menu" aria-haspopup="true" onclick="window.EventPad.toggleBurger()">☰</button>
         <div class="burger-dropdown" id="burgerDropdown" style="display:none">
           <button class="burger-item burger-bookshelves" id="bookshelvesItem" onclick="window.EventPad.showLibrary(); window.EventPad.toggleBurger()">▤ Bookshelves</button>
           <button class="burger-item" id="prefaceItem" hidden onclick="window.EventPad.showPreface(); window.EventPad.toggleBurger()">📖 Preface</button>
@@ -70,9 +70,9 @@
           <div class="burger-appearance" id="appearanceSlot"></div><!-- feature: appearance -->
           <button class="burger-item hd-hide" id="hideHeaderBtn" onclick="window.EventPad.toggleBurger()">⤢ Hide the header</button>
           <div class="burger-row">
-            <button class="burger-item" id="undoBtn" disabled onclick="window.EventPad.undo(); window.EventPad.toggleBurger()">↶ Undo</button>
-            <button class="burger-item" onclick="window.EventPad.replay(); window.EventPad.toggleBurger()">⏱ Replay</button>
-            <button class="burger-item" id="compareItem" onclick="window.EventPad.compare(); window.EventPad.toggleBurger()">↔ Compare</button>
+            <button class="burger-item" id="undoBtn" disabled onclick="window.EventPad.undo(); window.EventPad.toggleBurger()"><span class="bi-ic" aria-hidden="true">↶</span> <span class="bi-lab">Undo</span></button>
+            <button class="burger-item" onclick="window.EventPad.replay(); window.EventPad.toggleBurger()"><span class="bi-ic" aria-hidden="true">⏱</span> <span class="bi-lab">Replay</span></button>
+            <button class="burger-item" id="compareItem" onclick="window.EventPad.compare(); window.EventPad.toggleBurger()"><span class="bi-ic" aria-hidden="true">↔</span> <span class="bi-lab">Compare</span></button>
           </div>
           <button class="burger-item" onclick="window.EventPad.openExport(); window.EventPad.toggleBurger()">⬇ Export…</button>
           <button class="burger-item" onclick="document.getElementById('importFileInput').click(); window.EventPad.toggleBurger()">⬆ Import…</button>
@@ -86,7 +86,7 @@
       </div>
       <input type="file" id="importFileInput" accept=".json,.eventbook,.md,.markdown,.txt,text/markdown,text/plain" multiple style="display:none" onchange="window.EventPad.importModel(this)">
     </div>
-  </div>
+  </header>
 
   <div class="event-log-toggle">
     📋 Events (<span id="eventCount">0</span>)
@@ -96,14 +96,15 @@
     <div class="event-log-header">
       <span id="eventLogTitle"></span>
       <div class="event-log-actions">
-        <button class="header-btn" onclick="window.EventPad.copyAllEvents()" style="padding: 4px 8px; font-size: 11px;">Copy All</button>
-        <button class="event-log-close" onclick="window.EventPad.toggleEventLog()">×</button>
+        <button class="header-btn" style="padding: 4px 8px; font-size: 11px;">Copy All</button>
+        <button class="event-log-close" aria-label="Close the event log" onclick="window.EventPad.toggleEventLog()">×</button>
       </div>
     </div>
     <div class="event-log-list" id="eventLogList"></div>
   </div>
 
 
+  <main id="main">
   <!-- Bookshelves: every model on this device as a shelf of books -->
   <div class="library-view" id="libraryView" style="display:none;"></div>
 
@@ -135,11 +136,12 @@
     <div class="bd-stats" id="boardStats"></div>
     <div class="board" id="board"></div>
   </div>
+  </main>
 
   <!-- A traced property's path: pinned above the bottom bar of the board and the Outline -->
   <div class="trace-strip" id="traceStrip" hidden></div>
 
-  <div class="fab" id="fab" role="button" aria-label="Write: add a chapter, slice or sticky"><svg class="fab-pen" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0 0-3l-1-1a2.1 2.1 0 0 0-3 0L4 16v4z M14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="fab-x" aria-hidden="true">×</span></div>
+  <div class="fab" id="fab" role="button" tabindex="0" aria-label="Write: add a chapter, slice or sticky"><svg class="fab-pen" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0 0-3l-1-1a2.1 2.1 0 0 0-3 0L4 16v4z M14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="fab-x" aria-hidden="true">×</span></div>
   <div class="fab-menu" id="fabMenu">
     <button data-fab="chapter">＋ Chapter</button>
     <button data-fab="slice">＋ Slice</button>
@@ -277,7 +279,7 @@
       <div class="sheet-handle"></div>
       <div class="sheet-title">Share as image</div>
       <div class="share-theme-row" id="shareThemeMount"></div><!-- the Light / Dark switch, drawn by the sheet -->
-      <div class="share-preview-wrap"><img id="sharePreview"alt="Preview of the event model image"></div>
+      <div class="share-preview-wrap"><img id="sharePreview" alt="Preview of the event model image"></div>
       <div class="share-slide-count" id="shareSlideCount" hidden></div>
       <!-- What (whole model or one chapter) and how (one picture or 4:5 slides) -->
       <div class="share-what">
@@ -299,6 +301,7 @@
       </details>
       <button class="sheet-btn" id="shareGo">Share image</button>
       <div id="shareLinkNameMount"></div><!-- feature: share-links: the Name field for a copy link -->
+      <div id="shareLinkScopeMount"></div><!-- Share Link Scope Switch: what the link holds -->
       <div class="share-secondary">
         <button class="share-small" id="shareLinkBtn">🔗 Copy link</button>
         <button class="share-small" id="shareDownload">⬇ Download</button>
@@ -319,14 +322,6 @@
       fb.src = 'https://feedback.itsybit.se/widget.js'; fb.dataset.app = 'eventpad'; fb.dataset.launcher = 'none'; fb.defer = true;
       document.body.appendChild(fb);
     }
-  </script>
-  <script>
-    document.addEventListener('click', (e) => {
-      const dd = document.getElementById('burgerDropdown');
-      if (dd && !dd.contains(e.target) && !e.target.closest('.burger-btn')) {
-        dd.style.display = 'none';
-      }
-    });
   </script>
 </body>
 </html>

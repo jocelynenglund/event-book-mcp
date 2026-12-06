@@ -21,6 +21,7 @@ Not drawn here (single column still has them): Select, the bottom bar.
 | Outline Open Slice (`outlineOpenSlice.read.js`, S2) | `openSlice` (its fields and scenarios come in as slots) |
 | Outline Slice Fields (`outlineSliceFields.read.js`) | `sliceFieldChips` (the single column's field chips: open the field's sheet, ⤳ Trace, ⚠ gaps) |
 | Scenario Columns (`scenarioColumns.read.js`, S3) | `scenarioColumnsCard` |
+| Outline Then Rows (`outlineThenRows.read.js`) | `thenRowsTable` (comes into `scenarioColumnsCard` as a slot) |
 | Book Comments (`bookComments.read.js`, S4) | `bookCommentsColumn` (each link comes in as a slot) |
 | Comment Target (`commentTarget.read.js`, S5) | `commentTargetLink` |
 

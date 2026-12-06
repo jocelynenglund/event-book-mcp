@@ -7,12 +7,12 @@
 // ===========================================
 
 import { api, account, serverIdOfModel } from '../sync/client.js';
-import { readModelEvents, replaceModelEvents, createModel, listModels, setTypeGuard, onAppend, getCurrentModelId, openModel, deleteModel } from '../../core/eventStore.js';
+import { readModelEvents, mergeModelEvents, createModel, listModels, setTypeGuard, onAppend, getCurrentModelId, openModel, deleteModel } from '../../core/eventStore.js';
 import { commentEventTypes } from '../../core/constants.js';
 
 const SHARED_KEY = 'eventpad_shared';   // local model id → { key, modelId, name, owner, role, canAddScenarios, position, synced }
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
-const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full: next time */ } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(`Event Book: could not save ${k} (storage full?)`, e); } };
 
 export const sharedBooks = () => read(SHARED_KEY, {});
 export const sharedOf = id => sharedBooks()[id] || null;
@@ -100,13 +100,7 @@ export function syncShared(id) {
       if (e.status === 403 || e.status === 404) refreshShared();
       throw e;
     }
-    const have = new Set(local.map(e => e.id));
-    const incoming = (res.events || []).filter(e => !have.has(e.id));
-    const undone = new Set(res.undone || []);
-    if (incoming.length || undone.size) {
-      const merged = [...local, ...incoming].sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || ''))).filter(e => !undone.has(e.batch));
-      replaceModelEvents(id, merged);
-    }
+    const { added: incoming } = mergeModelEvents(id, res.events || [], res.undone || []);
     setShared(id, { ...sharedOf(id), position: res.position, synced: [...new Set([...s.synced, ...fresh.map(e => e.id), ...incoming.map(e => e.id)])] });
   })().finally(() => running.delete(id));
   running.set(id, job);

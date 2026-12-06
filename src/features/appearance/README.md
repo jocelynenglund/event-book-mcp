@@ -12,7 +12,7 @@ page). The deed sheet and the desk covers are dim parchment, not white.
 - **System** (default) follows the device (`prefers-color-scheme`, live); **Light** and **Dark** override it. `<html data-theme>` is `light` or `dark`
   (absent for System), `<html data-accent>` is the accent id. A script in `index.html`'s head sets both, `<meta name="theme-color">` and the colour
   scheme before the first paint (no flash); `appearance.state.js` does the same afterwards and must keep the same keys.
-- **Accent**: orange (the original), ink blue, forest green, plum, oxblood, ochre. It drives only `--jam` (fills, rings, highlights), `--jam-text`
+- **Accent**: Ink (default, id `neutral`: the plain ink look from before accents), Teal, Ink blue (id `ink`), Forest green, Plum, Oxblood. A stored `orange` or `ochre` (retired) reads as Ink; storage is not rewritten. The What's-new dot keeps its own warm `--spark`. It drives only `--jam` (fills, rings, highlights), `--jam-text`
   (text on paper, 4.5:1) and `--jam-on` (the label on a `--jam` fill). Sticky kinds, stage colours and status colours do not follow it: they keep their
   meaning. Each accent has a light and a dark variant (`appearance.palette.js`); a test holds their contrast and `styles.css` to the palette.
 - **Stickies on a dark page** come in three variants, chosen by `<html data-notes>`: ☰ → Appearance → **Notes in dark: Paper / Pastel / Neon** (default **pastel**: `NOTES_VARIANT` in `appearance.notes.js`, mirrored in

@@ -25,7 +25,7 @@ import { partTab, partSliver } from '../arrange/arrange.parts.js';
 import { isPartFolded } from '../arrange/partFolds.js';
 import { armDrag } from '../arrange/drag.js';
 import { dropChapter, dropPart } from '../arrange/command.js';
-import { canArrangeCurrent, canEditCurrent } from '../../core/eventStore.js';
+import { canArrangeCurrent, canEditCurrent, getEventCount } from '../../core/eventStore.js';
 import { showToast } from '../../ui/toast.js';
 import { toastWithUndo } from '../undo/command.js';
 import { chapterWorkLink } from '../workItemLinks/chapterWorkLink.read.js'; // feature: work-item-links
@@ -147,10 +147,11 @@ export function toggleChapterFolded(chapterId) {
 
 // A chapter or a part let go on the shelf (Arrange Slots says where it may land)
 function dropOnShelf(kind, key, slot) {
+  const before = getEventCount();
   const refused = (kind === 'part' ? dropPart : dropChapter)(key, slot);
   renderBoard();
   if (refused) showToast(refused);
-  else if (canEditCurrent()) toastWithUndo('Chapters arranged');
+  else if (getEventCount() > before && canEditCurrent()) toastWithUndo('Chapters arranged');   // let go where it already was: nothing changed, nothing to undo
 }
 
 export function escapeHtml(s) {

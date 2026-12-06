@@ -8,7 +8,7 @@
 import { THEMES, ACCENTS } from './appearance.palette.js';
 import { NOTES, NOTES_OPTIONS, NOTES_VARIANT } from './appearance.notes.js';
 
-export function appearanceChoices({ theme = 'system', accent = 'orange', dark = false, notes = NOTES_VARIANT } = {}) {
+export function appearanceChoices({ theme = 'system', accent = 'neutral', dark = false, notes = NOTES_VARIANT } = {}) {
   return {
     theme, accent, notes, notesLive: dark,
     themes: THEMES.map(t => ({ id: t.id, label: t.label, selected: t.id === theme })),

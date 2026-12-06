@@ -7,11 +7,13 @@
 // the server already has.
 // ===========================================
 
+import { loadSynced, syncedSet, syncedCount, saveSynced, saveManySynced, dropSynced, syncedDbUsable, syncedReady } from './syncedIds.js';
 import { keptAfterKeep } from '../library/sections.js';
 import { deviceLabel } from './deviceName.js';
-import { readModelEvents, replaceModelEvents, listModels, getCurrentModelId, createModel, onAppend, onOpenModel, setEditGuard, setTypeGuard, deleteModel } from '../../core/eventStore.js';
+import { readModelEvents, replaceModelEvents, mergeModelEvents, listModels, getCurrentModelId, createModel, onAppend, onOpenModel, setEditGuard, setTypeGuard, deleteModel } from '../../core/eventStore.js';
 import { EventTypes } from '../../core/constants.js';
 import { isBuildBook } from '../buildVersions/rules.js';
+import { rememberLibrary } from '../velocity/libraryBuilt.js';   // feature: velocity
 import { packSnapshotsInBrowser, unpackSnapshotsInBrowser } from '../../core/packedSnapshot.js';
 import { withWriter } from '../checkoutLog/checkoutLog.identity.js'; // feature: checkout-log
 
@@ -30,9 +32,13 @@ export function setSyncApi(base) { apiBase = base; }   // tests
 export const syncApiBase = () => apiBase;
 
 const ACCOUNT_KEY = 'eventpad_account';      // { token, email, accountId, admin }
-const KEPT_KEY = 'eventpad_kept';            // modelId → { serverId, position, synced: [event ids], holder }
+const KEPT_KEY = 'eventpad_kept';            // modelId → { serverId, position, syncedN (count; the ids are in syncedIds.js), holder }
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
-const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full: next time */ } };
+// -> whether it was stored. A refusal (storage full) is said out loud, never swallowed: callers that sync turn it into 'error: storage full'
+const write = (k, v) => {
+  try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+  catch (e) { console.warn(`Event Book: could not save ${k} (storage full?)`, e); return false; }
+};
 
 export const account = () => read(ACCOUNT_KEY, null);
 // Read often (every spine's foot, every sync step) and big (every synced event id): parsed
@@ -50,7 +56,8 @@ export const isKept = id => !!kept()[id];
 export function unsentComments(modelId) {
   const k = kept()[modelId];
   if (!account() || !k) return 0;
-  const synced = new Set(k.synced);
+  const synced = syncedSet(modelId, k);
+  if (!synced) return 0;
   return readModelEvents(modelId).filter(e => e.type === 'CommentAdded' && !synced.has(e.id)).length;
 }
 // A build book is only read (and talked on): it is never checked out, a plan starts from it instead
@@ -114,7 +121,11 @@ export async function signOut() {
 export const listDevices = () => call('GET', '/devices');
 export const revokeDevice = id => call('DELETE', `/devices/${encodeURIComponent(id)}`);
 export const createInvite = () => call('POST', '/invites');
-export const serverLibrary = () => call('GET', '/library');
+export async function serverLibrary() {
+  const rows = await call('GET', '/library');
+  rememberLibrary(rows);   // feature: velocity (the line counts every build book the library lists)
+  return rows;
+}
 
 // ---------- Check out / check in ----------
 // One device edits a kept shelf at a time. holder: { deviceId, deviceName, since, you } or
@@ -183,6 +194,7 @@ export async function forgetHere(modelId) {
   const k = kept();
   delete k[modelId];
   write(KEPT_KEY, k);
+  dropSynced(modelId);
   delete status[modelId];
   notify();
 }
@@ -211,6 +223,7 @@ export async function stopKeeping(modelId) {
   const k = kept();
   delete k[modelId];
   write(KEPT_KEY, k);
+  dropSynced(modelId);
   delete status[modelId];
   notify();
   await call('DELETE', target);
@@ -229,9 +242,7 @@ async function fetchShelf(modelId) {
   const r = await call('GET', `/models/${encodeURIComponent(modelId)}/events?after=0`);
   const events = dropUndone(r.events, r.undone);
   const localId = createModel(events, { id: modelId });
-  const k = kept();
-  k[localId] = { serverId: modelId, position: r.position, synced: r.events.map(e => e.id), holder: r.holder || null };
-  write(KEPT_KEY, k);
+  await recordSynced(localId, r.events.map(e => e.id), { serverId: modelId, position: r.position, holder: r.holder || null });
   notify();
   return localId;
 }
@@ -247,6 +258,19 @@ function parts(events, max = 800_000) {
     size += n;
   }
   return out;
+}
+
+// Say which events the server has for a book, and the entry's other facts changed with it. The ids go to IndexedDB first (in memory
+// at once); only then does the small entry (with the count) replace the old one, so a crash in between leaves the old, still true entry.
+// Without IndexedDB (or when its write fails) the ids stay inline in the entry, as before. A refused write throws 'storage full'.
+async function recordSynced(modelId, ids, patch = {}) {
+  const ok = await saveSynced(modelId, ids);
+  const now = kept();
+  if (!now[modelId] && !patch.serverId) return;   // taken off the shelf meanwhile
+  const entry = { ...(now[modelId] || {}), ...patch, syncedN: new Set(ids).size };
+  if (ok) delete entry.synced; else entry.synced = [...new Set(ids)];
+  now[modelId] = entry;
+  if (!write(KEPT_KEY, now)) throw new Error('storage full');
 }
 
 const byTime = (a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || ''));
@@ -275,9 +299,10 @@ export function syncModel(modelId, { force = false } = {}) {
   const job = (async () => {
     status[modelId] = 'syncing'; notify();
     try {
+      if (!syncedReady()) await loadSynced();   // once loaded, no yield: what follows reads the book as this turn found it
       await healLost(modelId);
       const k = kept()[modelId];
-      const synced = new Set(k.synced);
+      const synced = syncedSet(modelId, k);
       const local = readModelEvents(modelId);
       const fresh = local.filter(e => !synced.has(e.id));
       const name = projectState(local).modelName || null;
@@ -305,18 +330,12 @@ export function syncModel(modelId, { force = false } = {}) {
         got.push(...(r.events || []));
         after = r.position;
       }
-      const have = new Set(local.map(e => e.id));
-      const incoming = [...new Map(got.filter(e => !have.has(e.id)).map(e => [e.id, e])).values()];
-      let merged = incoming.length ? [...local, ...incoming].sort(byTime) : local;
-      merged = dropUndone(merged, r.undone);
-      if (incoming.length || merged.length !== local.length) replaceModelEvents(modelId, merged);
-      const now = kept();
-      if (now[modelId]) {
+      // The book as it is now: a change made while the request was out is kept, and (not being in `synced`) goes up next time
+      const { added: incoming } = mergeModelEvents(modelId, got, r.undone);
+      if (kept()[modelId]) {
         const sent = sentOk ? sendable.map(e => e.id) : [];
-        now[modelId] = { ...now[modelId], serverId: k.serverId || modelId, position: r.position,
-          synced: [...new Set([...k.synced, ...sent, ...incoming.map(e => e.id)])],
-          ...(r.holder !== undefined ? { holder: r.holder } : {}) };
-        write(KEPT_KEY, now);
+        await recordSynced(modelId, [...synced, ...sent, ...incoming.map(e => e.id)],
+          { serverId: k.serverId || modelId, position: r.position, ...(r.holder !== undefined ? { holder: r.holder } : {}) });
       }
       status[modelId] = 'ok';
       if (incoming.length) pulledListeners.forEach(fn => { try { fn(modelId, incoming.length); } catch (e) { /* a view's problem */ } });
@@ -340,19 +359,17 @@ async function healLost(modelId) {
   const k = kept()[modelId];
   const local = readModelEvents(modelId);
   const have = new Set(local.map(e => e.id));
-  if (!k?.synced?.some(id => !have.has(id))) return;
+  const was = k && syncedSet(modelId, k);
+  if (!was || ![...was].some(id => !have.has(id))) return;
   const r = await call('GET', `${path(modelId)}/events?after=0`);
-  const synced = new Set(k.synced);
-  const unsent = local.filter(e => !synced.has(e.id));
+  // Read the book again: a change made while the request was out is unsent too, and stays
+  const cur = readModelEvents(modelId);
+  const unsent = cur.filter(e => !was.has(e.id));
   const fromServer = r.events.filter(e => !unsent.some(u => u.id === e.id));
   const merged = dropUndone([...fromServer, ...unsent].sort(byTime), r.undone);
   replaceModelEvents(modelId, merged);
-  const now = kept();
-  if (now[modelId]) {
-    // What's here now came from the server, but for the unsent: that's what's synced
-    now[modelId] = { ...now[modelId], position: r.position, synced: merged.filter(e => !unsent.includes(e)).map(e => e.id) };
-    write(KEPT_KEY, now);
-  }
+  // What's here now came from the server, but for the unsent: that's what's synced
+  if (kept()[modelId]) await recordSynced(modelId, merged.filter(e => !unsent.includes(e)).map(e => e.id), { position: r.position });
 }
 
 // What the save chip needs to know of a book (read from what's here: no request): signed in, kept, how its last sync
@@ -361,9 +378,9 @@ export function saveFacts(id) {
   const k = kept()[id];
   let unsent = 0;
   if (account() && k) {
-    const synced = new Set(k.synced);
+    const synced = syncedSet(id, k);   // null until loaded: nothing is said of what waits
     const mine = (!k.holder || k.holder.you) && !refused.has(id);
-    unsent = readModelEvents(id).filter(e => !synced.has(e.id) && (mine || commentEventTypes.has(e.type))).length;
+    if (synced) unsent = readModelEvents(id).filter(e => !synced.has(e.id) && (mine || commentEventTypes.has(e.type))).length;
   }
   return { signedIn: !!account(), reviewer: isReviewerAccount(), kept: !!k, build: isBuildShelf(id),
     status: status[id] || null, unsent, parked: refused.has(id), backoffMs: syncBackoff() };
@@ -420,19 +437,20 @@ export function syncAll({ force = false } = {}) {
 function needsSync(id, row) {
   const k = kept()[id];
   if (!k) return false;
-  if (!row) return !(k.position > 0) && !k.synced?.length;   // kept here, not on the server yet: it goes up (one the server let go of was unlinked already)
+  if (!row) return !(k.position > 0) && !syncedCount(id, k);   // kept here, not on the server yet: it goes up (one the server let go of was unlinked already)
   if (row.count !== k.position) return true;
-  const synced = new Set(k.synced || []);
+  const synced = syncedSet(id, k) || new Set();
   const local = readModelEvents(id);
   const mine = (!k.holder || k.holder.you) && !refused.has(id);
   if (local.some(e => !synced.has(e.id) && (mine || commentEventTypes.has(e.type)))) return true;
   const have = new Set(local.map(e => e.id));
-  return (k.synced || []).some(sid => !have.has(sid));
+  return [...synced].some(sid => !have.has(sid));
 }
 const holderKey = h => h ? `${h.deviceId || ''}|${!!h.you}` : '';
 
 async function syncEverything() {
   if (!account()) return;
+  if (!syncedReady()) await loadSynced();   // once loaded, no yield: what follows reads the book as this turn found it
   const changed = new Set();
   let rows;
   // Who holds what, and how far each book is, from the library listing: asked once
@@ -449,7 +467,7 @@ async function syncEverything() {
       }
       // Let go on the server (a replaced build book, released from another device): this copy
       // stays here as a private book, and nothing is pushed back, which would keep it again
-      else if (k.position > 0 || k.synced?.length) gone.push(id);
+      else if (k.position > 0 || syncedCount(id, k)) gone.push(id);
     });
     const replaced = [];
     if (gone.length) {
@@ -457,11 +475,12 @@ async function syncEverything() {
       gone.forEach(id => {
         // A replaced build book with nothing unsent goes too: the new one is in the library
         const events = readModelEvents(id);
-        if (isBuildBook(events) && events.every(e => links[id].synced?.includes(e.id))) {
+        if (isBuildBook(events) && events.every(e => syncedSet(id, links[id])?.has(e.id))) {
           replaced.push([...events].reverse().find(e => e.type === 'ModelNamed')?.data?.name);
           deleteModel(id);
         }
         delete links[id];
+        dropSynced(id);
       });
       write(KEPT_KEY, links);
     }
@@ -498,11 +517,12 @@ async function syncEverything() {
 
 // An action undone here that the server already has: undone on every device
 export async function undoBatch(modelId, batch, poppedIds) {
+  if (!syncedReady()) await loadSynced();   // once loaded, no yield: what follows reads the book as this turn found it
   const k = kept()[modelId];
-  if (!account() || !k || !batch || !poppedIds.some(id => k.synced.includes(id))) return;
+  const had = k && syncedSet(modelId, k);
+  if (!account() || !had || !batch || !poppedIds.some(id => had.has(id))) return;
   // Gone here on purpose: no longer counted as synced, so healLost doesn't bring them back
-  const now = kept();
-  if (now[modelId]) { now[modelId] = { ...now[modelId], synced: now[modelId].synced.filter(id => !poppedIds.includes(id)) }; write(KEPT_KEY, now); }
+  try { await recordSynced(modelId, [...had].filter(id => !poppedIds.includes(id))); } catch (e) { status[modelId] = `error: ${e.message}`; notify(); }
   try { await call('POST', `${path(modelId)}/undo`, { batchId: batch }); } catch (e) { status[modelId] = `error: ${e.message}`; notify(); }
 }
 
@@ -564,10 +584,33 @@ function pollOpenBook() {
   syncModel(id).catch(e => { if (overloaded(e)) backOff(); });
 }
 
+// Start-up sweep: ids still inline in `eventpad_kept` (older versions) move to IndexedDB, and the entry keeps only their count.
+// Nothing is re-sent: the ids are the same, only stored elsewhere. An entry is stripped only after its ids are safely stored,
+// and only if it didn't change meanwhile. Without IndexedDB it stays as it was.
+export async function moveSyncedOut() {
+  if (!syncedDbUsable()) return 0;
+  const inline = Object.entries(kept()).filter(([, k]) => Array.isArray(k.synced));
+  if (!inline.length) return 0;
+  const pairs = inline.map(([id, k]) => [id, k.synced]);
+  if (!await saveManySynced(pairs)) return 0;
+  const now = kept();
+  let moved = 0;
+  for (const [id, ids] of pairs) {
+    const e = now[id];
+    if (!e || !Array.isArray(e.synced) || e.synced.length !== ids.length) continue;
+    const { synced, ...rest } = e;
+    now[id] = { ...rest, syncedN: new Set(ids).size };
+    moved++;
+  }
+  if (moved) write(KEPT_KEY, now);
+  return moved;
+}
+
 let inited = false;
 export function initSync() {
   if (inited) return;   // a second call would double every listener
   inited = true;
+  loadSynced().then(moveSyncedOut).catch(() => {});
   lastPoll = Date.now();   // the first look is a minute from now: start-up has its own sync
   onOpenModel(id => { if (account() && isKept(id)) { lastPoll = Date.now(); syncModel(id).catch(() => {}); } });
   setInterval(pollOpenBook, 1000);

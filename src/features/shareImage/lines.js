@@ -17,6 +17,8 @@ export const valuePairs = values => Object.entries(values || {}).filter(([, v]) 
 // One row of a view: name: anna · place: 1
 const rowLine = row => Object.entries(row || {}).filter(([, v]) => filledIn(v)).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join(' · ');
 
+import { viewThen } from '../../core/viewThen.js';
+
 export function gwtLines(scn, state, showValues = false) {
   const ref = (kw, id, values) => {
     const el = state.elements[id];
@@ -27,7 +29,7 @@ export function gwtLines(scn, state, showValues = false) {
   if (!lines.length) lines.push({ kw: 'Given', text: 'nothing happened yet' });
   if (scn.when?.commandId) lines.push(ref('When', scn.when.commandId, scn.when.values));
   if (scn.when?.query) lines.push({ kw: 'Q', text: scn.when.query });
-  const then = scn.then;
+  const then = viewThen(scn.then);
   if (then?.type === 'event') lines.push(ref('Then', then.eventId, then.values));
   else if (then?.type === 'readModel') {
     const rows = Array.isArray(then.rows) ? then.rows : null;

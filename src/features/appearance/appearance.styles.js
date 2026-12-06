@@ -17,8 +17,8 @@ const CSS = `
 .ap-row[data-live="false"] .ap-note { opacity: .55; }
 .ap-chips { display: flex; gap: 3px; }
 .ap-chip { width: 14px; height: 10px; border-radius: 2px; background: var(--chip); box-shadow: 0 0 0 1px var(--edge), 0 0 5px var(--edge); }
-.ap-swatches { display: flex; gap: 10px; flex-wrap: wrap; }
-.ap-sw { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--surface-elevated); background: var(--sw); cursor: pointer; padding: 0; box-shadow: 0 0 0 1px var(--border-light); }
+.ap-swatches { display: flex; gap: 6px; flex-wrap: nowrap; }
+.ap-sw { flex: 0 1 26px; min-width: 20px; aspect-ratio: 1; width: 26px; border-radius: 50%; border: 2px solid var(--surface-elevated); background: var(--sw); cursor: pointer; padding: 0; box-shadow: 0 0 0 1px var(--border-light); }
 .ap-sw[aria-checked="true"] { box-shadow: 0 0 0 2px var(--text); }
 .ap-opt:focus-visible, .ap-sw:focus-visible, .ap-note:focus-visible { outline: 2px solid var(--jam); outline-offset: 2px; }
 `;

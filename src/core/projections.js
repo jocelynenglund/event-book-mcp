@@ -913,6 +913,10 @@ export function sliceRef(state, sliceId) {
   return refsCache.get(state).get(sliceId) || null;
 }
 
+// A slice's stable ref, #xxxxx: the last five characters of its id. The agents' outline prints it beside the S-number, and
+// "Copy for an agent" writes the same, so the ref she pastes finds the slice even after the numbering moves.
+export const sliceShortRef = sliceId => `#${String(sliceId).slice(-5).toLowerCase()}`;
+
 export function getOrderedSlices(state = null) {
   return getBoardGroups(state).flatMap(g => g.slices);
 }

@@ -24,6 +24,11 @@ button.od-pill { cursor: pointer; }
 .od-counts, .od-rail .st-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 8px; }
 .od-rail .st-filter { border: 0; background: none; padding: 0; gap: 6px; }
 .od-rail .st-chip { height: auto; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: 700 12.5px var(--font-body); letter-spacing: 0; }
+.od-show { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 8px; align-items: center; }
+.od-show .st-filter { display: contents; }
+.od-show .oq-switch, .od-show .bd-focus { height: auto; margin: 0; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: 700 12.5px var(--font-body); letter-spacing: 0; }
+.od-show .oq-switch:not(.on) { color: var(--text-muted); border-style: dashed; }
+.od-show .bd-focus[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .od-rail .st-chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 
 /* The rail */
@@ -98,9 +103,13 @@ button.od-mk:not(.has)::before { content: '💬'; font-size: 11px; filter: grays
 .od-val { display: flex; gap: 6px; align-items: baseline; width: 100%; border: 1px dashed var(--border-light); border-radius: 6px; padding: 1px 7px; background: var(--surface); font-size: 12.5px; }
 .od-val b { font: 500 11px var(--font-mono); color: var(--text-muted); flex: none; }
 .od-val input, .od-reason { flex: 1; min-width: 0; border: 0; background: transparent; font: 12.5px var(--font-body); color: var(--text); padding: 2px 0; outline: none; }
+.od-adds { display: flex; flex-wrap: wrap; gap: 4px; }
+.od-add-val { border: 1px dashed var(--border-light); border-radius: 999px; background: transparent; color: var(--text-muted); font: 500 11px var(--font-mono); padding: 1px 8px; cursor: pointer; }
+.od-add-val:hover, .od-add-val:focus-visible { color: var(--command); border-color: var(--command); }
 .od-val.empty { border-style: dotted; opacity: .7; }
 .od-val:focus-within { border-style: solid; border-color: var(--command); opacity: 1; }
 .od-reason { flex: none; width: 100%; border: 1px dashed var(--border-light); border-radius: 6px; padding: 3px 7px; background: var(--surface); }
+.od-rows-wrap { align-self: stretch; min-width: 0; max-width: 100%; overflow-x: auto; } .od-rows { border-collapse: collapse; width: 100%; font-size: 12px; } .od-rows td { min-width: 6ch; overflow-wrap: anywhere; } .od-rows th { white-space: nowrap; overflow-wrap: normal; font: 500 11px var(--font-mono); color: var(--text-muted); text-align: left; padding: 1px 6px 3px 0; border-bottom: 1px solid var(--border-light); } .od-rows td { padding: 2px 6px 2px 0; overflow-wrap: anywhere; } .od-rows-more { color: var(--text-muted); font-style: italic; }
 .od-rej { color: var(--c-fg-a8322a); font-weight: 700; } .od-nothing { font-weight: 700; }
 
 /* The comments */
