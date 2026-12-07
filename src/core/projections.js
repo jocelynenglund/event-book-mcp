@@ -14,6 +14,7 @@ import { projectCloneSlice } from '../features/cloneSlice/cloneSlice.projection.
 import { projectScreenSelect } from '../features/screenSelect/screenSelect.projection.js'; // feature: screen-select
 import { projectScreenPictures } from '../features/screenPictures/screenPictures.projection.js'; // feature: screen-pictures
 import { projectStickyDescriptions } from '../features/stickyDescriptions/stickyDescriptions.projection.js'; // feature: sticky-descriptions
+import { projectFactGaps } from '../features/factGaps/factGaps.projection.js'; // feature: fact-gaps
 import { projectWorkItemLinks } from '../features/workItemLinks/workItemLinks.projection.js'; // feature: work-item-links
 import { projectChapterContext } from '../features/chapterContext/chapterContext.projection.js'; // feature: chapter-context
 import { projectStoredElsewhere } from '../features/storedElsewhere/storedElsewhere.projection.js'; // feature: stored-elsewhere
@@ -327,6 +328,18 @@ function replay(eventStream) {
         if (state.elements[event.data.elementId]?.queryFields) {
           delete state.elements[event.data.elementId].queryFields[fieldKey(event.data.field)];
           if (!Object.keys(state.elements[event.data.elementId].queryFields).length) delete state.elements[event.data.elementId].queryFields;
+        }
+        break;
+
+      // A command's field that comes from an earlier event (keyed by its name, matched loosely): { field }
+      case EventTypes.FieldMarkedEarlier:
+        if (state.elements[event.data.elementId]) (state.elements[event.data.elementId].earlierFields ||= {})[fieldKey(event.data.field)] = { field: event.data.field };
+        break;
+
+      case EventTypes.FieldEarlierCleared:
+        if (state.elements[event.data.elementId]?.earlierFields) {
+          delete state.elements[event.data.elementId].earlierFields[fieldKey(event.data.field)];
+          if (!Object.keys(state.elements[event.data.elementId].earlierFields).length) delete state.elements[event.data.elementId].earlierFields;
         }
         break;
 
@@ -644,10 +657,12 @@ function replay(eventStream) {
         break;
 
       case EventTypes.GapAdded:
+        if (event.data.gapId) break; // feature: fact-gaps (a fact book's gap: the feature's projection keeps it)
         if (state.slices[event.data.sliceId]) state.slices[event.data.sliceId].gap = { question: event.data.question, by: event.data.by || null, filled: false };
         break;
 
       case EventTypes.GapFilled:
+        if (event.data.gapId) break; // feature: fact-gaps
         if (state.slices[event.data.sliceId]?.gap) state.slices[event.data.sliceId].gap.filled = true;
         (event.data.sentences || []).forEach(x => {
           (state.sentences ||= {})[x.sentenceId] = { id: x.sentenceId, sliceId: event.data.sliceId, text: x.text, by: event.data.by || null, at: event.timestamp || null };
@@ -860,6 +875,7 @@ function replay(eventStream) {
     projectScreenSelect(state, event); // feature: screen-select
     projectScreenPictures(state, event); // feature: screen-pictures
     projectWorkItemLinks(state, event); // feature: work-item-links
+    projectFactGaps(state, event); // feature: fact-gaps
     projectChapterContext(state, event); // feature: chapter-context
     projectStickyDescriptions(state, event); // feature: sticky-descriptions
   }

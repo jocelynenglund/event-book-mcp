@@ -18,6 +18,8 @@
 // those; a person's edit takes Refined back, as any edit does).
 // ===========================================
 
+import { findFactGap } from '../factGaps/factGaps.rules.js'; // feature: fact-gaps
+import { fillFactGap } from '../factGaps/factGaps.command.js'; // feature: fact-gaps
 import { canEditCurrent } from '../../core/eventStore.js';
 import { projectState, sliceTitle } from '../../core/projections.js';
 import { fieldKey } from '../../core/constants.js';
@@ -27,6 +29,8 @@ import { addProperty, removeProperty, updateProperty } from '../properties/comma
 import { markFieldSetBySystem } from './command.js';
 import { mapField, mapFromWholeEvent, clearFieldMapping, addFieldSource, removeFieldSource } from '../fieldMapping/command.js';
 import { tidyOf } from './tidy.js';
+import { clearFieldEarlier } from '../earlierFields/command.js'; // feature: earlier-fields
+import { isEarlierField } from '../earlierFields/earlierFields.js'; // feature: earlier-fields
 import { decideAppendLines } from '../stickyDescriptions/stickyDescriptions.rules.js'; // feature: sticky-descriptions
 import { describeSticky } from '../stickyDescriptions/stickyDescriptions.command.js'; // feature: sticky-descriptions
 import { setScreenSketch } from '../pad/screenSketch.command.js';
@@ -41,6 +45,8 @@ const slicesOf = (state, elementId) => Object.values(state.slices).filter(s => s
 
 // What each kind does: plan(state, ...parts) → why it can't, or { touches: the slices it changes, go() → why not, or null }
 const plans = {
+  gapfill: (state, gapId) => (findFactGap(state, gapId) ? { touches: [], go: () => fillFactGap({ gap: gapId }) } : 'No such gap'), // feature: fact-gaps
+
   add(state, targetId, fromId, field) {
     const target = state.elements[targetId], from = state.elements[fromId];
     if (!target || !from) return 'No such sticky';
@@ -158,6 +164,13 @@ const plans = {
     if (!prop) return `${el.name} has no field ${field}`;
     if (prop.generated) return `${field} is already generated`;
     return { touches: slicesOf(state, elementId), go: () => { appendEvent(EventTypes.PropertyGeneratedSet, { elementId, propertyId: prop.id, generated: true }); return null; } };
+  },
+
+  unearlier(state, elementId, field) {   // feature: earlier-fields
+    const el = state.elements[elementId];
+    if (!el) return 'No such sticky';
+    if (!isEarlierField(el, field)) return `${field} is not marked as coming from an earlier event`;
+    return { touches: slicesOf(state, elementId), go: () => clearFieldEarlier({ elementId, field }) };
   },
 
   button(state, screenId, label, commandId) {

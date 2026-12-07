@@ -27,6 +27,7 @@ import { propertyDownstreamTargets } from './propertyDownstreamTargets.read.js';
 import { propertiesSheetBody } from './properties.parts.js';
 import { markFieldSetBySystem, clearFieldSetBySystem } from '../fieldSources/command.js';
 import { markFieldQuery, clearFieldQuery } from '../viewQueries/command.js';
+import { markFieldEarlier, clearFieldEarlier } from '../earlierFields/command.js'; // feature: earlier-fields
 import { clearFieldMapping } from '../fieldMapping/command.js';
 import { openFieldMapPicker } from '../fieldMapping/sheet.js';
 import { startTrace } from '../fieldTrace/traceState.js';
@@ -170,6 +171,16 @@ function setQuery(clear) {
   renderPropertySheet();
 }
 
+// Comes from an earlier event (or not any more): an open question until something maps it
+function setEarlier(clear) {   // feature: earlier-fields
+  const form = propertyEditForm(load(), editingElementId, editingPropertyId);
+  if (!form) return;
+  const why = (clear ? clearFieldEarlier : markFieldEarlier)({ elementId: editingElementId, field: form.name });
+  showToast(why || (clear ? `${form.name} is an ordinary field again` : `${form.name} comes from an earlier event`));
+  render();
+  renderPropertySheet();
+}
+
 // Comes from… (pick the field it comes from), Unmap, and Trace (follow it through the book): on the field being edited
 function mapOrTrace(a) {
   if (isReadOnly() && a !== 'trace') return;
@@ -230,6 +241,8 @@ function handleSheetClick(e) {
   else if (a === 'system-clear') setBySystem(true);
   else if (a === 'query-set') setQuery(false);
   else if (a === 'query-clear') setQuery(true);
+  else if (a === 'earlier-set') setEarlier(false);   // feature: earlier-fields
+  else if (a === 'earlier-clear') setEarlier(true);   // feature: earlier-fields
   else if (a === 'map' || a === 'unmap' || a === 'trace') mapOrTrace(a);
   else if (a === 'delete') deleteProperty();
   else if (a === 'cancel') { editingPropertyId = null; renderPropertySheet(); }

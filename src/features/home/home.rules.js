@@ -56,7 +56,7 @@ export const dayIndex = (week, ms) => {
 
 const REFINED = new Set(['SliceMarkedRefined', 'SliceMarkedReady']);
 // A field given a source answers the question "where does this come from?"
-const ANSWERED = new Set(['FieldMapped', 'FieldSourceAdded', 'FieldSetBySystem', 'FieldMarkedQuery']);
+const ANSWERED = new Set(['FieldMapped', 'FieldSourceAdded', 'FieldSetBySystem', 'FieldMarkedQuery', 'FieldMarkedEarlier']);
 
 // Every dated happening in one book: [{ at (ms), kind, n, bookId, project, key, title, data }]
 //   the plans' work: sketched, refined, scenario, answered, published (an edition the owner published)

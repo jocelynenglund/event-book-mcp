@@ -14,6 +14,7 @@ import { initBackNav, screenRendered } from './features/backNav/backNav.js';   /
 import { screenOnShow, showChapterPage } from './ui/feed.js';   // feature: back-nav
 import { render as renderFeed, toggleDetailsView, setOverviewTab, showSliceOnBoard, getView, showLibrary, showBoard, showOutline, showDetails, showPad, showStart, showPreface, startReading, showSlicePage, leaveSlicePage, sliceOpenedFrom, wasInLibrary, isNewVisit, onRender, registerView, showView } from './ui/feed.js';
 import { pagesView } from './features/pages/view.js'; // feature: pages
+import { readerView } from './features/reader/view.js'; // feature: reader
 import { mountAppearance } from './features/appearance/appearance.screen.js'; // feature: appearance
 
 // Features
@@ -26,6 +27,7 @@ import { copyForAgentMenuOption } from './features/copyForAgent/copyForAgentMenu
 import { copyForAgentOption } from './features/copyForAgent/copyForAgent.parts.js'; // feature: copy-for-agent
 import { initSliceConnections } from './features/sliceConnections/sliceConnections.focus.js'; // feature: slice-connections
 import { initSliceStage, onStageTap } from './features/sliceStage/sliceStage.sheet.js'; // feature: slice-stage
+import { initFactGaps, onFactGapTap } from './features/factGaps/factGaps.sheet.js'; // feature: fact-gaps
 import { initWorkItemLinks, onWorkLinkTap } from './features/workItemLinks/workItemLinks.sheet.js'; // feature: work-item-links
 import { initChapterContext, onChapterContextTap } from './features/chapterContext/chapterContext.sheet.js'; // feature: chapter-context
 import { initPad } from './features/pad/view.js';
@@ -447,11 +449,14 @@ async function init() {
   initSliceStage(); // feature: slice-stage
   document.addEventListener('click', onStageTap, true); // feature: slice-stage
   initWorkItemLinks(); // feature: work-item-links
+  initFactGaps(); // feature: fact-gaps
+  document.addEventListener('click', onFactGapTap, true); // feature: fact-gaps
   document.addEventListener('click', onWorkLinkTap, true); // feature: work-item-links
   initChapterContext(); // feature: chapter-context
   document.addEventListener('click', onChapterContextTap, true); // feature: chapter-context
   initPad();
   registerView(pagesView); // feature: pages
+  registerView(readerView); // feature: reader
   initUndoShortcut();
   initLiterature();
   initVotes();

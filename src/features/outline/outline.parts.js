@@ -16,6 +16,7 @@ import { alternateEndingNote } from '../cloneSlice/cloneSlice.parts.js'; // feat
 import { outlineStickyDescriptionsPart } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
 import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
 import { copyForAgentButton } from '../copyForAgent/copyForAgent.parts.js'; // feature: copy-for-agent
+import { outlineFactGapLinesPart } from '../factGaps/factGaps.parts.js'; // feature: fact-gaps
 import { sliceWorkLinksChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 import { outlineScreenPicturesPart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
 
@@ -27,6 +28,7 @@ const rowExtras = {
   stickyDescriptions: outlineStickyDescriptionsPart, // feature: sticky-descriptions
   sliceStage: sliceStageTab, // feature: slice-stage
   sliceWorkLinks: sliceWorkLinksChip, // feature: work-item-links
+  factGaps: outlineFactGapLinesPart, // feature: fact-gaps
 };
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,9 +46,9 @@ const chainText = row => row.chain.length ? row.chain.map(escapeHtml).join(' →
 // One field of a slice. A gap (no source, or a piece of prose) is a button with a ⚠: it opens that field's sheet. Any
 // other is a button too: it opens the field's editor (Comes from…, Trace), or, in a book that can't be changed here, traces it.
 // A • after the name says it comes from another sticky's field; on-trace: it is on the traced path.
-export const fieldChip = sliceId => ({ prop, marks, gap, from, onTrace, query, at }) => {
+export const fieldChip = sliceId => ({ prop, marks, gap, from, onTrace, query, earlier, at }) => {
   const arrow = from ? ` <span class="fm-chip-mark" title="Comes from ${escapeHtml(from)}">•</span>` : '';
-  const label = `${marks.map(t => fieldMark[t]).join('')}${marks.length ? ' ' : ''}${query ? '?' : ''}${escapeHtml(propLabel(prop))}${prop.type && prop.type !== 'string' ? ` <i>${escapeHtml(prop.type)}</i>` : ''}${arrow}`;
+  const label = `${marks.map(t => fieldMark[t]).join('')}${marks.length ? ' ' : ''}${query ? '?' : earlier ? '^' : ''}${escapeHtml(propLabel(prop))}${prop.type && prop.type !== 'string' ? ` <i>${escapeHtml(prop.type)}</i>` : ''}${arrow}`;
   const on = `${from ? ' mapped' : ''}${onTrace ? ' on-trace' : ''}`;
   return gap
     ? `<button class="ol-field has-gap${on}" data-outline-action="field-gap" data-el="${gap.elementId}" data-slice="${sliceId}" data-field="${escapeHtml(gap.field)}" aria-label="${escapeHtml(gap.field)} ${gap.tidy ? 'needs tidying' : 'has no source'}: tap for why and the fix">${label}<span class="fg-mark-chip" aria-hidden="true"> ⚠</span></button>`

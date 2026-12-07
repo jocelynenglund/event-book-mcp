@@ -17,6 +17,9 @@ export const lower = s => String(s ?? '').trim().toLowerCase();
 
 // The field lines a frame's step carries: the blue command's or green view's own note's fields, not those of the event notes around it
 // (the events keep theirs: eventFieldsOf). An automation frame keeps all its fields.
+// A field line as the step's field text says it: "^sauce" (comes from an earlier event), "signedUp:number"
+export const fieldSpec = l => (l.earlier ? '^' : '') + (l.type ? `${l.name}:${l.type}` : l.name);
+
 export function ownFieldLines(lines) {
   const main = lines.find(l => l.role === 'command' || l.role === 'view');
   return lines.filter(l => l.role === 'field' && (!main || l.noteId === main.noteId));

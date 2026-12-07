@@ -23,6 +23,7 @@ import { markFieldSetBySystem } from './command.js';
 import { openFieldMapPicker } from '../fieldMapping/sheet.js';
 import { startTrace } from '../fieldTrace/traceState.js';
 import { applyFix } from './fixes.command.js';
+import { openFactGap } from '../factGaps/factGaps.sheet.js'; // feature: fact-gaps
 import { fieldGapSheetNow } from './fieldGapSheet.read.js';
 import { fixListNow, fixListTextNow } from './fixList.read.js';
 import { tidyProposalNow } from './tidyProposal.read.js';
@@ -35,6 +36,7 @@ let listScope = null;
 export function openFieldGapSheet(elementId, sliceId, field, { asking = false, how = '' } = {}) {
   const form = fieldGapSheetNow(elementId, sliceId, field, { readOnly: isReadOnly(), asking, how });
   if (!form) return;
+  if (form.factGap) { openFactGap(form.factGap); return; } // feature: fact-gaps
   if (form.tidy) { openTidySheet(form.elementId); return; }
   openBoardSheet(fieldGapSheetBody(form), asking ? 'fgHow' : undefined);
   if (asking) onEnter('fgHow', () => setBySystem(elementId, field));

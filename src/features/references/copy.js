@@ -9,6 +9,7 @@
 import { carriedEvents } from '../../core/carriedEvents.js';
 import { EventTypes, fieldKey } from '../../core/constants.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
+import { isEarlierField } from '../earlierFields/earlierFields.js'; // feature: earlier-fields
 import { liveScenarios } from '../../core/projections.js';
 
 const fresh = prefix => prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
@@ -59,6 +60,7 @@ export function chapterEvents(state, chapterId, { target = null, name = null } =
       if (p.generated) add(EventTypes.PropertyGeneratedSet, { elementId: id, propertyId, generated: true });
       if (el.setBySystem?.[fieldKey(p.name)]) add(EventTypes.FieldSetBySystem, { elementId: id, field: p.name, how: el.setBySystem[fieldKey(p.name)].how });
       if (isQueryField(el, p.name)) add(EventTypes.FieldMarkedQuery, { elementId: id, field: p.name });
+      if (isEarlierField(el, p.name)) add(EventTypes.FieldMarkedEarlier, { elementId: id, field: p.name });   // feature: earlier-fields
     });
   });
 

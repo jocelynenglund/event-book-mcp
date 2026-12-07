@@ -11,6 +11,7 @@ import { fieldSources } from './rules.js';
 export function fieldGapSheet(state, elementId, sliceId, field, { readOnly = false, asking = false, how = '' } = {}) {
   const g = fieldSources(state).at.get(`${sliceId}|${elementId}|${field}`);
   if (!g) return null;
+  if (g.kind === 'factGap') return { factGap: g.gapId }; // feature: fact-gaps
   if (g.kind === 'tidy') return { tidy: true, elementId };   // a piece of a field written as prose: it is tidied, not given a source
   return { elementId, sliceId, field, sticky: g.sticky, why: g.why, fix: g.fix, canMark: !readOnly && g.field !== '(the event)', asking: !readOnly && asking, how };
 }
