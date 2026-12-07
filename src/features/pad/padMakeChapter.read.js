@@ -76,7 +76,7 @@ function sliceOf(pad, frame, names, off, known) {
     if (!included) continue;
     parsed.fields.forEach((f, i) => {
       const fieldKey = `${note.id}:${i + 1}`;
-      lines.push({ key: fieldKey, noteId: note.id, role: 'field', text: f.note ? `${f.name} (${f.note})` : f.name, name: f.name, note: f.note, ...(f.type ? { type: f.type } : {}), included: !off.includes(fieldKey), tickable: true });
+      lines.push({ key: fieldKey, noteId: note.id, role: 'field', text: f.note ? `${f.name} (${f.note})` : f.name, name: f.name, note: f.note, ...(f.type ? { type: f.type } : {}), ...(f.earlier ? { earlier: true } : {}), included: !off.includes(fieldKey), tickable: true });
     });
   }
   return {

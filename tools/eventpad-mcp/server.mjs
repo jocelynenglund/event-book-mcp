@@ -135,6 +135,7 @@ const logMcp = await import(new URL('features/checkoutLog/checkoutLog.mcp.js', s
 const splitMcp = await import(new URL('features/splitEndings/splitEndings.mcp.js', src)); // feature: split-endings
 const picturesMcp = await import(new URL('features/screenPictures/screenPictures.mcp.js', src)); // feature: screen-pictures
 const workLinksMcp = await import(new URL('features/workItemLinks/workItemLinks.mcp.js', src)); // feature: work-item-links
+const fgMod = await import(new URL('features/factGaps/factGaps.mcp.js', src)); // feature: fact-gaps
 const ccMcp = await import(new URL('features/chapterContext/chapterContext.mcp.js', src)); // feature: chapter-context
 const ccCommand = await import(new URL('features/chapterContext/chapterContext.command.js', src)); // feature: chapter-context
 const { modelMdTools } = await import(new URL('features/modelMd/modelMd.mcp.js', src)); // feature: model-md
@@ -187,6 +188,7 @@ const { mappingOf, propOf } = await import(new URL('features/fieldMapping/mappin
 const { splitStickyField } = await import(new URL('features/fieldMapping/fieldText.js', src));
 const { rowText } = await import(new URL('features/viewQueries/query.js', src));
 const { isQueryField } = await import(new URL('features/viewQueries/queryFields.js', src));
+const { isEarlierField } = await import(new URL('features/earlierFields/earlierFields.js', src));
 // Steps and scenarios are built by the same code ☰ → Import uses for an Event Book plan file
 const { addStep, addFields, addScenario, checkScenario, chapterId: chapterIdIn, checkPlan, buildPlan } = await import(new URL('features/planFile/build.js', src));
 es.loadEventStream();
@@ -212,6 +214,7 @@ const stepKeys = ['kind', 'name', 'screen', 'command', 'event', 'events', 'readM
 // ---------- Reading the model ----------
 
 const state = () => pr.projectState();
+const factGaps = () => fgMod.factGapsMcp({ state, findSlice, nameOf }); // feature: fact-gaps
 const kindLabel = { SC: 'Do', SV: 'See', AU: 'Auto' };
 const sliceRefs = st => pr.getOrderedSlices(st).map((s, i) => ({ ref: `S${i + 1}`, short: shortRef(s), slice: s }));
 
@@ -349,7 +352,7 @@ const chapterId = name => chapterIdIn(name);
 // What an event is beyond a plain event (stored elsewhere is noted by the outline notes): another system's, or one of ours published to other systems
 const eventMark = el => noteOf(el) + (el.external ? ' (external)' : '')
   + (el.published && !el.external ? ` (integration${el.to?.length ? ' → ' + el.to.join(', ') : ''})` : '');
-const props = el => (el.properties?.length ? ` (${el.properties.map(p => (isQueryField(el, p.name) ? '?' : '') + p.name + (p.type && p.type !== 'string' ? ':' + p.type : '') + (mappingOf(state(), el, p.name) ? ` ← ${mappingOf(state(), el, p.name).sources.map(x => x.text + (x.whole && !/^each /.test(x.text) ? ' (whole)' : '')).join(', ')}` : '')).join(', ')})` : '');
+const props = el => (el.properties?.length ? ` (${el.properties.map(p => (isQueryField(el, p.name) ? '?' : isEarlierField(el, p.name) ? '^' : '') + p.name + (p.type && p.type !== 'string' ? ':' + p.type : '') + (mappingOf(state(), el, p.name) ? ` ← ${mappingOf(state(), el, p.name).sources.map(x => x.text + (x.whole && !/^each /.test(x.text) ? ' (whole)' : '')).join(', ')}` : '')).join(', ')})` : '');
 
 // A literature book's outline: paragraphs in order, each with its sentences numbered (where scenarios would be)
 function literatureOutline(st, { chapter } = {}) {
@@ -422,6 +425,7 @@ function outline({ chapter, scenarios = false } = {}) {
       lines.push(...sdMcp.outlineDescriptionLines(els)); // feature: sticky-descriptions
       if (s.waived) lines.push(`   no scenario (waived)${s.waived.reason ? `: ${s.waived.reason}` : ''}`);
       gapLines(st, s.id).forEach(l => lines.push(l));
+      factGaps().lines(s.id).forEach(l => lines.push(l)); // feature: fact-gaps
       ar.paragraphsOf(st, s.id).forEach(p => lines.push(`   ¶ ${p.text}`));
       const said = threadsToRead(st, s.id);
       const talk = scnId => said.filter(c => (c.scenarioId || null) === scnId).forEach(c => lines.push(...threadLines(c, '     ', `${c.nickname}${c.part ? ` on the ${c.part}` : ''}: ${c.text}`)));
@@ -438,7 +442,7 @@ function outline({ chapter, scenarios = false } = {}) {
 // Fields with no source (event modeling's completeness check, a hint while planning, never a refusal): under their slice
 const gapLines = (st, sliceId) => {
   const { gaps, tidy } = fsrc.fieldSources(st);
-  const mine = gaps.filter(g => g.sliceId === sliceId), prose = tidy.filter(t => t.sliceId === sliceId);
+  const mine = gaps.filter(g => g.sliceId === sliceId && !g.gapId), prose = tidy.filter(t => t.sliceId === sliceId);
   return mine.length || prose.length ? ['   Open questions (information completeness: a planning guide, not a block):',
     ...mine.map(g => `   ? no source: ${g.sticky}${g.field === '(the event)' ? '' : `.${g.field}`}: ${g.why} (fix: ${g.fix})`),
     ...prose.map(t => `   ? tidy: ${t.sticky}: field names with notes in them (${t.fields.map(f => `"${f}"`).join(', ')}) (fix: tidy|${t.elementId})`)] : [];
@@ -845,7 +849,8 @@ function sentenceOf(slice, ref, st = state()) {
 const isLit = () => { if (!litr.isLiterature(state())) throw new Error('Not a literature book: this is for a draft imported with import_draft'); };
 
 // add_gap: an empty point after another, named by its question; she fills it
-function addGapTool({ after, question, as }) {
+function addGapTool({ after, question, as, slice, sticky, field, note }) {
+  if (factGaps().isFactBook()) return factGaps().add({ slice, sticky, field, note, question, by: lib.agentName(as, process.env) }); // feature: fact-gaps
   isLit();
   const a = after ? findSlice(after) : null;
   const why = lit.addGap({ question, afterSliceId: a ? a.id : null, by: lib.agentName(as, process.env) });
@@ -1394,7 +1399,7 @@ const tools = [
   { name: 'outline', description: 'The open model as a short outline: chapters (with "N of M refined"), slices (S-numbers to refer to them, and each slice\'s stable ref #xxxxx at the end of its line: S-numbers shift when a slice is inserted, moved or deleted, the ref never does, and every tool that takes a slice takes the ref, the S-number or the title; an S-number the book has moved since your last outline is refused with the new numbering; "☐ ready" once refined, ready to build; "☑ done" once confirmed built from the tests), stickies with fields, scenario counts. Under a slice, "Information completeness:" lists its fields with no source (the information completeness check: a hint while planning, never a block). scenarios:true lists each Given/When/Then (★ must have, ✓ nice to have).',
     inputSchema: { type: 'object', properties: { chapter: S, scenarios: { type: 'boolean' } } }, run: outline },
   { name: 'add_steps', edits: true,
-    description: 'Add steps to a chapter (made if new), in order. The reply names each new slice (S-number and #ref) and ends with "Numbering changed:" listing every slice it shifted (S7 → S8 <title> (#ref)): use the ref from then on. Each step: kind "do" (screen?, command, event|events), "see" (events, readModel, list?, screen?) or "auto" (when? event, external?, using? readModel, todo?, processor, command, result|events). An event is a name or {name, storage?, table?, external?, published?, to?}: storage {kind, name?} says the event is not saved as events but kept elsewhere: kind is free text ("table", "config", "document", "legacy table"…), name the table or file (e.g. {kind: "config", name: "pricing.json"}); every kind is drawn the same brown way and is a source of fields; table: "<name>" is the older way to say a legacy table; external says another system records it (inbound), published: true marks one of OUR events as an integration event, published to other systems (outbound, a contract: its fields are what they rely on; an external event cannot also be published) and to: ["Billing", "CRM"] names who consumes it; on a do or see step with one event, storage / table / published / to beside it are shorthand (external: true also for several). list: true on a see step makes the read model a list of rows. Marks are set once on a reused sticky. Optional per step: name, fields (e.g. "orderId, size, items[]"; go on its command/event or read model; "orderRef ← Order placed.orderId" (or <-) is the field orderRef, which comes from the field orderId of the sticky Order placed, already in the book: it is mapped, so it has a source; a read-model field written ?name is a query parameter: the caller asks the view with it, so it needs no event source), screenFields (on a step with a screen: the screen\'s own fields, e.g. "guests []{Guest List}, size (){Sizes}, <requestId>, email*, note?": X []{View} picks many from the view called View, X (){View} picks one, <x> is hidden (carried into the command, never shown), x* is required and x? optional; a view that isn\'t in the book is a gap), description, scenarios: [...] (Given/When/Then scenarios added to that slice in the same call, the shape add_scenarios takes). Any other key on a step is an error that lists the accepted ones: nothing is dropped silently, and nothing is added when one is wrong. Stickies with the same name are reused.',
+    description: 'Add steps to a chapter (made if new), in order. The reply names each new slice (S-number and #ref) and ends with "Numbering changed:" listing every slice it shifted (S7 → S8 <title> (#ref)): use the ref from then on. Each step: kind "do" (screen?, command, event|events), "see" (events, readModel, list?, screen?) or "auto" (when? event, external?, using? readModel, todo?, processor, command, result|events). An event is a name or {name, storage?, table?, external?, published?, to?}: storage {kind, name?} says the event is not saved as events but kept elsewhere: kind is free text ("table", "config", "document", "legacy table"…), name the table or file (e.g. {kind: "config", name: "pricing.json"}); every kind is drawn the same brown way and is a source of fields; table: "<name>" is the older way to say a legacy table; external says another system records it (inbound), published: true marks one of OUR events as an integration event, published to other systems (outbound, a contract: its fields are what they rely on; an external event cannot also be published) and to: ["Billing", "CRM"] names who consumes it; on a do or see step with one event, storage / table / published / to beside it are shorthand (external: true also for several). list: true on a see step makes the read model a list of rows. Marks are set once on a reused sticky. Optional per step: name, fields (e.g. "orderId, size, items[]"; go on its command/event or read model; "orderRef ← Order placed.orderId" (or <-) is the field orderRef, which comes from the field orderId of the sticky Order placed, already in the book: it is mapped, so it has a source; a read-model field written ?name is a query parameter: the caller asks the view with it, so it needs no event source; a command field written ^name comes from an earlier event: with no screen the caller supplies a command\'s fields and nothing asks, but a ^field is an open question until you map it ("^sauce ← Sauce made.sauce")), screenFields (on a step with a screen: the screen\'s own fields, e.g. "guests []{Guest List}, size (){Sizes}, <requestId>, email*, note?": X []{View} picks many from the view called View, X (){View} picks one, <x> is hidden (carried into the command, never shown), x* is required and x? optional; a view that isn\'t in the book is a gap), description, scenarios: [...] (Given/When/Then scenarios added to that slice in the same call, the shape add_scenarios takes). Any other key on a step is an error that lists the accepted ones: nothing is dropped silently, and nothing is added when one is wrong. Stickies with the same name are reused.',
     inputSchema: { type: 'object', properties: { chapter: S, context: { ...S, description: 'Optional: the context (system or module) to put the chapter in' }, steps: { type: 'array', items: { type: 'object' } } }, required: ['steps'] },
     run: ({ chapter, steps, ...rest }) => {
       notLiterature('steps');
@@ -1594,7 +1599,7 @@ const tools = [
       if (!trace) throw new Error(`${el.name} is not on the board, so there is no path to follow`);
       return `${trace.field}: ${trace.steps.map(s => `${s.sticky}${s.whole ? ' (whole event)' : `.${s.field}`}${s.renamedFrom ? ` (was ${s.renamedFrom})` : ''}${s.gap ? ' ⚠' : ''}`).join(' ▸ ')}`;
     } },
-  { name: 'set_fields', edits: true, description: 'Give one sticky of a slice (its command, event, read model, screen or automation, by name) exactly these fields: missing ones added, unlisted ones removed, types updated. A screen\'s list may carry its marks too ("guests []{Guest List}", "<requestId>", "email*", "![photoUrl]" for an image URL). The sticky is shared, so every slice it is on changes with it. When two stickies on the slice share the name (a read model and a screen both called "My ledger"), give kind: command, event, view, screen or automation; without it the call is refused and lists the kinds found.',
+  { name: 'set_fields', edits: true, description: 'Give one sticky of a slice (its command, event, read model, screen or automation, by name) exactly these fields: missing ones added, unlisted ones removed, types updated. On a command, ^sauce marks a field as coming from an earlier event (an open question until something maps it; left unmarked, a command with no screen has its fields supplied by the caller and nothing asks); on a read model, ?name marks a query parameter. A screen\'s list may carry its marks too ("guests []{Guest List}", "<requestId>", "email*", "![photoUrl]" for an image URL). The sticky is shared, so every slice it is on changes with it. When two stickies on the slice share the name (a read model and a screen both called "My ledger"), give kind: command, event, view, screen or automation; without it the call is refused and lists the kinds found.',
     inputSchema: { type: 'object', properties: { slice: S, sticky: S, fields: S, kind: KIND }, required: ['slice', 'sticky', 'fields'] },
     run: ({ slice, sticky, fields, kind }) => {
       const s = findSlice(slice), st = state();
@@ -1829,12 +1834,13 @@ const tools = [
       if (!markdown) throw new Error('Nothing to export yet: no paragraph is in the story');
       return markdown;
     } },
-  { name: 'add_gap', edits: true, description: 'Ask for a line in a literature book: an empty point right after another (after: S-number; leave out for the start), named by its question, e.g. "what does developer^x mean to you?". It shows in Read as a quiet [question]; the author writes it. You can never fill a gap: comment instead.',
-    inputSchema: { type: 'object', properties: { after: S, question: S, as: S }, required: ['question'] },
+  { name: 'add_gap', edits: true, description: 'In a FACT book: mark a gap, an open point the person fills: {slice, field?, sticky?, note}: on the slice (a step is missing here) or, with field, on one field of one of its stickies (that field has no source yet; sticky only when two stickies carry the field). It is an open question (G1, G2…) shown on the board and in the outline, counted with the other open questions, until fill_gap closes it. In a LITERATURE book: ask for a line: an empty point right after another (after: S-number; leave out for the start), named by its question, e.g. "what does developer^x mean to you?". It shows in Read as a quiet [question]; the author writes it. You can never fill a gap: comment instead.',
+    inputSchema: { type: 'object', properties: { after: S, question: S, as: S, slice: S, sticky: S, field: S, note: S } },
     run: addGapTool },
-  { name: 'fill_gap', edits: true, description: 'Always refused: only the author fills a gap (the author writes it, in the app). Suggest the wording in a comment instead.',
-    inputSchema: { type: 'object', properties: { slice: S, text: S }, required: ['slice'] },
-    run: ({ slice, text }) => { isLit(); const why = lit.fillGap({ sliceId: findSlice(slice).id, text, agent: true }); throw new Error(why); } },
+  { name: 'fill_gap', edits: true, description: 'In a FACT book: fill (close) a gap by its number (gap: "G1", as the outline prints it), with answer (what was missing) or without (just done); it is then no longer an open question (the history keeps it). In a LITERATURE book it is always refused: only the author fills a gap (the author writes it, in the app); suggest the wording in a comment instead.',
+    inputSchema: { type: 'object', properties: { gap: S, answer: S, as: S, slice: S, text: S } },
+    run: ({ gap, answer, as, slice, text }) => { if (factGaps().isFactBook()) return factGaps().fill({ gap, answer, by: lib.agentName(as, process.env) }); // feature: fact-gaps
+      if (!slice) throw new Error('Give slice (the gap\'s point)'); isLit(); const why = lit.fillGap({ sliceId: findSlice(slice).id, text, agent: true }); throw new Error(why); } },
   { name: 'suggest_edits', edits: true, description: 'Suggest smallest-possible changes to THE AUTHOR\'S sentences in a literature book, several at once: [{slice: S-number, sentence: its number in the outline (or the start of it), find: the exact words to change, which must match once in that sentence, replace: what goes there (empty = cut), why: a few words}]. Each is checked on its own and numbered per book; the refused come back with reasons. The author sees them inline as strike/insert and accepts them ("all in", "skip 2,5"): you can\'t accept them. outline lists the open ones.',
     inputSchema: { type: 'object', properties: { suggestions: { type: 'array', items: { type: 'object' } }, as: S }, required: ['suggestions'] },
     run: suggestEditsTool },
@@ -1958,7 +1964,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.37.0' },
+      serverInfo: { name: 'eventpad', version: '0.38.0' },
       instructions: 'Start: call introduce {model} first, so Jocelyn sees which model is working (shown on loans, the press and edits). Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
   }
   if (method === 'ping') return reply(id, {});

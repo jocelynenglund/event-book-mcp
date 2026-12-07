@@ -14,6 +14,8 @@ import { findSticky } from '../../core/stickyNames.js';
 import { parsePropertyText } from '../../core/constants.js';
 import { setQueryFields } from '../viewQueries/command.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
+import { setEarlierFields } from '../earlierFields/command.js'; // feature: earlier-fields
+import { isEarlierField } from '../earlierFields/earlierFields.js'; // feature: earlier-fields
 import { addToSlice, removeFromSlice, describeSlice } from '../board/command.js';
 
 // Which stickies of a step carry its properties
@@ -45,6 +47,7 @@ export function addOutlineProperties(sliceId, text) {
     }));
     added += parsed.length;
     setQueryFields(el.id, parsePropertyText(text, 'string', []).parsed);
+    setEarlierFields(el.id, parsePropertyText(text, 'string', []).parsed);   // feature: earlier-fields
   });
   return added;
 }
@@ -69,10 +72,10 @@ export function addElementProperties(sliceId, type, byEvent) {
 export function outlinePropertiesText(sliceId, state = projectState()) {
   const seen = new Map();
   sliceCarriers(sliceId, state).forEach(el => el.properties.forEach(p => {
-    if (!seen.has(p.name.toLowerCase())) seen.set(p.name.toLowerCase(), { p, query: isQueryField(el, p.name) });
-    else if (isQueryField(el, p.name)) seen.get(p.name.toLowerCase()).query = true;
+    if (!seen.has(p.name.toLowerCase())) seen.set(p.name.toLowerCase(), { p, query: isQueryField(el, p.name), earlier: isEarlierField(el, p.name) });
+    else { if (isQueryField(el, p.name)) seen.get(p.name.toLowerCase()).query = true; if (isEarlierField(el, p.name)) seen.get(p.name.toLowerCase()).earlier = true; }
   }));
-  return [...seen.values()].map(({ p, query }) => (query ? '?' : '') + (
+  return [...seen.values()].map(({ p, query, earlier }) => (query ? '?' : earlier ? '^' : '') + (
     p.type === 'array' ? `${p.name}[]${p.items?.length ? `{${p.items.join(', ')}}` : ''}`
       : !p.type || p.type === 'string' ? p.name
       : `${p.name}:${p.type}`)).join(', ');
@@ -108,7 +111,7 @@ export function setElementProperties(elementId, text) {
     });
     changed++;
   });
-  return changed + setQueryFields(el.id, typed, { clear: true });
+  return changed + setQueryFields(el.id, typed, { clear: true }) + setEarlierFields(el.id, typed, { clear: true });   // feature: earlier-fields
 }
 
 // fields: [{ type, elementId (what's there now, or null), value (what's typed) }]

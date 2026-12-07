@@ -15,7 +15,7 @@ import { addEventProperties, addElementProperties } from '../outline/command.js'
 import { addStep, addScenario, chapterId as chapterNamed } from '../planFile/build.js';
 import { addHotspotComment } from '../comments/command.js';
 import { padMakeChapter } from './padMakeChapter.read.js';
-import { madeOf, ownFieldLines } from './padMade.rules.js';
+import { madeOf, ownFieldLines, fieldSpec } from './padMade.rules.js';
 import { placeScreens } from './screenSketch.command.js';
 import { mapScreensOf } from './screenMappings.command.js';
 import { notesInFrame } from './sketch.js';
@@ -26,7 +26,7 @@ const refuse = refused => ({ refused, chapterId: null, slices: 0 });
 export function stepOf(slice) {
   const kept = slice.lines.filter(l => l.included);
   const events = kept.filter(l => l.role === 'event' && !l.trigger).map(l => (l.external || l.storage ? { name: l.name, ...(l.external ? { external: true } : {}), ...(l.storage ? { storage: l.storage } : {}) } : l.name));   // an event marked (external) is another system's
-  const fields = [...new Map(ownFieldLines(kept).map(l => [l.name.toLowerCase(), l.type ? `${l.name}:${l.type}` : l.name])).values()];   // "amount: number" keeps its type
+  const fields = [...new Map(ownFieldLines(kept).map(l => [l.name.toLowerCase(), fieldSpec(l)])).values()];   // "amount: number" keeps its type, "^sauce" its mark
   if (slice.kind === 'automation') return autoStepOf(slice, kept.find(l => l.role === 'automation').automation, events, fields, kept.find(l => l.role === 'event' && l.trigger));
   const notes = [...kept.filter(l => l.role === 'field' && l.note).map(l => `${l.name}: ${l.note}`), ...kept.filter(l => l.role === 'note').map(l => l.text)];
   const main = kept.find(l => l.role === 'command' || l.role === 'view');
@@ -51,7 +51,7 @@ function autoStepOf(slice, auto, events, fields, trigger) {
 // An automation's command: the fields its note lists (they go on the command only)
 export function commandFieldsOf(slice) {
   const kept = slice.lines.filter(l => l.included), command = kept.find(l => l.role === 'command');
-  return command ? [...new Map(kept.filter(l => l.role === 'field' && l.noteId === command.noteId).map(l => [l.name.toLowerCase(), l.type ? `${l.name}:${l.type}` : l.name])).values()] : [];
+  return command ? [...new Map(kept.filter(l => l.role === 'field' && l.noteId === command.noteId).map(l => [l.name.toLowerCase(), fieldSpec(l)])).values()] : [];
 }
 
 // What a view frame's orange notes say about their events: the fields each was drawn with (a step's fields are its own note's: ownFieldLines)

@@ -11,6 +11,7 @@ import { sliceProgress } from '../buildProgress/sliceProgress.read.js';
 import { alternateOfMarkExtra } from '../cloneSlice/alternateOfMark.read.js'; // feature: clone-slice
 import { sliceEndingsLabelExtra } from '../cloneSlice/sliceEndingsLabel.read.js'; // feature: clone-slice
 import { sliceStageExtra } from '../sliceStage/sliceStage.read.js'; // feature: slice-stage
+import { boardFactGapMarks } from '../factGaps/boardFactGapMarks.read.js'; // feature: fact-gaps
 import { sliceWorkLinks } from '../workItemLinks/sliceWorkLinks.read.js'; // feature: work-item-links
 
 // What other features add to a slice's header: (state, slice) → { kind, view } or null (the header draws each, by its kind: board.parts.js)
@@ -19,6 +20,7 @@ const headerExtraViews = [
   sliceEndingsLabelExtra, // feature: clone-slice
   sliceStageExtra, // feature: slice-stage
   sliceWorkLinks, // feature: work-item-links
+  boardFactGapMarks, // feature: fact-gaps
 ];
 
 export const sliceTypeLabels = { SC: 'State change', SV: 'State view', AU: 'Automation' };

@@ -32,6 +32,9 @@ import { twinsGap } from '../twinStickies/twinStickies.rules.js'; // feature: tw
 import { processorTriggers, wakesSliceProcessor } from '../board/processorReads.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
 import { openQuestionsOn } from '../openQuestions/openQuestions.js'; // feature: open-questions
+import { isEarlierField } from '../earlierFields/earlierFields.js'; // feature: earlier-fields
+import { parseScreen, inputsForCommand, fieldNorm } from '../pad/padScreen.rules.js';
+import { addFactGapQuestions } from '../factGaps/factGaps.questions.js'; // feature: fact-gaps
 import { externalSlice } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
 const seen = new WeakMap();   // state → { gaps, checked }
@@ -45,6 +48,9 @@ const fieldsOf = el => {
   return (el.properties || []).filter(p => isPlainName(p.name) && !prose.has(p.id));
 };
 const carries = (el, name) => (el.properties || []).some(p => fieldKey(p.name) === fieldKey(name));
+// A screen's fields: the ones it lists as its own, and a sketch's inputs. A screen that lists none says nothing about its command's fields yet.
+const sketchInputs = (s, command, commandNames) => (s.sketch ? inputsForCommand(parseScreen(s.sketch), command, commandNames) : []);
+const onScreen = (s, name, command, commandNames) => carries(s, name) || sketchInputs(s, command, commandNames).some(i => fieldNorm(i.field) === fieldNorm(name));
 const names = els => els.map(e => e.name).join(' or ');
 const doesnt = (els, verb) => `${names(els)} ${els.length > 1 ? "don't" : "doesn't"} ${verb}`;
 
@@ -109,13 +115,26 @@ function check(state, slice, out) {
   });
 
   // A command: its fields come from the screen that sends it, or from the read model its automation uses
-  const source = automated ? { from: reads, why: f => `${names(reads)} ${reads.length > 1 ? "have" : "has"} no ${f}`, fix: f => `add ${f} to ${names(reads)}, or mark it set by the system` }
-    : screens.some(s => !s.sketch && s.properties?.length) ? { from: screens.filter(s => !s.sketch && s.properties?.length), why: f => `the ${names(screens)} screen has no ${f}`, fix: f => `add ${f} to the ${names(screens)} screen` } : null;
-  if (source?.from.length) commands.forEach(el => {
+  // (a screen lists a command's fields when it carries some, or its sketch has inputs that go to that command)
+  const commandNames = () => Object.values(state.elements).filter(e => e.type === 'command').map(e => e.name);
+  const listing = el => screens.filter(s => (s.sketch ? sketchInputs(s, el.name, commandNames()).length : s.properties?.length));
+  if (automated) { if (reads.length) commands.forEach(el => {
     mark(el, 'command');
-    fieldsOf(el).filter(p => !systemSet(state, el, p) && !source.from.some(s => carries(s, p.name))).forEach(p =>
-      gap(el, p.name, source.why(p.name), source.fix(p.name), 'command', { from: source.from, source: automated ? 'reads' : 'screen' }));
+    fieldsOf(el).filter(p => !systemSet(state, el, p) && !reads.some(s => carries(s, p.name))).forEach(p =>
+      gap(el, p.name, `${names(reads)} ${reads.length > 1 ? "have" : "has"} no ${p.name}`, `add ${p.name} to ${names(reads)}, or mark it set by the system`, 'command', { from: reads, source: 'reads' }));
+  }); } else commands.forEach(el => {
+    const from = listing(el);
+    if (!from.length) return;
+    mark(el, 'command');
+    fieldsOf(el).filter(p => !systemSet(state, el, p) && !from.some(s => onScreen(s, p.name, el.name, commandNames()))).forEach(p =>
+      gap(el, p.name, `the ${names(screens)} screen has no ${p.name}`, `add ${p.name} to the ${names(screens)} screen`, 'command', { from, source: 'screen' }));
   });
+  // A command's field marked as coming from an earlier event (^sauce) and mapped from none: the question the caller-supplies rule would not ask
+  // (a field the rule above already asked about is not asked twice)
+  commands.forEach(el => fieldsOf(el).filter(p => isEarlierField(el, p.name) && !p.generated && !el.setBySystem?.[fieldKey(p.name)] && !mappingOf(state, el, p.name) && !out.at.has(`${slice.id}|${el.id}|${p.name}`)).forEach(p => {   // feature: earlier-fields
+    mark(el, 'command');
+    gap(el, p.name, `${p.name} comes from an earlier event, and nothing maps it`, `map ${p.name} from the event that made it`, 'command', { source: 'earlier' });
+  }));
 
   // A screen made from a Pad sketch: its inputs go to the command, its read models carry the fields it shows, its buttons send commands
   screenGaps(state, slice, screens, commands, gap);
@@ -184,6 +203,7 @@ export function fieldSourcesAll(state) {
   if (seen.has(state)) return seen.get(state);
   const out = { gaps: [], notes: [], tidy: [], checked: {}, at: new Map(), automations: new Set(), twins: new Set() };
   if (state.kind !== 'literature' && !state.modelSource) state.sliceOrder.map(id => state.slices[id]).filter(s => s && !s.built).forEach(slice => check(state, slice, out));
+  addFactGapQuestions(state, out); // feature: fact-gaps
   seen.set(state, out);
   return out;
 }

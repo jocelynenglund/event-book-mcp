@@ -19,6 +19,7 @@ import { screenPictureOnCardPart } from '../screenPictures/screenPictures.parts.
 import { stickyDescriptionMark } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
 import { alternateOfChip, endingsLabel } from '../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
 import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
+import { boardFactGapMarksPart } from '../factGaps/factGaps.parts.js'; // feature: fact-gaps
 import { sliceWorkLinksChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 
 // What other features add to a sticky (card.extras: [{ kind, view }], from boardLaneStickies.read.js), each drawn from its own view
@@ -35,6 +36,7 @@ const headerExtras = {
   endings: endingsLabel, // feature: clone-slice
   sliceStage: sliceStageTab, // feature: slice-stage
   sliceWorkLinks: sliceWorkLinksChip, // feature: work-item-links
+  factGaps: boardFactGapMarksPart, // feature: fact-gaps
 };
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

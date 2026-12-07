@@ -10,6 +10,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // One fix as a button: most apply at once; Set by the system… asks how; Tidy fields… shows before and after first
 function fixButton(f, row, sliceId) {
   const here = `data-el="${row.elementId}" data-slice="${sliceId}" data-field="${escapeHtml(row.field ?? '')}"`;
+  if (f.kind === 'gapfill') return `<button class="bd-chip fx-fix fx-gapfill" data-fact-gap="${escapeHtml(f.gapId)}">${escapeHtml(f.label)}</button>`; // feature: fact-gaps
   const action = f.kind === 'system' ? `data-board-action="fx-system" ${here}`
     : f.kind === 'map' ? `data-board-action="fx-map" ${here}`
     : f.kind === 'trace' ? `data-board-action="fg-trace" ${here}`

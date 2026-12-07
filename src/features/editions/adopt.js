@@ -11,6 +11,7 @@ import { appendEvent, EventTypes } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
 import { fieldKey } from '../../core/constants.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
+import { isEarlierField } from '../earlierFields/earlierFields.js'; // feature: earlier-fields
 
 const T = EventTypes;
 const fresh = prefix => prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
@@ -55,6 +56,7 @@ export function adoptBuiltContent(planSliceId, builtState, builtSliceId) {
       if (p.generated) appendEvent(T.PropertyGeneratedSet, { elementId: id, propertyId, generated: true });
       if (el.setBySystem?.[fieldKey(p.name)]) appendEvent(T.FieldSetBySystem, { elementId: id, field: p.name, how: el.setBySystem[fieldKey(p.name)].how });
       if (isQueryField(el, p.name)) appendEvent(T.FieldMarkedQuery, { elementId: id, field: p.name });
+      if (isEarlierField(el, p.name)) appendEvent(T.FieldMarkedEarlier, { elementId: id, field: p.name });   // feature: earlier-fields
     });
   });
 

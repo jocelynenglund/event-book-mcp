@@ -24,6 +24,7 @@ export function isSliceEdit(event) {
 // The slice ids an edit touches, evaluated against the state as it was before the event
 export function editedSlices(event, state) {
   const d = event.data || {};
+  if (event.type === T.GapFilled && d.gapId) return []; // feature: fact-gaps (filling a fact book's gap changes no model)
   if (sliceEdits.has(event.type)) return [d.sliceId];
   // A scenario moved changes the slice it left and the one it joined
   if (scenarioEdits.has(event.type)) return [state.scenarios[d.scenarioId]?.sliceId, d.sliceId];

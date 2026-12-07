@@ -4,6 +4,7 @@
 import { fieldKey } from '../../core/constants.js';
 import { mappingOf } from '../fieldMapping/mappings.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
+import { isEarlierField } from '../earlierFields/earlierFields.js'; // feature: earlier-fields
 
 export function propertyFieldRead(book, elementId, propertyId) {
   const el = book.elements[elementId];
@@ -11,6 +12,7 @@ export function propertyFieldRead(book, elementId, propertyId) {
   if (!p) return null;
   const type = p.type || 'string';
   return { id: p.id, name: p.name, type, itemsText: (p.items || []).join(', '), generated: !!p.generated,
-    query: isQueryField(el, p.name), system: el.setBySystem?.[fieldKey(p.name)]?.how || null,
+    query: isQueryField(el, p.name), earlier: isEarlierField(el, p.name),   // feature: earlier-fields
+    system: el.setBySystem?.[fieldKey(p.name)]?.how || null,
     from: mappingOf(book, el, p.name)?.from || null };
 }

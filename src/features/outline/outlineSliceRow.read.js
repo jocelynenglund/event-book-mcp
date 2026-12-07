@@ -23,12 +23,14 @@ import { gapCount, tidyCount, fieldSources } from '../fieldSources/rules.js';
 import { mappingOf } from '../fieldMapping/mappings.js';
 import { fieldKey } from '../../core/constants.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
+import { isEarlierField } from '../earlierFields/earlierFields.js'; // feature: earlier-fields
 import { alternateRowFlowTagExtra } from '../alternateFlows/alternateRowFlowTag.read.js'; // feature: alternate-flows
 import { outlineAlternateNoteExtra } from '../cloneSlice/outlineAlternateNote.read.js'; // feature: clone-slice
 import { outlineStickyDescriptions } from '../stickyDescriptions/outlineStickyDescriptions.read.js'; // feature: sticky-descriptions
 import { outlineScreenPictures } from '../screenPictures/outlineScreenPictures.read.js'; // feature: screen-pictures
 import { sliceStageExtra } from '../sliceStage/sliceStage.read.js'; // feature: slice-stage
 import { copyForAgentLine } from '../copyForAgent/copyForAgentLine.read.js'; // feature: copy-for-agent // feature: copy-for-agent
+import { outlineFactGapLines } from '../factGaps/outlineFactGapLines.read.js'; // feature: fact-gaps
 import { sliceWorkLinks } from '../workItemLinks/sliceWorkLinks.read.js'; // feature: work-item-links
 
 // What other features add to a row: (state, slice) → { kind, view } or null (the row draws each, by its kind: outline.parts.js)
@@ -39,6 +41,7 @@ const rowExtraViews = [
   outlineStickyDescriptions, // feature: sticky-descriptions
   sliceStageExtra, // feature: slice-stage
   sliceWorkLinks, // feature: work-item-links
+  outlineFactGapLines, // feature: fact-gaps
 ];
 
 // Short enough to leave the slice name room on a phone; the colour bar says the rest
@@ -74,7 +77,8 @@ export function fieldsOf(slice, state, trace) {
   }));
   // The ones every sticky shares first, then the marked ones
   return [...byName.values()].map(({ prop, on, gap, from, first, mapped, onTrace }) => ({
-    prop, gap, from, onTrace, query: on.some(el => isQueryField(el, prop.name)), at: gap ? { elementId: gap.elementId, propertyId: gap.propertyId } : mapped || first,
+    prop, gap, from, onTrace, query: on.some(el => isQueryField(el, prop.name)), earlier: on.some(el => isEarlierField(el, prop.name)),   // feature: earlier-fields
+     at: gap ? { elementId: gap.elementId, propertyId: gap.propertyId } : mapped || first,
     marks: carriers.length > 1 && on.length < carriers.length ? [...new Set(on.map(el => el.type))] : []
   })).sort((a, b) => !!a.marks.length - !!b.marks.length);
 }

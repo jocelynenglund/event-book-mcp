@@ -39,6 +39,8 @@ export const EventTypes = {
   FieldSourceRemoved: 'FieldSourceRemoved',     // exactly that source taken away { elementId, field, from }
   FieldMarkedQuery: 'FieldMarkedQuery',         // a read model's field is a query parameter: the caller asks with it, so it needs no event source { elementId, field }
   FieldQueryCleared: 'FieldQueryCleared',       // no longer a query parameter { elementId, field }
+  FieldMarkedEarlier: 'FieldMarkedEarlier',     // a command's field comes from an earlier event (^sauce): it is a question until something maps it { elementId, field }
+  FieldEarlierCleared: 'FieldEarlierCleared',   // no longer marked as coming from an earlier event { elementId, field }
 
   
   // Connection events
@@ -292,7 +294,9 @@ export function parsePropertyText(text, defaultType = 'string', have = []) {
   splitEntries(text).forEach(typed => {
     // "?name": a query parameter (a read model's field the caller asks with)
     const query = /^\s*\?/.test(typed);
-    const full = query ? typed.replace(/^\s*\?\s*/, '') : typed;
+    // "^name": a command's field that comes from an earlier event (it is an open question until something maps it)
+    const earlier = !query && /^\s*\^/.test(typed);
+    const full = query ? typed.replace(/^\s*\?\s*/, '') : earlier ? typed.replace(/^\s*\^\s*/, '') : typed;
     // "stuff[]{stuffId, name}": an array whose items have these fields
     const { text: entry, items } = splitItemFields(full);
     const m = entry.match(/^(.*?)\s*:\s*([a-z]+)$/i);
@@ -304,7 +308,7 @@ export function parsePropertyText(text, defaultType = 'string', have = []) {
     if (!name) return;
     if (seen.has(name.toLowerCase())) { skipped++; return; }
     seen.add(name.toLowerCase());
-    parsed.push({ name, type: type || defaultType, ...(items ? { items } : {}), ...(query ? { query: true } : {}) });
+    parsed.push({ name, type: type || defaultType, ...(items ? { items } : {}), ...(query ? { query: true } : {}), ...(earlier ? { earlier: true } : {}) });
   });
   return { parsed, skipped };
 }

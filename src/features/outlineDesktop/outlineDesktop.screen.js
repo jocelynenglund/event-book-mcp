@@ -19,6 +19,8 @@ import { outlineSliceFields } from './outlineSliceFields.read.js';
 import { sliceProgress } from '../buildProgress/sliceProgress.read.js';
 import { sliceProgressChip } from '../buildProgress/progress.parts.js';
 import { drawTraceStrip } from '../fieldTrace/strip.js';
+import { outlineFactGapLines } from '../factGaps/outlineFactGapLines.read.js'; // feature: fact-gaps
+import { outlineFactGapLinesPart } from '../factGaps/factGaps.parts.js'; // feature: fact-gaps
 import { sliceWorkLinks } from '../workItemLinks/sliceWorkLinks.read.js'; // feature: work-item-links
 import { sliceWorkLinksChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 import { chapterWorkLink } from '../workItemLinks/chapterWorkLink.read.js'; // feature: work-item-links
@@ -106,6 +108,7 @@ function sliceItem(state, row, ui) {
   links = sliceWorkLinksChip(sliceWorkLinks(state, row.slice)?.view); // feature: work-item-links
   let beneath = '';   // what a feature draws under the slice's row (after its pictures)
   beneath = outlineStickyDescriptionsPart(outlineStickyDescriptions(state, row.slice)?.view); // feature: sticky-descriptions
+  beneath += outlineFactGapLinesPart(outlineFactGapLines(state, row.slice)?.view); // feature: fact-gaps
   return `<div class="od-item od-${view.kind}${open ? ' open' : ''}${hl}" id="od-s-${id}">${deskRow(view, { agent: sliceAgent, links, progress: sliceProgressChip(sliceProgress(state, id)), verdict: edition == null ? '' : sliceVerdictBadge(sliceVerdict(state, edition, id)) })}${pictures}${beneath}${body}</div>`;
 }
 

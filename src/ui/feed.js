@@ -77,12 +77,13 @@ export function showPad() {
 }
 
 // Views other features add beside Board / Outline / Pad (the top switch, ☰ and a screen of their own).
-// def: { id, label (the switch), menu (☰), container (the id of the element it draws into), render(state), focus?(arg), init?(), css? }
+// def: { id, label (the switch), menu (☰), icon? (inline svg before the label), container (the id of the element it draws into), render(state), focus?(arg), init?(), css? }
 const extraViews = new Map();
 export function registerView(def) {
   extraViews.set(def.id, def);
   const button = document.createElement('button');
-  button.dataset.viewSwitch = def.id; button.setAttribute('aria-pressed', 'false'); button.textContent = def.label;
+  button.dataset.viewSwitch = def.id; button.setAttribute('aria-pressed', 'false'); 
+  if (def.icon) button.innerHTML = `${def.icon}<span>${def.label}</span>`; else button.textContent = def.label;
   document.getElementById('detailsBtn').append(button);
   const item = document.createElement('button');
   item.className = `burger-item burger-${def.id}`; item.id = `${def.id}Item`; item.textContent = def.menu;
@@ -150,8 +151,13 @@ export function showCompare(planId, builtId) {
   render();
 }
 
+// Told when a slice's page is opened (the Reader starts where it was last)
+const sliceOpened = [];
+export function onSliceOpened(fn) { sliceOpened.push(fn); }
+
 // One slice with room to breathe: its stickies and its scenarios
 export function showSlicePage(sliceId) {
+  sliceOpened.forEach(fn => fn(sliceId));
   if (view !== 'slice') viewBeforeSlice = view === 'library' ? 'board' : view;
   view = 'slice';
   slicePageId = sliceId;

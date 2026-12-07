@@ -31,6 +31,8 @@ import { copyForAgentOption } from '../../copyForAgent/copyForAgent.parts.js'; /
 import { copyForAgentMenuOption } from '../../copyForAgent/copyForAgentMenuOption.read.js'; // feature: copy-for-agent
 import { showConnectionsOption } from '../../sliceConnections/sliceConnections.parts.js'; // feature: slice-connections
 import { connectionsMenuOption } from '../../sliceConnections/connectionsMenuOption.read.js'; // feature: slice-connections
+import { markGapMenuOption } from '../../factGaps/markGapMenuOption.read.js'; // feature: fact-gaps
+import { markGapMenuOptionRow } from '../../factGaps/factGaps.parts.js'; // feature: fact-gaps
 import { workLinkMenuOption } from '../../workItemLinks/workLinkMenuOption.read.js'; // feature: work-item-links
 import { workLinkMenuOptionRow } from '../../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 
@@ -46,6 +48,7 @@ const menuExtras = [
   sliceId => copyForAgentOption(viewOf(copyForAgentMenuOption, { sliceId })), // feature: copy-for-agent
   sliceId => showConnectionsOption(viewOf(connectionsMenuOption, sliceId)), // feature: slice-connections
   sliceId => workLinkMenuOptionRow(viewOf(workLinkMenuOption, 'slice', sliceId)), // feature: work-item-links
+  sliceId => markGapMenuOptionRow(viewOf(markGapMenuOption, sliceId)), // feature: fact-gaps
 ];
 
 let menuSliceId = null;

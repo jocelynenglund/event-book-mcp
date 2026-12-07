@@ -29,8 +29,10 @@ const FIELD_VALUE = /^([^:()]+?)\s*:\s*(.+)$/s;
 
 // One line after the name → { line, name, note } (null when there is nothing in it); "name: <known type>" also says its `type`, and any
 // other "name: value" is an example: `value` (the name as typed in `as`, the words she wrote, for matching a real field case- and space-insensitively)
+// A leading ^ ("^sauce") says the field comes from an earlier event: `earlier: true` (a field of a command; it is an open question until mapped)
 function fieldOf(raw) {
   const line = raw.replace(BULLET, '').trim();
+  if (/^\^\s*\S/.test(line)) { const f = fieldOf(line.replace(/^\^\s*/, '')); return f ? { ...f, earlier: true } : f; }
   const colon = line.match(FIELD_VALUE);
   if (colon && camelCase(colon[1])) {
     const right = colon[2].trim(), typed = right.match(/^([A-Za-z]+)\s*(?:\(([^()]*)\))?$/), word = typed?.[1].toLowerCase();

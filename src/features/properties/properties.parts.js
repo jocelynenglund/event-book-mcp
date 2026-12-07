@@ -53,6 +53,10 @@ export function propertyEditor(form) {
       <span><b>Query parameter</b> — the caller asks the view with it (<code>?${escapeHtml(form.name)}</code>), so it needs no event source.</span>
       <button class="sheet-btn secondary" data-prop-action="${form.query ? 'query-clear' : 'query-set'}" aria-pressed="${form.query}">${form.query ? 'Not a query parameter' : 'Query parameter'}</button>
     </div>` : ''}
+    ${form.canEarlier ? `<div class="pr-query">
+      <span><b>Comes from an earlier event</b> — an earlier step made it (<code>^${escapeHtml(form.name)}</code>): it stays an open question until something maps it.</span>
+      <button class="sheet-btn secondary" data-prop-action="${form.earlier ? 'earlier-clear' : 'earlier-set'}" aria-pressed="${form.earlier}">${form.earlier ? 'Not from an earlier event' : 'Comes from an earlier event'}</button>
+    </div>` : ''}
     <div class="pr-from">
       ${form.from
         ? `<span class="pr-from-now">Comes from <b>${escapeHtml(form.from.text)}</b>${form.from.more ? ` +${form.from.more}` : ''}</span>
@@ -75,6 +79,7 @@ export function propertyFieldReader(v) {
     v.itemsText ? `<li>Each item has <b>${escapeHtml(v.itemsText)}</b></li>` : '',
     v.generated ? '<li>Generated: made by the system, never copied</li>' : '',
     v.system ? `<li>Set by the system: ${escapeHtml(v.system)}</li>` : '',
+    v.earlier ? `<li>Comes from an earlier event: <code>^${escapeHtml(v.name)}</code></li>` : '',
     v.query ? `<li>Query parameter: <code>?${escapeHtml(v.name)}</code></li>` : '',
     `<li>${v.from ? `Comes from <b>${escapeHtml(v.from.text)}</b>${v.from.more ? ` +${v.from.more}` : ''}` : 'Comes from nowhere'}</li>`
   ].join('');
