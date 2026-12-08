@@ -13,3 +13,9 @@ export function readerSlice(state, asked) {
   const slices = readerSlices(state);
   return slices.find(s => s.id === asked) || slices[0] || null;
 }
+
+// "Chapter 2 · Joining a household": where the slice sits in the book's chapters (null for a slice in no chapter)
+export function readerChapterLine(state, slice) {
+  const chapter = state.chapters[slice?.chapterId];
+  return chapter ? `Chapter ${state.chapterOrder.indexOf(chapter.id) + 1} · ${chapter.name}` : null;
+}

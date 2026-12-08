@@ -12,6 +12,7 @@ import { initReferences } from './features/references/sheet.js';
 import { startUpdateBanner } from './features/updateBanner/updateBanner.js';   // feature: update-banner
 import { initBackNav, screenRendered } from './features/backNav/backNav.js';   // feature: back-nav
 import { screenOnShow, showChapterPage } from './ui/feed.js';   // feature: back-nav
+import { initViewPill } from './ui/viewSwitch.js';
 import { render as renderFeed, toggleDetailsView, setOverviewTab, showSliceOnBoard, getView, showLibrary, showBoard, showOutline, showDetails, showPad, showStart, showPreface, startReading, showSlicePage, leaveSlicePage, sliceOpenedFrom, wasInLibrary, isNewVisit, onRender, registerView, showView } from './ui/feed.js';
 import { pagesView } from './features/pages/view.js'; // feature: pages
 import { readerView } from './features/reader/view.js'; // feature: reader
@@ -474,6 +475,7 @@ async function init() {
     if (b) b.dataset.viewSwitch === 'board' ? showBoard() : b.dataset.viewSwitch === 'pad' ? showPad() : b.dataset.viewSwitch === 'outline' ? showOutline() : showView(b.dataset.viewSwitch);
   });
   document.querySelectorAll('.ov-tab').forEach(b => b.addEventListener('click', () => setOverviewTab(b.dataset.tab)));
+  initViewPill();
   initShareImage();
   initReferences();
   initShareLink();

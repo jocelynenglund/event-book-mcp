@@ -5551,3 +5551,21 @@ body.burger-open .fab, body.burger-open .fab-menu, body.burger-open .wn-pill, bo
   .view-switch button { min-width: 38px; }
   .ol-name:has(.ol-kebab) { overflow: visible; }   /* the kebab's hit area reaches past the name's box */
 }
+
+/* ═══════════ VIEW SWITCH ON A PHONE: the row of tabs is one pill (current view ▾) with a menu of every view (src/ui/viewSwitch.js) ═══════════ */
+.view-pill { display: none; }
+@media (max-width: 480px) {
+  body .header .view-switch, body:not(.library-mode) .header .view-switch { position: relative; padding: 0; border: none; background: none; overflow: visible; justify-self: start; min-width: 0; }
+  body .header .view-switch > button[data-view-switch] { display: none; }   /* more specific than a feature's own tab styles (the Reader's) */
+  .view-pill { display: block; }
+  body .header .vp-btn, .vp-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: 700 14px var(--font-body); cursor: pointer; white-space: nowrap; }
+  .vp-btn .vp-caret { font-size: 12px; color: var(--text-muted); }
+  .vp-icon svg { width: 18px; height: 18px; display: block; }
+  .vp-menu { position: absolute; left: 0; top: calc(100% + 4px); z-index: 60; min-width: 190px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+  .vp-menu[hidden] { display: none; }
+  .vp-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: none; border-radius: 9px; background: none; color: var(--text); font: 600 15px var(--font-body); text-align: left; cursor: pointer; }
+  .vp-item .vp-label { flex: 1; }
+  .vp-item[aria-checked="true"] { background: var(--accent); color: var(--accent-text); }
+  .vp-item:focus-visible, .vp-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .vp-item[aria-checked="true"]:focus-visible { outline-color: var(--text); }
+}

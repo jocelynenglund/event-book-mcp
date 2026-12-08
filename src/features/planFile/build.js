@@ -55,7 +55,7 @@ const flagError = (table, external, published, to, storage) => {
   return null;
 };
 // [{ name, table?, external?, published?, to? }] from the step's events; throws one line when something is off
-function eventSpecs(entries, shorthand = {}) {
+export function eventSpecs(entries, shorthand = {}) {
   const specs = list(entries).map(e => {
     if (typeof e === 'string') return { name: e };
     if (!isObj(e)) throw new Error('An event is a name or {name, table, external, published, to}');
@@ -94,12 +94,31 @@ function markEvent(id, { table, external, published, to, storage }) {
   if (external && !el?.external) es.appendEvent(es.EventTypes.ElementExternalSet, { elementId: id, external: true });
   if (published) c.setPublished(id, true, to || []);
 }
-const addEvents = (sliceId, specs) => specs.forEach(e => markEvent(c.addToSlice(sliceId, 'event', as('event', e.name)), e));
+export const addEvents = (sliceId, specs) => specs.forEach(e => markEvent(c.addToSlice(sliceId, 'event', as('event', e.name)), e));
 
 // The first thing wrong with a step's marks (table, external, published, list), as one line; null when fine
+// What each kind of step takes: a key valid for another kind but not read by this one would be dropped without a word
+const commonKeys = ['kind', 'name', 'description', 'fields', 'scenarios'];
+const kindKeys = {
+  do: [...commonKeys, 'screen', 'command', 'event', 'events', 'external', 'table', 'storage', 'published', 'to', 'screenFields'],
+  see: [...commonKeys, 'screen', 'readModel', 'list', 'event', 'events', 'external', 'table', 'storage', 'published', 'to', 'screenFields'],
+  auto: [...commonKeys, 'when', 'external', 'using', 'todo', 'processor', 'command', 'event', 'events', 'result'],
+};
+const kindHint = { do: 'screen?, command, event|events', see: 'readModel, screen?, event|events, list?', auto: 'when?, external?, using?, todo?, processor, command, event|events|result' };
+export function checkStepKeys(step) {
+  const kind = String(step.kind || '').toLowerCase();
+  if (!kindKeys[kind]) return null;
+  const ignored = Object.keys(step).filter(k => stepKeys.includes(k) && !kindKeys[kind].includes(k) && k !== 'list' && !(kind === 'auto' && ['table', 'storage', 'published', 'to'].includes(k)));   // those get their own message below
+  if (!ignored.length) return null;
+  return `${kind === 'auto' ? 'an' : 'a'} ${kind} step does not use ${ignored.join(', ')} (it would be dropped); ${kind === 'auto' ? 'an' : 'a'} ${kind} step takes ${kindHint[kind]}`;
+}
+
 export function checkStepMarks(step) {
   try {
     const kind = String(step.kind || '').toLowerCase();
+    const ignored = checkStepKeys(step);
+    if (ignored) return ignored;
+    if ([step.event, step.events, kind === 'auto' ? step.result : undefined].filter(v => v !== undefined).length > 1) return 'give the result as event, events or result, not both';
     if (step.list !== undefined && typeof step.list !== 'boolean') return 'list must be true or false';
     if (step.list && kind !== 'see') return 'list belongs on a see step (its read model)';
     if (kind === 'auto') {
@@ -108,7 +127,7 @@ export function checkStepMarks(step) {
       if (step.external !== undefined && typeof step.external !== 'boolean') return 'external must be true or false';
       if (step.published !== undefined || step.to !== undefined) return 'published does not say which event on an auto step: on an auto step, write the event as {name, published, to}';
       if (list(step.when).length > 1) return 'An auto step has one "when" event';
-      eventSpecs(step.when); eventSpecs(step.events || step.result);
+      eventSpecs(step.when); eventSpecs(step.events || step.event || step.result);
     } else eventSpecs(step.events || step.event, { table: step.table, external: step.external, published: step.published, to: step.to, storage: step.storage });
     return null;
   } catch (e) { return e.message; }
@@ -210,7 +229,7 @@ export function addStep(step, chId) {
 // When [event] using [read model] ⚙ [processor] does [command] → [result] (the outline's Auto). A translator (the Pad's automation note
 // that turns what it reads into an event of its own) has no command: its result events are all it makes.
 function addAutomation(step, chId) {
-  if (!step.processor || !(step.command || eventNames(step.events || step.result).length)) throw new Error('An Auto step needs a processor and a command (or the events it translates into)');
+  if (!step.processor || !(step.command || eventNames(step.events || step.event || step.result).length)) throw new Error('An Auto step needs a processor and a command (or the events it translates into)');
   const st = state();
   const [when] = eventSpecs(step.when, { external: step.external });
   let triggerId = when ? ol.findByName('event', when.name, st)?.id : null;
@@ -235,7 +254,7 @@ function addAutomation(step, chId) {
     if (step.todo && !known.todo) c.setTodo(known.id, true);
   }
   if (step.command) c.addToSlice(sliceId, 'command', as('command', step.command));
-  addEvents(sliceId, eventSpecs(step.events || step.result));
+  addEvents(sliceId, eventSpecs(step.events || step.event || step.result));
   if (triggerId) c.setTrigger(triggerId, procId, true);
   return sliceId;
 }

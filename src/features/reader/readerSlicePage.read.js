@@ -3,8 +3,9 @@
 // The left page: the slice's number (S3), what kind it is (State change, State view, Automation), its name, its story (the slice's description,
 // "No story yet" without one), its stickies in the order they read (a change top-down, a view the other way) each with its fields and an example value
 // (the first one a scenario of the slice gives that field; blank with none), and the page's number (the left page of a spread: 1, 3, 5…).
+// Its running head, small and muted at the top like a printed book's: the book's title ("Untitled book" with no name).
 // An empty book has no page: null.
-// -> { sliceId, ref, kind, name, story, stickies: [{ type, kind, name, fields: [{ name, example }] }], pageNumber } | null
+// -> { runningHead, sliceId, ref, kind, name, story, stickies: [{ type, kind, name, fields: [{ name, example }] }], pageNumber } | null
 // ===========================================
 
 import { getScenariosForSlice, sliceRef, sliceTitle } from '../../core/projections.js';
@@ -41,7 +42,7 @@ export function readerSlicePage(state, asked = null) {
     return { type: el.type, kind: elementLabel(el), name: el.name, fields: (el.properties || []).map(p => ({ name: p.name, example: examples[p.name] || '' })) };
   });
   return {
-    sliceId: slice.id, ref: sliceRef(state, slice.id), kind: sliceTypeLabels[slice.type] || slice.type, name: sliceTitle(slice, state),
+    runningHead: state.modelName || 'Untitled book', sliceId: slice.id, ref: sliceRef(state, slice.id), kind: sliceTypeLabels[slice.type] || slice.type, name: sliceTitle(slice, state),
     story: slice.description?.trim() || 'No story yet', stickies, pageNumber: at * 2 - 1
   };
 }

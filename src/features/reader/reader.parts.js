@@ -1,10 +1,13 @@
 // ===========================================
 // READER - The parts of the Reader screen, each drawn from its own view alone
 // Reader header (view: Reader Header): the book's title, the chapter and "k of n", with a thin line for how far through the book it is.
-// Reader slice page (view: Reader Slice Page): the left page: number and kind, name, story, the stickies in the order they read with their fields and
+// Reader slice page (view: Reader Slice Page): the left page: a running head (the book's title), number and kind, name, story, the stickies in the order they read with their fields and
 //   example values, a link to the slice on the Board, the page number. An empty book says there is nothing to read yet.
-// Reader scenarios (view: Reader Scenarios): the right page: each scenario's Given, When and Then; a refusal in an outlined chip, a view's rows as a table.
-// Reader chapter contents (view: Reader Chapter Contents): "In this chapter": its slices, a tap turns to one; the one being read is marked.
+// Reader scenarios (view: Reader Scenarios): the right page: a running head (the chapter), each scenario's Given, When and Then; a refusal in an outlined chip, a view's rows as a table.
+// Reader contents (view: Reader Contents): "Contents": every chapter ("2 · Joining a household", how many slices); the chapter being read is open on its
+//   slices with the one being read marked; a tap turns to a chapter's first slice or to a slice; a chapter with no slices is dimmed. It is the left
+//   column on a desk (a « folds it away; while it is away a slim » tab at the left edge brings it back: the same nav, drawn as the tab by the screen's
+//   data-contents) and the body of the sheet the header's Contents button opens on a phone.
 // Reader turn (view: Reader Turn): Previous and Next (a side's arrow on a phone held sideways); an end of the book is a dimmed button.
 // Nothing here reads the book. A root carries data-component and data-key.
 // ===========================================
@@ -13,22 +16,28 @@ const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 
 export const readerGlasses = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="14" r="3.5"></circle><circle cx="17.5" cy="14" r="3.5"></circle><path d="M10 14h4M3 13l2-6M21 13l-2-6"></path></svg>';
 
+const tocIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"></path></svg>';
+
 export function readerHeader(view) {
   return `<header class="rd-head" data-component="Reader header" data-key="header">
     <div class="rd-head-text"><div class="rd-title">${escapeHtml(view.bookTitle)}</div>${view.chapter ? `<div class="rd-chapter">${escapeHtml(view.chapter)}</div>` : ''}</div>
     ${view.position ? `<div class="rd-position">Slice ${escapeHtml(view.position)}</div>` : ''}
+    ${view.position ? `<button type="button" class="rd-contents-btn" data-reader="contents" aria-haspopup="dialog">${tocIcon}<span>Contents</span></button>` : ''}
     <div class="rd-progress" aria-hidden="true"><div class="rd-progress-bar" style="width:${Math.round(view.progress * 100)}%"></div></div>
   </header>`;
 }
 
 const fieldLine = f => `<div class="rd-field"><span class="rd-field-name">${escapeHtml(f.name)}</span> ${escapeHtml(f.example)}</div>`;
-const stickyNote = (s, i) => `${i ? '<div class="rd-flow" aria-hidden="true"></div>' : ''}
-      <div class="rd-note" data-type="${escapeHtml(s.type)}"><div class="rd-note-kind">${escapeHtml(s.kind)}</div><div class="rd-note-name">${escapeHtml(s.name)}</div>${s.fields.map(fieldLine).join('')}</div>`;
+// Each sticky after the first comes with the arrow that points to it, in one wrapper, so the two wrap onto a new row together
+const stickyNote = (s, i) => `<div class="rd-step">${i ? '<div class="rd-flow" aria-hidden="true"></div>' : ''}<div class="rd-note" data-type="${escapeHtml(s.type)}"><div class="rd-note-kind">${escapeHtml(s.kind)}</div><div class="rd-note-name">${escapeHtml(s.name)}</div>${s.fields.map(fieldLine).join('')}</div></div>`;
+
+const runningHead = text => `<div class="rd-runhead">${escapeHtml(text || '')}</div>`;
 
 export function readerSlicePage(view) {
   const mark = 'data-component="Reader slice page" data-key="page"';
   if (!view) return `<article class="rd-page rd-page-left" ${mark}><p class="rd-empty">Nothing to read yet · add a slice on the Board</p></article>`;
   return `<article class="rd-page rd-page-left" ${mark} data-slice="${escapeHtml(view.sliceId)}">
+    ${runningHead(view.runningHead)}
     <div class="rd-kicker">${escapeHtml(view.ref)} · ${escapeHtml(view.kind)}</div>
     <h1 class="rd-name">${escapeHtml(view.name)}</h1>
     <p class="rd-story">${escapeHtml(view.story)}</p>
@@ -52,22 +61,29 @@ function thenOf(t) {
 }
 
 export function readerScenarios(view) {
-  const items = view.map((x, i) => `<section class="rd-scn" data-scenario="${i}">
+  const items = view.items.map((x, i) => `<section class="rd-scn" data-scenario="${i}">
       <div class="rd-scn-name">${escapeHtml(x.name)}</div>
       <div class="rd-lbl">Given</div><div class="rd-body">${x.given.length ? x.given.map(g => `<div>${withValues('event', g)}</div>`).join('') : '<i class="rd-quiet">nothing yet</i>'}</div>
       ${x.when ? `<div class="rd-lbl">When</div><div class="rd-body">${withValues('command', x.when)}</div>` : ''}
       <div class="rd-lbl">Then</div><div class="rd-body">${thenOf(x.then)}</div>
     </section>`).join('');
   return `<article class="rd-page rd-page-right" data-component="Reader scenarios" data-key="scenarios" aria-label="Scenarios">
+    ${runningHead(view.runningHead)}
     <h2 class="rd-scn-head">Scenarios</h2>${items || '<p class="rd-quiet">No scenarios yet</p>'}
   </article>`;
 }
 
-export function readerChapterContents(view) {
+const slicesWord = n => (n ? `${n} slice${n === 1 ? '' : 's'}` : 'no slices yet');
+export function readerContents(view) {
   if (!view.length) return '';
-  return `<nav class="rd-toc" data-component="Reader chapter contents" data-key="contents" aria-label="In this chapter">
-    <div class="rd-toc-head">In this chapter</div>
-    ${view.map(s => `<button type="button" class="rd-toc-item" data-reader="go" data-slice="${escapeHtml(s.sliceId)}"${s.current ? ' aria-current="true"' : ''}><span class="rd-toc-ref">${escapeHtml(s.ref)}</span> ${escapeHtml(s.name)}</button>`).join('')}
+  const chapter = c => `<div class="rd-toc-chapter"${c.current ? ' data-current' : ''}>
+      <button type="button" class="rd-toc-chap" data-reader="go" data-slice="${escapeHtml(c.firstSliceId || '')}"${c.firstSliceId ? '' : ' disabled'} aria-expanded="${c.current}"><span class="rd-toc-chname">${c.number ? `${c.number} · ` : ''}${escapeHtml(c.name)}</span> <span class="rd-toc-count">${slicesWord(c.sliceCount)}</span></button>
+      ${c.current ? `<div class="rd-toc-slices">${c.slices.map(s => `<button type="button" class="rd-toc-item" data-reader="go" data-slice="${escapeHtml(s.sliceId)}"${s.current ? ' aria-current="true"' : ''}><span class="rd-toc-ref">${escapeHtml(s.ref)}</span> ${escapeHtml(s.name)}</button>`).join('')}</div>` : ''}
+    </div>`;
+  return `<nav class="rd-toc" data-component="Reader contents" data-key="contents" aria-label="Contents">
+    <div class="rd-toc-headrow"><div class="rd-toc-head">Contents</div><button type="button" class="rd-toc-hide" data-reader="hide-contents" aria-label="Hide contents">«</button></div>
+    <button type="button" class="rd-toc-show" data-reader="show-contents" aria-label="Show contents">»</button>
+    ${view.map(chapter).join('')}
   </nav>`;
 }
 

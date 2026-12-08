@@ -2,6 +2,7 @@
 // FEED - Orchestrator
 // ===========================================
 
+import { drawViewPill } from './viewSwitch.js';
 import { getEventCount, markOpened, getCurrentModelId } from '../core/eventStore.js';
 import { projectState, getOrderedSlices } from '../core/projections.js';
 import { doneChapterIds } from '../features/buildVersions/builtChapter.read.js';
@@ -312,8 +313,9 @@ export function render() {
     const on = b.dataset.viewSwitch === 'board' ? isBoard : b.dataset.viewSwitch === 'pad' ? isPad : extraViews.has(b.dataset.viewSwitch) ? isExtra && view === b.dataset.viewSwitch : isDetails && !isPad;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', String(on));
-    if (on && b.offsetWidth) { const sw = b.parentElement; if (sw.scrollWidth > sw.clientWidth) sw.scrollLeft = b.offsetLeft - (sw.clientWidth - b.offsetWidth) / 2; }   // a narrow phone's switch scrolls: keep the lit tab in view
   });
+  // On a phone the tabs are one pill with a menu (styles.css), drawn from the same tabs
+  drawViewPill([...document.querySelectorAll('[data-view-switch]')].filter(b => !b.hidden).map(b => ({ id: b.dataset.viewSwitch, label: b.textContent.trim(), icon: extraViews.get(b.dataset.viewSwitch)?.icon || '', on: b.classList.contains('on') })));
   // The trace strip belongs to the board and the Outline: they draw it (or leave it hidden)
   hideTraceStrip();
   if (isBoard) lit ? renderRead() : renderBoard();

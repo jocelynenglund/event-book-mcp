@@ -6,14 +6,12 @@
 // -> { bookTitle, chapter | null, position | null, progress }
 // ===========================================
 
-import { readerSlices, readerSlice } from './reader.rules.js';
+import { readerSlices, readerSlice, readerChapterLine } from './reader.rules.js';
 
 export function readerHeader(state, asked = null) {
   const bookTitle = state.modelName || 'Untitled book';
   const slice = readerSlice(state, asked);
   if (!slice) return { bookTitle, chapter: null, position: null, progress: 0 };
   const all = readerSlices(state), at = all.findIndex(s => s.id === slice.id) + 1;
-  const chapter = state.chapters[slice.chapterId];
-  const number = chapter ? state.chapterOrder.indexOf(chapter.id) + 1 : 0;
-  return { bookTitle, chapter: chapter ? `Chapter ${number} · ${chapter.name}` : null, position: `${at} of ${all.length}`, progress: at / all.length };
+  return { bookTitle, chapter: readerChapterLine(state, slice), position: `${at} of ${all.length}`, progress: at / all.length };
 }
