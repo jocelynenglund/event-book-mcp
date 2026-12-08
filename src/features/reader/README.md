@@ -2,10 +2,10 @@
 
 The book read **one slice at a time, like pages**: the fifth entry of the view switch (and ☰), with a glasses icon. The left page is the slice (its number
 and kind, name, story, and its stickies in the order they read with their fields and example values); the right page its scenarios (Given, When, Then; a
-refusal as "Refused: <reason>", a list view's rows as a small table). "In this chapter" sits at the left on a desk, Previous / Next (or ← →, or a
+refusal as "Refused: <reason>", a list view's rows as a small table). "Contents" (every chapter, the one being read opened on its slices) sits at the left on a desk and, on a phone, behind a Contents button in the header, Previous / Next (or ← →, or a
 sideways swipe) turn the page in book order across chapters. Plan: "Reader: read a book one slice at a time, like pages" (m_mxdcwoqoy2cec).
 
-- **Desktop**: an open book, two pages, contents beside it, a progress line under the header, Previous / Next below.
+- **Desktop**: an open book, two pages, contents beside it (a « folds them away, a » tab or the Contents button brings them back; remembered per device in `eventpad_reader_contents`), a progress line under the header, Previous / Next below.
 - **Phone upright** (up to 640 px wide): one column, the slice then its scenarios, Previous / Next in a bar at the bottom.
 - **Phone sideways** (landscape, up to 520 px high): the two pages, ‹ and › at the edges.
 - **Read only**: nothing here edits. "↗ On the Board" shows the slice on the Board. Every slice is shown (folds and filters of the Board do not apply).

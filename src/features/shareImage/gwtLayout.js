@@ -5,12 +5,12 @@
 // Jocelyn, 2026-11-28: the picture's scenarios were squished into narrow cards with values run together as { key: value, … }.
 // ===========================================
 
-export const GWT_CARD = { pad: 12, nameLine: 19, labelH: 12, labelGap: 8, chipLine: 17, valueLine: 16, swatch: 10, indent: 16, maxValues: 6, maxValueLines: 3 };
+export const GWT_CARD = { pad: 12, nameLine: 19, labelH: 12, labelGap: 8, chipLine: 17, valueLine: 16, swatch: 10, indent: 16, maxValues: 40, maxValueLines: 12, maxKeyLines: 4 };
 
 // One column of full-width cards for a few scenarios (up to 3), two for more; a portrait picture is always one column
 export const scenarioColumns = (count, portrait = false) => (portrait || count <= 3 ? 1 : 2);
 
-// The values a chip shows: the first few, then "+N more"
+// The values a chip shows: all of them; only a step with more than maxValues (a safety cap against giant pictures) gets "+N more"
 export function valueRows(vals, max = GWT_CARD.maxValues) {
   const list = vals || [];
   return { rows: list.slice(0, max), more: Math.max(0, list.length - max) };
@@ -64,14 +64,14 @@ export function measureScenarioCard(ctx, scn, { width, showValues = false, wrap,
       const { rows, more } = valueRows(e.vals);
       if (!rows.length) return;
       ctx.font = `500 11.5px ${mono}`;
-      const keyW = Math.min(Math.max(...rows.map(r => ctx.measureText(r.k).width)) + 12, (inner - G.indent) * 0.42);
+      const keyW = Math.min(Math.max(...rows.map(r => ctx.measureText(r.k).width)) + 12, (inner - G.indent) * 0.5);
       rows.forEach(r => {
         ctx.font = `500 11.5px ${mono}`;
-        const key = wrap(ctx, r.k, keyW - 8, 1)[0];
+        const keys = wrap(ctx, r.k, keyW - 8, G.maxKeyLines);
         ctx.font = `500 13px ${body}`;
         const vl = wrap(ctx, r.v, inner - G.indent - keyW, G.maxValueLines);
-        items.push({ kind: 'value', y, key, keyW, lines: vl });
-        y += vl.length * G.valueLine;
+        items.push({ kind: 'value', y, key: keys[0], keys, keyW, lines: vl });
+        y += Math.max(vl.length, keys.length) * G.valueLine;
       });
       if (more) { items.push({ kind: 'more', y, text: `+${more} more` }); y += G.valueLine; }
       y += 3;

@@ -530,7 +530,7 @@ function drawGwt(ctx, m, x, y, tilt, t) {
       it.lines.forEach((w, i) => ctx.fillText(w, G.pad + G.swatch + 6, it.y + i * G.chipLine));
     } else if (it.kind === 'value') {
       ctx.fillStyle = muted; ctx.font = `500 11.5px ${MONO}`;
-      ctx.fillText(it.key, G.pad + G.indent, it.y + 1);
+      (it.keys || [it.key]).forEach((k, i) => ctx.fillText(k, G.pad + G.indent, it.y + 1 + i * G.valueLine));
       ctx.fillStyle = ink; ctx.font = `500 13px ${BODY}`;
       it.lines.forEach((w, i) => ctx.fillText(w, G.pad + G.indent + it.keyW, it.y + i * G.valueLine));
     } else if (it.kind === 'more') {

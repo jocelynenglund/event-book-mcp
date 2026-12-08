@@ -8,19 +8,30 @@
 // slice on show to each view as a query, and feed.js hands it the one replay of the book per draw.
 // ===========================================
 
+import { hideAllSheets } from '../../ui/sheets.js';
+import { openBoardSheet } from '../board/sheets/shared.js';
 import { updateSaveChip, updateCheckoutBanner } from '../sync/view.js';
 import { getCurrentModelId } from '../../core/eventStore.js';
 import { render, getView, onSliceOpened, showSliceOnBoard } from '../../ui/feed.js';
 import { readerHeader as header } from './readerHeader.read.js';
 import { readerSlicePage as slicePage } from './readerSlicePage.read.js';
 import { readerScenarios as scenarios } from './readerScenarios.read.js';
-import { readerChapterContents as contents } from './readerChapterContents.read.js';
+import { readerContents as contents } from './readerContents.read.js';
 import { readerTurn as turn } from './readerTurn.read.js';
-import { readerHeader as drawHeader, readerSlicePage as drawSlicePage, readerScenarios as drawScenarios, readerChapterContents as drawContents, readerTurn as drawTurn, readerGlasses } from './reader.parts.js';
+import { readerHeader as drawHeader, readerSlicePage as drawSlicePage, readerScenarios as drawScenarios, readerContents as drawContents, readerTurn as drawTurn, readerGlasses } from './reader.parts.js';
 import { readerCss } from './reader.styles.js';
 
 const SWIPE_MIN = 60;   // px sideways before a swipe turns the page
 let on = { model: null, slice: null };   // the slice on show, in this book
+let drawn = null;                         // the replay the last draw was given: the Contents sheet is drawn from it too
+
+const CONTENTS_KEY = 'eventpad_reader_contents';   // 'hidden' | 'shown' (default shown): this device's choice for the desk's left column
+const deskWide = () => matchMedia('(min-width: 901px) and (not ((orientation: landscape) and (max-height: 520px)))').matches;
+const contentsHidden = () => { try { return localStorage.getItem(CONTENTS_KEY) === 'hidden'; } catch (e) { return false; } };
+const setContents = hidden => {
+  try { localStorage.setItem(CONTENTS_KEY, hidden ? 'hidden' : 'shown'); } catch (e) { /* just this time */ }
+  box()?.setAttribute('data-contents', hidden ? 'hidden' : 'shown');
+};
 
 const box = () => document.getElementById('readerView');
 const asked = () => (on.model === getCurrentModelId() ? on.slice : null);
@@ -37,6 +48,7 @@ export function renderReader(state) {
   const root = box();
   if (!root) return;
   const at = asked();
+  drawn = state;
   const page = slicePage(state, at);
   root.innerHTML = page
     ? `${drawHeader(header(state, at))}
@@ -46,20 +58,45 @@ export function renderReader(state) {
       </div>
       ${drawTurn(turn(state, at))}`
     : `${drawHeader(header(state, at))}<div class="rd-main"><div class="rd-spread">${drawSlicePage(page)}</div></div>`;
+  keepChapterInView(root.querySelector('.rd-toc'));
 }
+
+// A long book's contents scroll on their own: the chapter being read stays in view
+function keepChapterInView(toc) {
+  const here = toc?.querySelector('[data-current]');
+  if (!here || !toc.clientHeight) return;
+  const t = toc.getBoundingClientRect(), h = here.getBoundingClientRect();
+  if (h.top < t.top || h.bottom > t.bottom) toc.scrollTop += h.top - t.top - 8;
+}
+
+// The Contents sheet (a phone's way to the same list): the shared sheet, the same component; a tap turns the page and closes it
+const openContents = () => {
+  if (!drawn) return;
+  openBoardSheet(`<div class="rd-sheet">${drawContents(contents(drawn, asked()))}</div>`);
+};
 
 const typing = el => !!el?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
 
 function initReader() {
   const root = box();
   if (!root) return;
+  root.setAttribute('data-contents', contentsHidden() ? 'hidden' : 'shown');
   // What the slice page shows when it is opened from elsewhere: the Reader starts where it was last
   onSliceOpened(slice => { on = { model: getCurrentModelId(), slice }; });
   root.addEventListener('click', e => {
     const t = e.target.closest('[data-reader]');
     if (!t || t.disabled) return;
-    if (t.dataset.reader === 'board') showSliceOnBoard(t.dataset.slice);
+    if (t.dataset.reader === 'hide-contents') setContents(true);
+    else if (t.dataset.reader === 'show-contents') setContents(false);
+    else if (t.dataset.reader === 'board') showSliceOnBoard(t.dataset.slice);
+    else if (t.dataset.reader === 'contents') { if (deskWide() && contentsHidden()) setContents(false); else openContents(); }
     else if (t.dataset.slice) goTo(t.dataset.slice);
+  });
+  document.getElementById('boardSheetContent')?.addEventListener('click', e => {
+    const t = e.target.closest('.rd-sheet [data-reader="go"]');
+    if (!t || t.disabled || !t.dataset.slice) return;
+    hideAllSheets();
+    goTo(t.dataset.slice);
   });
   // ← → turn the page (not while typing, and not with a modifier: those are the browser's)
   document.addEventListener('keydown', e => {

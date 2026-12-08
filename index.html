@@ -55,7 +55,7 @@
       <div class="title-row"><button class="title-more" id="titleMore" aria-label="Name &amp; description" hidden>⋮</button><button class="model-title" id="modelTitle">Untitled model</button><button class="title-share" id="shareBtn" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </div>
     <div class="header-actions">
-      <div class="view-switch" id="detailsBtn" role="group" aria-label="View"><button data-view-switch="board" aria-pressed="true">Board</button><button data-view-switch="outline" aria-pressed="false">Outline</button><button data-view-switch="pad" aria-pressed="false">Pad</button></div>
+      <div class="view-switch" id="detailsBtn" role="group" aria-label="View"><span id="viewPill" class="view-pill"></span><button data-view-switch="board" aria-pressed="true">Board</button><button data-view-switch="outline" aria-pressed="false">Outline</button><button data-view-switch="pad" aria-pressed="false">Pad</button></div>
       <span id="homeNewSlot"></span><!-- feature: home: ＋ New, drawn by the home page while the Bookshelves are showing -->
       <div class="burger-menu">
         <span id="syAccount"></span><!-- feature: sync: drawn by sync/view.js -->
@@ -259,6 +259,7 @@
         <li>Add Given / When / Then scenarios; the GWT lane under the events shows them.</li>
         <li>Share the whole model, one chapter, or 4:5 slides for a carousel.</li>
         <li>Keep the model as text next to your code: ☰ → Import model.md and Export → model.md read and write the plain-text event model, <a href="https://adventvibes.itsybit.se/event-model.md" target="_blank" rel="noopener">adventvibes.itsybit.se/event-model.md</a>.</li><!-- feature: model-md -->
+        <li>Model with your AI agent: the Event Book MCP server lets Claude Code, Claude Desktop or Cursor build a book with you while you watch it live. Set it up from <a href="https://github.com/jocelynenglund/event-book-mcp" target="_blank" rel="noopener">github.com/jocelynenglund/event-book-mcp</a>.</li>
         <li>Install it from your browser's menu to keep it on your home screen.</li>
       </ul>
 
