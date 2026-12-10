@@ -3195,6 +3195,8 @@ body.neat { --font-display: var(--font-body); --font-mono: var(--font-body); }
 body:not(.board-mode) #boardOverlay { display: none; }
 #boardOverlay .bo-row { position: relative; height: 20px; }
 #boardOverlay .bo-slice { font-weight: 600; }
+#boardOverlay .bo-parts { background: var(--part-ink, #4f3d29); color: var(--c-fg-f6ecd6); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; }
+#boardOverlay .bo-chapters { font-weight: 700; border-bottom: 1px solid var(--hair); }
 #boardOverlay .bo-chapter { font-style: normal; font-weight: 400; color: var(--text-muted); }
 #boardOverlay span { position: absolute; top: 0; padding: 1px 6px 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 
@@ -3575,6 +3577,12 @@ body.library-mode .lb-jump { top: calc(var(--header-h, 56px) + var(--lb-head-h, 
 .pf-title { margin: 8px 0 14px; font: 700 26px/1.2 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
 .pf-rule { width: 44px; height: 3px; border-radius: 2px; background: var(--c-bg-9b2335); margin: 0 0 18px; }
 .pf-text { margin: 0 0 22px; font-size: 17px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.pf-md { white-space: normal; }
+.pf-md p, .pf-md ul, .pf-md ol { margin: 0 0 .7em; }
+.pf-md ul, .pf-md ol { padding-left: 1.4em; }
+.pf-md .md-h { margin: .9em 0 .3em; font: 700 1em/1.3 var(--font-body); }
+.pf-md code { font: 500 .9em ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 5px; border-radius: 5px; background: var(--surface); border: 1px solid var(--border); }
+.pf-md a { color: var(--accent); text-decoration: underline; }
 .pf-start { display: block; width: 100%; min-height: 48px; margin-top: 8px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-text); font: 700 16px var(--font-body); cursor: pointer; }
 
 /* ═══════════ PROP UP: a book turned cover out on a little brass stand, first in its shelf ═══════════ */
@@ -3862,7 +3870,7 @@ body.read-only .lt-sugg-bar { display: none; }
 /* ═══════════ PARTS AND ARRANGING: DIVIDER TABS, SLIVERS, DRAGGING ═══════════ */
 /* A part's divider tab: dark walnut, sticking up over the part's chapters, with a rule of the same colour under it
    across the whole part. No colour per part. The chapters leave room for it (48px above their headers and spines). */
-.board { --part-ink: #4f3d29; --part-tab-top: 48px; }
+.board { --part-ink: #4f3d29; --part-tab-top: 58px; }
 .board.has-parts .bd-chapter, .board.has-parts .bd-spine { margin-top: var(--part-tab-top); }
 .bd-part-tab {
   align-self: start; z-index: 2; box-sizing: border-box; min-width: 0; display: flex;
@@ -3872,6 +3880,7 @@ body.read-only .lt-sugg-bar { display: none; }
   display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; box-sizing: border-box;
   padding: 7px 14px; border-radius: 8px 8px 0 0; background: var(--part-ink); color: var(--c-fg-f6ecd6);
 }
+.bd-part-tab-label { position: sticky; left: 30px; }   /* the tab's name holds at the left edge while the part is on screen */
 .bd-part-tab-fold {
   flex-shrink: 0; width: 22px; height: 22px; padding: 0; border-radius: 50%; cursor: pointer;
   background: var(--c-bg-ffffff-a014); border: 1px solid rgba(255, 255, 255, 0.3); color: inherit;
@@ -3879,19 +3888,30 @@ body.read-only .lt-sugg-bar { display: none; }
 }
 .bd-part-tab-name {
   min-width: 0; padding: 0; cursor: pointer; color: inherit; background: none; border: none; text-align: left;
-  font: 700 13px/18px var(--font-body); letter-spacing: 0.12em; text-transform: uppercase;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 700 13px/16px var(--font-body); letter-spacing: 0.12em; text-transform: uppercase;
+  /* a long name wraps to two lines, then ends in … (the title says it all) */
+  white-space: normal; overflow-wrap: anywhere; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
+/* the counts go first when the tab is short of room */
+.bd-part-tab { container-type: inline-size; }
+@container (max-width: 230px) { .bd-part-tab-counts { display: none; } }
 .bd-part-tab-counts { flex-shrink: 0; white-space: nowrap; font: 500 10px var(--font-mono); letter-spacing: 0.04em; opacity: 0.7; }
 @media (max-width: 600px) { .bd-part-tab-name { font-size: 12px; } }
 @media (max-width: 389px) { .bd-part-tab-counts { display: none; } }
 /* A folded part: one thin sliver of a spine under the tab, with a crimson head band */
 .bd-part-sliver {
-  scroll-snap-align: start; position: relative; box-sizing: border-box; justify-self: start; align-self: stretch;
-  width: 9px; margin: var(--part-tab-top) 0 8px 8px;
+  scroll-snap-align: start; position: relative; box-sizing: border-box; align-self: stretch;
+  width: 30px; justify-self: center; margin: var(--part-tab-top) 0 8px;
   border-radius: 2px 4px 4px 2px; border: 1px solid var(--c-bd-c9b493);
   background: linear-gradient(90deg, var(--c-bg-d6c3a2) 0%, var(--c-bg-ead9bb) 40%, var(--c-bg-d3bf9c) 100%);
   box-shadow: 2px 3px 6px -4px rgba(80, 55, 20, 0.5);
+}
+.bd-part-tab.folded .bd-part-tab-label { padding: 7px 5px; gap: 0; }
+.bd-part-sliver-name {
+  position: absolute; inset: 26px 0 8px; padding: 0; background: none; border: none; cursor: pointer; color: var(--part-ink);
+  writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 700 12px/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase;
 }
 .bd-part-sliver::before {
   content: ''; position: absolute; top: 7px; left: -1px; right: -1px; height: 14px; border-radius: 2px;
