@@ -1376,7 +1376,7 @@ const tools = [
       if (sketch && kind === 'literature') throw new Error('A literature book has no Pad: sketch is for event models');
       return `Opened new ${kind === 'literature' ? 'literature book' : 'model'} "${name}".${sketch ? `\nSketch first. Pad: ${openLive('pad', true)}\nFill the Pad with pad_add_notes (frames of notes), let the person look and rearrange, then pad_make_chapter.` : ''}`;
     } },
-  { name: 'edit_model', edits: true, description: 'kind: "literature" turns an outline with no stickies or scenarios into a literature book (Read / Outline). Rename the open model, replace its description (what it is: on its card, in the catalog, on the shared image), its preface (why it is being written: the first page the first time it is opened; a book without one shows its description) or set its tags (the whole set each time: leave one out to remove it; tidied to lower case, no repeats, at most 8, each up to 24 letters; [] clears them). A published book (a build book) takes a description, preface and tags, not a new name.',
+  { name: 'edit_model', edits: true, description: 'kind: "literature" turns an outline with no stickies or scenarios into a literature book (Read / Outline). Rename the open model, replace its description (what it is: on its card, in the catalog, on the shared image), its preface, the goal (why it is being written: the first page the first time it is opened; a book without one shows its description; it takes Markdown: paragraphs on blank lines, - or 1. lists, # small headings, **bold**, *italic*, `code`, [text](https://...) links; no raw HTML) or set its tags (the whole set each time: leave one out to remove it; tidied to lower case, no repeats, at most 8, each up to 24 letters; [] clears them). A published book (a build book) takes a description, preface and tags, not a new name.',
     inputSchema: { type: 'object', properties: { name: S, description: S, preface: S, tags: { type: 'array', items: S }, kind: { type: 'string', enum: ['literature'] } } },
     run: ({ name, description, preface, tags, kind }) => {
       if (!name && description === undefined && preface === undefined && tags === undefined && !kind) throw new Error('Give a name, a description, a preface, tags, a kind or any of them');
@@ -1974,7 +1974,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.39.0' },
+      serverInfo: { name: 'eventpad', version: '0.40.0' },
       instructions: 'Start: call introduce {model} first, so Jocelyn sees which model is working (shown on loans, the press and edits). Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
   }
   if (method === 'ping') return reply(id, {});

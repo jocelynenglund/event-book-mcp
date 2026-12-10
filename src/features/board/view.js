@@ -188,17 +188,31 @@ function pinHeads(board) {
   if (!past) return;
   ov.style.cssText = `top:${r.top}px;left:${r.left}px;width:${board.clientWidth}px`;
   const lane = 26, w = board.clientWidth;
-  const chapters = [...board.querySelectorAll('.bd-chapter')].map(el => ({ b: el.getBoundingClientRect(), name: el.querySelector('.bd-chapter-name')?.textContent || '', named: false }));
+  // A label sits at the left edge of what is on screen of its span, and stops at the span's end
+  const span = (b, html, cls) => {
+    const x0 = Math.max(b.left - r.left, lane), x1 = Math.min(b.right - r.left, w);
+    return x1 - x0 <= 24 ? '' : `<span class="${cls}" style="left:${x0}px;width:${x1 - x0}px">${html}</span>`;
+  };
+  // Part, chapter and slice names each keep their own row, stacked in that order; on a phone or a screen too short for them
+  // (a quarter of its height at most) only the slice row stays, led by its chapter's name as before
+  const rowH = 20, parts = [...board.querySelectorAll('.bd-part-tab:not(.folded)')], chapterEls = [...board.querySelectorAll('.bd-chapter')];
+  const rows = (parts.length ? 1 : 0) + (chapterEls.length ? 1 : 0) + 1;
+  const stacked = rows > 1 && window.innerWidth > 600 && rows * rowH <= window.innerHeight / 4;
+  const chapters = chapterEls.map(el => ({ el, b: el.getBoundingClientRect(), name: el.querySelector('.bd-chapter-name')?.textContent || '', named: false }));
   const slices = [...board.querySelectorAll('.bd-head')].map(el => {
     const b = el.getBoundingClientRect();
     const x0 = Math.max(b.left - r.left, lane), x1 = Math.min(b.right - r.left, w);
     if (x1 - x0 <= 24) return '';
     const mid = (b.left + b.right) / 2;
-    const ch = chapters.find(c => !c.named && mid >= c.b.left && mid <= c.b.right);
+    const ch = stacked ? null : chapters.find(c => !c.named && mid >= c.b.left && mid <= c.b.right);
     if (ch) ch.named = true;
     return `<span class="bo-slice" style="left:${x0}px;width:${x1 - x0}px">${ch ? `<i class="bo-chapter">${escapeHtml(ch.name)} ›</i> ` : ''}${escapeHtml(el.querySelector('.bd-head-text')?.textContent || '')}</span>`;
   });
-  ov.innerHTML = `<div class="bo-row">${slices.join('')}</div>`;
+  const rowsHtml = [];
+  if (stacked && parts.length) rowsHtml.push(`<div class="bo-row bo-parts">${parts.map(el => span(el.getBoundingClientRect(), escapeHtml(el.querySelector('.bd-part-tab-name')?.textContent || ''), 'bo-part')).join('')}</div>`);
+  if (stacked && chapterEls.length) rowsHtml.push(`<div class="bo-row bo-chapters">${chapters.map(c => span(c.b, `${escapeHtml(c.name)} ›`, 'bo-chapter-name')).join('')}</div>`);
+  rowsHtml.push(`<div class="bo-row">${slices.join('')}</div>`);
+  ov.innerHTML = rowsHtml.join('');
 }
 let pinning = false;
 function onBoardScroll(e) {
@@ -237,7 +251,7 @@ function aimNameTip(e) {
 }
 
 // The gap before each part, a folded part's sliver, and what the tab's column loses to its margins (CSS .bd-part-tab)
-const PART_GAP = '26px', SLIVER_W = '25px', TAB_MARGINS = 18;
+const PART_GAP = '26px', SLIVER_W = '50px', TAB_MARGINS = 18, MIN_TAB = 110;
 
 export function renderBoard() {
   updateCheckoutBanner();
@@ -274,7 +288,8 @@ export function renderBoard() {
   let open = null;
   const endPart = () => {
     if (!open) return;
-    fitTabTrack(widths, open.from, open.tab.minWidth + TAB_MARGINS);
+    // the tab never widens the part past its chapters: it needs room for the ‹ and a few letters, and the name wraps and cuts to fit
+    fitTabTrack(widths, open.from, Math.min(open.tab.minWidth, MIN_TAB) + TAB_MARGINS);
     col = widths.length + 1;
     html += partTab(open.tab, { col: open.col, span: widths.length - open.from, draggable });
     open = null;

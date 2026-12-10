@@ -116,6 +116,7 @@ function saveMakeSlice(root) {
 export function outlineGoalsClick(e) {
   const t = e.target.closest('[data-goals-action]');
   if (!t || t.disabled) return;
+  if (e.target.closest('a[href]')) return;   // a link in the goal opens; it does not edit
   const a = t.dataset.goalsAction;
   if (a === 'edit-goal') openModelNameSheet();
   else if (a === 'add-criterion') openCriterion(null);

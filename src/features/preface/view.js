@@ -5,6 +5,7 @@
 import { projectState } from '../../core/projections.js';
 import { getCurrentModelId } from '../../core/eventStore.js';
 import { escapeHtml } from '../board/view.js';
+import { renderMarkdown } from '../../core/markdown.js';
 import { prefaceOf, prefaceSeen, markPrefaceSeen } from './rules.js';
 
 export function renderPreface() {
@@ -19,7 +20,7 @@ export function renderPreface() {
       <div class="pf-kicker">Preface</div>
       <h2 class="pf-title">${escapeHtml(p.title)}</h2>
       <div class="pf-rule" aria-hidden="true"></div>
-      <p class="pf-text">${escapeHtml(p.preface)}</p>
+      <div class="pf-text pf-md">${renderMarkdown(p.preface)}</div>
       ${p.tags.length ? `<div class="pf-tags">${p.tags.map(t => `<span class="pf-tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
       <button class="pf-start" data-preface-action="start">Start reading</button>
     </article>`;

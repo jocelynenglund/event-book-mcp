@@ -13,6 +13,19 @@ const CSS = `
 .og-oneline { display: block; width: 100%; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--text-muted); text-align: left; cursor: pointer;
   font: 400 15px/1.4 var(--font-body); overflow-wrap: anywhere; }
 p.og-goal-text, p.og-oneline { cursor: default; }
+.og-md { max-width: 70ch; overflow-wrap: anywhere; }
+.og-md.og-tap { cursor: pointer; }
+.og-md[data-length="long"] { font-weight: 400; }
+.og-md > :first-child { margin-top: 0; }
+.og-md > :last-child { margin-bottom: 0; }
+.og-md p { margin: 0 0 .6em; }
+.og-md ul, .og-md ol { margin: 0 0 .6em; padding-left: 1.4em; }
+.og-md li { margin: 0 0 .25em; }
+.og-md .md-h { margin: .8em 0 .25em; font: 700 1em/1.3 var(--font-body); }
+.og-md strong { font-weight: 700; }
+.og-md code { font: 500 .9em ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 5px; border-radius: 5px; background: var(--surface); border: 1px solid var(--border); }
+.og-md a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.og-edit-goal { margin: 4px 0 0; padding: 2px 0; border: 0; background: none; color: var(--text-muted); font: 600 12px var(--font-body); cursor: pointer; text-decoration: underline; }
 .og-ask { color: var(--text-muted); font-weight: 400; font-style: italic; }
 .og-goal-text.og-ask { font-size: 18px; }
 .og-pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
