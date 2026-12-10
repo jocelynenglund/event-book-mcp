@@ -636,7 +636,7 @@ async function cloudShelves() {
 
 // Pull a server shelf into the local store (the same model again if it was pulled before).
 // edit: check it out to this agent and hold it; refused while another device holds it.
-async function pull(serverId, edit = false) {
+async function pull(serverId, edit = false, quiet = false) {
   const p = modelPath(serverId);
   const r = await api('GET', `${p}/events?after=0`);
   const d = lib.decideOpen(r.holder, edit);
@@ -662,6 +662,7 @@ async function pull(serverId, edit = false) {
   const head = d.mode === 'edit'
     ? '☁ Checked out to you from the library: edits go up as you make them. close_model checks it in (so does 15 minutes without a tool call); the phone can take it back.'
     : `☁ Pulled from the library, read-only (open_model {edit:true} to edit).${holder && !holder.you ? `\n(Checked out on ${holder.deviceName}: it can be opened for editing once it's checked in on the phone.)` : ''}`;
+  if (quiet) return `${d.mode === 'edit' ? '☁ Checked out to you' : '☁ Opened read only'}: ${state().modelName || 'Untitled model'} (${bookLink(serverId)})${d.mode === 'edit' ? '. close_model checks it in.' : holder && !holder.you ? `. Checked out on ${holder.deviceName}.` : '.'}`;
   return `${head}\n${outline()}`;
 }
 
@@ -697,13 +698,19 @@ async function closeModel() {
 
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-// A file under the home folder, as ☰ → Import takes it: a new local model, opened
-function importFile({ path: p }) {
+// A file's real path, only when it is under the home folder (import_file and add_scenarios {path} share the rule)
+function homeFile(p, what) {
   const home = os.homedir();
   const full = path.resolve(String(p).replace(/^~(?=$|\/)/, home));
   let real;
   try { real = fs.realpathSync(full); } catch (e) { throw new Error(`No such file: ${p}`); }
-  if (!real.startsWith(home + path.sep)) throw new Error('Only files under the home folder can be imported');
+  if (!real.startsWith(home + path.sep)) throw new Error(`Only files under the home folder can be ${what}`);
+  return real;
+}
+
+// A file under the home folder, as ☰ → Import takes it: a new local model, opened
+function importFile({ path: p }) {
+  const real = homeFile(p, 'imported');
   let json;
   try { json = JSON.parse(fs.readFileSync(real, 'utf8')); } catch (e) { throw new Error('not an Event Book model or test export (not JSON)'); }
   const file = path.basename(real);
@@ -780,7 +787,7 @@ async function pressQueueTool() {
 
 // outline_article: a new book whose chapters are the sections and whose slices are the points (a
 // claim, the thought behind it, its sources marked public or private). No stickies: points are prose.
-function outlineArticleTool({ title, standfirst, sections }) {
+function outlineArticleTool({ title, standfirst, sections, quiet }) {
   const points = (sections || []).flatMap(x => x.points || []);
   if (!String(title || '').trim() || !points.length) throw new Error('An article needs a title and at least one point');
   es.createModel();
@@ -797,17 +804,17 @@ function outlineArticleTool({ title, standfirst, sections }) {
       if (text) c.describeSlice(s, text);
     }
   }
-  return `Outlined "${title}": ${count(sections.length, 'section')}, ${count(points.length, 'point')}. keep_model puts it in the library; the person approves the structure (☰ ⋮ → Approve structure) before write_paragraphs.\n${outline()}`;
+  return `Outlined "${title}": ${count(sections.length, 'section')}, ${count(points.length, 'point')}. keep_model puts it in the library; the person approves the structure (☰ ⋮ → Approve structure) before write_paragraphs.${quiet ? '' : `\n${outline()}`}`;
 }
 
 // import_draft: her Markdown becomes a literature book of its own
-function importDraftTool({ markdown, title, author }) {
+function importDraftTool({ markdown, title, author, quiet }) {
   const before = es.getCurrentModelId();
   const id = es.createModel();
   const why = lit.importDraft({ markdown, title: title || null, author: author || process.env.EVENTPAD_AUTHOR || null });
   if (why) { es.deleteModel(id); es.openModel(before); throw new Error(why); }
   const st = state();
-  return `Imported "${st.modelName}" as a literature book: ${count(Object.keys(st.slices).length, 'paragraph')}, ${count(Object.keys(st.sentences).length, 'sentence')}, ${count(st.chapterOrder.length, 'chapter')}. keep_model puts it in the library; outline reads it back.\n${outline()}`;
+  return `Imported "${st.modelName}" as a literature book: ${count(Object.keys(st.slices).length, 'paragraph')}, ${count(Object.keys(st.sentences).length, 'sentence')}, ${count(st.chapterOrder.length, 'chapter')}. keep_model puts it in the library; outline reads it back.${quiet ? '' : `\n${outline()}`}`;
 }
 
 // write_paragraphs: round two, a point's text (only once she has approved the structure)
@@ -1344,23 +1351,23 @@ const tools = [
       const [cloud, problem] = await cloudShelves();
       return lib.libraryLines(local, cloud) + (problem ? `\n☁ ${problem}` : '');
     } },
-  { name: 'open_model', description: 'Open a model by name or id; later tools work on it. A ☁ shelf (id=cloud:<id>, or a model kept in the library) is pulled fresh from the server, read-only. edit:true checks it out to you (refused while the phone has it): your edits go up to the library as you make them, until close_model (or 15 minutes without a tool call). The person can take it back from the phone; then edits are refused.',
-    inputSchema: { type: 'object', properties: { model: S, edit: { type: 'boolean' } }, required: ['model'] },
-    run: async ({ model, edit = false }) => {
+  { name: 'open_model', description: 'quiet:true replies with just the one status line (opened / checked out to you / read only, and the book link), no outline: do everything else the same. Open a model by name or id; later tools work on it. A ☁ shelf (id=cloud:<id>, or a model kept in the library) is pulled fresh from the server, read-only. edit:true checks it out to you (refused while the phone has it): your edits go up to the library as you make them, until close_model (or 15 minutes without a tool call). The person can take it back from the phone; then edits are refused.',
+    inputSchema: { type: 'object', properties: { model: S, edit: { type: 'boolean' }, quiet: { type: 'boolean', description: 'Reply with the one status line (opened / checked out to you / read only, and the book link), not the outline: outline reads it when you want it' } }, required: ['model'] },
+    run: async ({ model, edit = false, quiet = false }) => {
       const sid = lib.parseCloudId(model);
-      if (sid) return pull(sid, edit);
+      if (sid) return pull(sid, edit, quiet);
       const m = es.listModels().find(x => x.id === model || (pr.projectState(es.readModelEvents(x.id)).modelName || '').toLowerCase() === model.toLowerCase());
       // A book id she copied from the app (☰ ⋮ → Copy book id) that isn't on this machine: the library's
-      if (!m && /^m_[A-Za-z0-9_-]{1,38}$/.test(String(model).trim()) && token()) return pull(String(model).trim(), edit);
+      if (!m && /^m_[A-Za-z0-9_-]{1,38}$/.test(String(model).trim()) && token()) return pull(String(model).trim(), edit, quiet);
       if (m) {
         const link = links()[m.id];
-        if (link && token()) return pull(link.serverId, edit);
+        if (link && token()) return pull(link.serverId, edit, quiet);
         es.openModel(m.id);
-        return outline();
+        return quiet ? `Opened: ${state().modelName || 'Untitled model'} (local, id=${m.id}).` : outline();
       }
       const [cloud] = await cloudShelves();
       const row = (cloud || []).find(r => (r.name || '').toLowerCase() === model.trim().toLowerCase());
-      if (row) return pull(row.modelId, edit);
+      if (row) return pull(row.modelId, edit, quiet);
       throw new Error(`No model "${model}"`);
     } },
   { name: 'close_model', description: 'Done editing a ☁ shelf opened with edit:true: sends anything not sent yet and checks it in, so the phone can check it out.',
@@ -1420,10 +1427,30 @@ const tools = [
       return `Added ${ids.length} step${ids.length === 1 ? '' : 's'}${made ? ` and ${made} scenario${made === 1 ? '' : 's'}` : ''}: ${ids.map(id => nameOf(st.slices[id], st)).join(', ')}${gapNote(st, ids)}`;
     } },
   { name: 'add_scenarios', edits: true,
-    description: 'Add Given/When/Then scenarios to a slice (#ref, S-number or title; the reply names it and lists its scenarios now). Each: name, given [{event, values}], when {values, command?} (a Do slice; defaults to its command) or when {query} (a See slice: what the caller asks the view with, one line of free text, e.g. "name starts with a" or "name = a*"; shown as a Q step), then {event, values} | {rejected: reason: the command is refused with a reason the caller sees} | {nothing: why: accepted but changes nothing, e.g. the same call twice or an automation with nothing to do; the reason is required, one line; not with event/rejected/readModel} | {readModel?, values | rows} (a See slice: rows is a list of {field: value}, or text with a row per line, "- name: anna, place: 1"; [] means it shows nothing), mustHave (true: an acceptance criterion; otherwise a nice to have).',
-    inputSchema: { type: 'object', properties: { slice: S, scenarios: { type: 'array', items: { type: 'object' } } }, required: ['slice', 'scenarios'] },
-    run: ({ slice, scenarios }) => {
+    description: 'Add Given/When/Then scenarios to a slice (#ref, S-number or title; or path: a JSON file under the home folder, [{slice, scenarios}] or {"<slice ref>": [scenarios]}, all checked before any is added, the reply counts per slice; the reply names it and lists its scenarios now). Each: name, given [{event, values}], when {values, command?} (a Do slice; defaults to its command) or when {query} (a See slice: what the caller asks the view with, one line of free text, e.g. "name starts with a" or "name = a*"; shown as a Q step), then {event, values} | {rejected: reason: the command is refused with a reason the caller sees} | {nothing: why: accepted but changes nothing, e.g. the same call twice or an automation with nothing to do; the reason is required, one line; not with event/rejected/readModel} | {readModel?, values | rows} (a See slice: rows is a list of {field: value}, or text with a row per line, "- name: anna, place: 1"; [] means it shows nothing), mustHave (true: an acceptance criterion; otherwise a nice to have).',
+    inputSchema: { type: 'object', properties: { slice: S, scenarios: { type: 'array', items: { type: 'object' } }, path: { ...S, description: 'Instead of slice + scenarios: a JSON file under the home folder holding [{slice, scenarios: [...]}] or {"<slice ref>": [scenarios...]}; everything is checked before anything is added; the reply lists the count per slice' } } },
+    run: ({ slice, scenarios, path: file }) => {
       notLiterature('scenarios');
+      if (file !== undefined) {
+        if (slice !== undefined || scenarios !== undefined) throw new Error('Give path, or slice + scenarios, not both');
+        let json;
+        try { json = JSON.parse(fs.readFileSync(homeFile(file, 'read'), 'utf8')); } catch (e) { if (/^(No such file|Only files)/.test(e.message)) throw e; throw new Error(`${file} is not JSON`); }
+        const entries = Array.isArray(json) ? json.map((x, i) => { if (!x || typeof x !== 'object' || x.slice === undefined) throw new Error(`Entry ${i + 1}: {slice, scenarios: [...]} expected`); return [x.slice, x.scenarios]; })
+          : json && typeof json === 'object' ? Object.entries(json) : (() => { throw new Error('The file holds [{slice, scenarios}] or {"<slice ref>": [scenarios]}'); })();
+        if (!entries.length) throw new Error('The file has no slices');
+        // All checked first: a slice that is not found or a scenario that is wrong adds nothing
+        const planned = entries.map(([ref, list]) => {
+          if (!Array.isArray(list) || !list.length) throw new Error(`${ref}: scenarios is a list of at least one. Nothing was added.`);
+          const sl = findSlice(String(ref));
+          try { list.forEach(checkScenario); } catch (e) { throw new Error(`${ref}: ${e.message} Nothing was added.`); }
+          return { sl, list };
+        });
+        planned.forEach(({ sl, list }) => list.forEach(x => addScenario(sl, x)));
+        const total = planned.reduce((n, x) => n + x.list.length, 0);
+        const st = state();
+        return `Added ${count(total, 'scenario')} to ${count(planned.length, 'slice')}:\n${planned.map(({ sl, list }) => `- ${nameOf(sl, st)}: ${list.length}`).join('\n')}${gapNote(st, planned.map(x => x.sl.id))}`;
+      }
+      if (slice === undefined || !Array.isArray(scenarios)) throw new Error('Give slice + scenarios, or path to a file');
       const s = findSlice(slice);
       scenarios.forEach(checkScenario); // all checked before any is added
       scenarios.forEach(x => addScenario(s, x));
@@ -1558,14 +1585,56 @@ const tools = [
       });
       return lines.join('\n');
     } },
-  { name: 'apply_fix', edits: true, description: 'Do one fix from fix_gaps (its id as the list gives it): add the field to the sticky it comes from, put it on the screen, hide it on the screen, mark it generated, draw the event into the slice, set the field by the system (how: new id, the clock, computed from…), remove the field, or tidy field names with notes in them (keeps the names, moves the notes onto them). One undo-able step, the same code the buttons in the app run. Never changes a slice that is ☑ Refined (only the person does) and says so.',
-    inputSchema: { type: 'object', properties: { fix: S, how: S }, required: ['fix'] },
-    run: ({ fix, how }) => {
-      const label = fixl.fixList(state(), { all: true }).groups.flatMap(g => g.rows).flatMap(r => r.fixes).find(f => f.id === fix)?.label || fix;
-      const why = fixc.applyFix(fix, { how, agent: true });
-      if (why) throw new Error(`Not done: ${why}`);
+  { name: 'apply_fix', edits: true, description: 'Do one fix from fix_gaps (its id as the list gives it): add the field to the sticky it comes from, put it on the screen, hide it on the screen, mark it generated, draw the event into the slice, set the field by the system (how: new id, the clock, computed from…), remove the field, or tidy field names with notes in them (keeps the names, moves the notes onto them). One undo-able step, the same code the buttons in the app run. Never changes a slice that is ☑ Refined (only the person does) and says so. Many at once: fixes: ["<fix id>", …] applies each (all checked first: one bad or refined one is named and nothing is applied), or kind: "<fix kind>" (the word before the first | of an id: tidy, system, add, draw, remove, generated, screenfield, screenhidden…) applies every open fix of that kind in the book, or in chapter; how goes with system. A batch is one undo; the reply counts what was applied per kind and what is left open.',
+    inputSchema: { type: 'object', properties: { fix: S, how: S, fixes: { type: 'array', items: S }, kind: S, chapter: S }, required: [] },
+    run: ({ fix, how, fixes, kind, chapter }) => {
+      if (fix === undefined && fixes === undefined && kind === undefined) throw new Error('Give fix, fixes or kind');
+      if ([fix, fixes, kind].filter(x => x !== undefined).length > 1) throw new Error('Give one of fix, fixes or kind');
+      if (chapter !== undefined && kind === undefined) throw new Error('chapter goes with kind');
+      if (fix !== undefined) {
+        const label = fixl.fixList(state(), { all: true }).groups.flatMap(g => g.rows).flatMap(r => r.fixes).find(f => f.id === fix)?.label || fix;
+        const why = fixc.applyFix(fix, { how, agent: true });
+        if (why) throw new Error(`Not done: ${why}`);
+        const st = state();
+        return `Done: ${label.replace(/…$/, '')}${how && fix.startsWith('system|') ? ` (${how})` : ''}${gapNote(st, st.sliceOrder) || '\nNo open questions left.'}`;
+      }
+      const st0 = state();
+      let scope = { all: true };
+      if (kind !== undefined && chapter !== undefined) {
+        const ch = Object.values(st0.chapters).find(x => x.name.trim().toLowerCase() === String(chapter).trim().toLowerCase());
+        if (!ch) throw new Error(`No chapter "${chapter}"`);
+        scope = { chapterId: ch.id };
+      }
+      const open = new Map();   // id -> {kind, refined, slice}
+      fixl.fixList(st0, { all: true }).groups.forEach(g => g.rows.forEach(r => r.fixes.forEach(f => open.set(f.id, { kind: f.kind, refined: !!st0.slices[g.sliceId]?.refined, slice: g.slice }))));
+      let ids;
+      if (fixes !== undefined) {
+        if (!Array.isArray(fixes) || !fixes.length) throw new Error('fixes is a list of fix ids from fix_gaps');
+        ids = [...new Set(fixes.map(String))];
+        ids.forEach(id => {
+          const f = open.get(id);
+          if (!f) throw new Error(`Not done: "${id}" is not an open fix (fix_gaps lists them). Nothing was applied.`);
+          if (f.refined) throw new Error(`Not done: "${id}" is on ${f.slice}, which is refined: only the person changes it. Nothing was applied.`);
+          if (id.startsWith('system|') && !how) throw new Error(`Not done: "${id}" needs how (how it comes about). Nothing was applied.`);
+        });
+      } else {
+        if (!/^[a-z]+$/.test(kind)) throw new Error(`"${kind}" is not a fix kind: it is the word before the first | of a fix id (tidy, system, add, draw, remove…)`);
+        if (kind === 'system' && !how) throw new Error('kind "system" needs how (how the fields come about: new id, the clock, computed from…)');
+        const inScope = new Set(fixl.fixList(st0, scope).groups.flatMap(g => g.rows).flatMap(r => r.fixes).filter(f => f.kind === kind).map(f => f.id));
+        ids = [...inScope].filter(id => !open.get(id)?.refined);
+        const left = inScope.size - ids.length;
+        if (!ids.length) return `Nothing to apply: no open "${kind}" fix${chapter ? ` in ${chapter}` : ''}${left ? ` outside refined slices (${left} on refined slices are left to the person)` : ''}.`;
+      }
+      const done = {}, skipped = [];
+      ids.forEach(id => {   // one turn of the event loop: the edits share a batch, so one undo takes them all back
+        const why = fixc.applyFix(id, { how, agent: true });
+        if (why) skipped.push(`${id}: ${why}`);
+        else done[open.get(id).kind] = (done[open.get(id).kind] || 0) + 1;
+      });
+      const n = Object.values(done).reduce((a, b) => a + b, 0);
       const st = state();
-      return `Done: ${label.replace(/…$/, '')}${how && fix.startsWith('system|') ? ` (${how})` : ''}${gapNote(st, st.sliceOrder) || '\nNo open questions left.'}`;
+      const per = Object.entries(done).map(([k, v]) => `${k} ${v}`).join(', ');
+      return `Applied ${n} fix${n === 1 ? '' : 'es'}${per ? ` (${per})` : ''}${how && ids.some(i => i.startsWith('system|')) ? `, how: ${how}` : ''}; one undo takes them all back.${skipped.length ? `\nNot done (${skipped.length}):\n${skipped.map(x => `- ${x}`).join('\n')}` : ''}${gapNote(st, st.sliceOrder) || '\nNo open questions left.'}`;
     } },
   { name: 'map_field', edits: true, description: 'Say a field comes from another sticky\'s field ("Payment requested.orderRef ← Order placed.orderId"): it has a source, so it is no longer an information completeness gap, and trace_field follows it. sticky + field is the field (slice narrows it down when two stickies share a name), from is "Sticky.field" of a sticky already in the book, or just an event\'s name ("ProductConfigured") for the whole event: "products[] ← each ProductConfigured" (items: true also gives a list the event\'s fields as item fields, each mapped to its event field). A field can come from several sources: add: true makes this one an extra source (the others stay), remove: true takes exactly this one away, neither replaces the first as before. unmap: true takes every mapping back. Refused: a field that is not there, a field from itself, a loop; never changes a slice that is ☑ Refined (only the person does). The same code the app\'s Comes from… runs; one undo-able step.',
     inputSchema: { type: 'object', properties: { sticky: S, field: S, from: S, items: { type: 'boolean' }, unmap: { type: 'boolean' }, add: { type: 'boolean' }, remove: { type: 'boolean' }, slice: S }, required: ['sticky', 'field'] },
@@ -1782,8 +1851,8 @@ const tools = [
   og.editGoalsTool({ S, findSlice, sliceLabel }), // feature: outline-goals
   ...og.linkProofTools({ S, findSlice, sliceLabel }), // feature: outline-goals
   { name: 'arrange_chapters', edits: true, description: 'Lay the chapters out: order lists every chapter once, by name (the shelf and the Outline follow it; one undo puts it back). parts (optional) groups them: each { name, starts: the chapter it starts at } starts a part there, or moves the part of that name; a part runs up to the next part\'s first chapter, and chapters before the first part are in no part. Parts not listed stay as they are.',
-    inputSchema: { type: 'object', properties: { order: { type: 'array', items: S }, parts: { type: 'array', items: { type: 'object', properties: { name: S, starts: S }, required: ['name', 'starts'] } } }, required: ['order'] },
-    run: ({ order, parts = [] }) => {
+    inputSchema: { type: 'object', properties: { quiet: { type: 'boolean', description: 'Reply with one line, not the outline' }, order: { type: 'array', items: S }, parts: { type: 'array', items: { type: 'object', properties: { name: S, starts: S }, required: ['name', 'starts'] } } }, required: ['order'] },
+    run: ({ order, parts = [], quiet = false }) => {
       const st = state();
       const idOf = name => Object.values(st.chapters).find(x => x.name.trim().toLowerCase() === String(name).trim().toLowerCase())?.id
         || (() => { throw new Error(`No chapter "${name}" (chapters: ${st.chapterOrder.map(id => st.chapters[id]?.name).join('; ')})`); })();
@@ -1792,7 +1861,7 @@ const tools = [
       // Existing parts move with the order, new ones start once it is in place
       fail(arr.arrangeChapters(order.map(idOf), starts.filter(x => x.part).map(x => ({ partId: x.part.id, firstChapter: x.first }))));
       starts.filter(x => !x.part).forEach(x => fail(arr.startPart(x.first, x.name)));
-      return outline();
+      return quiet ? `Arranged ${count(order.length, 'chapter')}.` : outline();
     } },
   { name: 'add_comment', edits: true, talk: true, description: 'Comment on a slice, or on one of its scenarios (scenario: its name; part: given, when or then); in a literature book on one of a paragraph\'s sentences (scenario: its number in the outline, or the start of it). Signed "ItsyBOT · <as>" (as: the name of this session, e.g. Harry; else EVENTPAD_AGENT_NAME, else plain "ItsyBOT"). Works on a shelf the person has checked out too: comments are talk, not changes.',
     inputSchema: { type: 'object', properties: { slice: S, scenario: S, part: S, text: S, as: S }, required: ['slice', 'text'] },
@@ -1824,7 +1893,7 @@ const tools = [
       return `Resolved ${comment.trim()}.`;
     } },
   { name: 'outline_article', description: 'Outline an article (round one) as a new book: chapters are its sections, slices its points. Each point: claim (its name), thought (what the paragraph will say, as long as it needs), sources ([{ref, public}]: a private source is cited but never linked in the post; a point may have none). The author reads it in the outline or on the slice pages, comments, and approves the structure; then write_paragraphs. keep_model puts it in the library.',
-    inputSchema: { type: 'object', properties: { title: S, standfirst: S, sections: { type: 'array', items: { type: 'object' } } }, required: ['title', 'sections'] },
+    inputSchema: { type: 'object', properties: { title: S, standfirst: S, sections: { type: 'array', items: { type: 'object' } }, quiet: { type: 'boolean' } }, required: ['title', 'sections'] },
     run: outlineArticleTool },
   { name: 'write_paragraphs', edits: true, description: 'Round two of an article: the actual text of a point (slice: S-number or its claim), one or more paragraphs in order, signed ItsyBOT · <as>. Refused until the author has approved the structure. The author edits, comments and ticks Refined on the point. Appends by default; replace: true takes the point\'s existing paragraphs out first and puts these in their place, in one action (one undo in the app reverts it). Refused, changing nothing, when any existing paragraph is hers (written by someone who is not an ItsyBOT), was edited by her, or the point is ☑ Refined: the refusal names the paragraph.',
     inputSchema: { type: 'object', properties: { slice: S, paragraphs: { type: 'array', items: S }, as: S, replace: { type: 'boolean' } }, required: ['slice', 'paragraphs'] },
@@ -1833,7 +1902,7 @@ const tools = [
     inputSchema: { type: 'object', properties: { slice: S, index: { type: 'integer' }, text: S }, required: ['slice'] },
     run: removeParagraphTool },
   { name: 'import_draft', description: 'Bring a Markdown draft in as a new literature book (a story, no board and no scenarios) and open it: each Markdown heading (## … ######) starts a chapter named by it (the text before the first heading is a chapter named as the book; a heading is never a paragraph), each paragraph (blank-line separated) a point named by its first few words, each sentence a line of it, verbatim and in order, signed as hers (author; default EVENTPAD_AUTHOR). Allowed before Approve structure: it is the author\'s own text. Refused when the draft has no text. A leading "# Title" is the title. keep_model puts it in the library; outline reads it back; export_draft takes the post out.',
-    inputSchema: { type: 'object', properties: { markdown: S, title: S, author: S }, required: ['markdown'] },
+    inputSchema: { type: 'object', properties: { markdown: S, title: S, author: S, quiet: { type: 'boolean' } }, required: ['markdown'] },
     run: importDraftTool },
   { name: 'export_draft', description: 'The open literature book as Markdown in reading order (## per chapter, paragraphs joined from their sentences, Parked and empty points left out): the post, for the writing vault and wp-publish.py.',
     inputSchema: { type: 'object', properties: {} },
@@ -1915,7 +1984,7 @@ const tools = [
     inputSchema: { type: 'object', properties: {} }, run: disconnectLibrary },
   { name: 'update_mcp', description: 'Update this MCP server: git fetch + fast-forward pull of the checkout it runs from. Refused (with the reason) when it is not a git checkout, has uncommitted changes or is not on its default branch. Reports old → new version and the new commits; then reconnect with /mcp → eventpad (a running server cannot reload itself).',
     inputSchema: { type: 'object', properties: {} }, run: () => upd.updateMcp({ dir: checkoutDir, version: SERVER_VERSION }) },
-  { name: 'introduce', description: 'Call this first in a session: say which model you are, so Jocelyn sees who is working.',
+  { name: 'introduce', description: 'Call this first in a session: say which model you are, and the session\'s name as the person knows it (name: e.g. Santa, Harry; optional), so Jocelyn sees who is working: loans, the press, edits and "Who worked on this book" show "ItsyBOT · <name>" with the model beneath.',
     inputSchema: { type: 'object', properties: { model: S, name: S }, required: ['model'] },
     run: ({ model, name } = {}) => {
       if (!String(model ?? '').trim()) throw new Error('introduce needs the model you are, e.g. {model: "gpt-5.5"}');
@@ -1974,7 +2043,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.40.0' },
+      serverInfo: { name: 'eventpad', version: '0.42.0' },
       instructions: 'Start: call introduce {model} first, so Jocelyn sees which model is working (shown on loans, the press and edits). Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
   }
   if (method === 'ping') return reply(id, {});

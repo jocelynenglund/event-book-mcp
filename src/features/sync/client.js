@@ -285,9 +285,19 @@ const MIN_GAP_MS = () => { try { return Number(localStorage.getItem('eventpad_sy
 const refused = new Set();      // modelIds the server answered 409 to: their unsent changes wait for a new holder
 const lastRun = new Map();      // modelId → when its last sync started
 const trailing = new Map();     // modelId → the one sync waiting for the gap to pass
+const afterRunning = new Map(); // modelId → the one asked-for sync waiting for the running one to end
 export function syncModel(modelId, { force = false } = {}) {
   if (!account() || !isKept(modelId)) return Promise.resolve();
-  if (running.has(modelId)) return running.get(modelId);
+  if (running.has(modelId)) {
+    if (!force) return running.get(modelId);
+    // A person asked ("send now", check in): a sync already out read the book before this moment, so a change made since
+    // is not in it. Share one more run that starts when it ends, instead of answering with a sync that may have missed it.
+    if (!afterRunning.has(modelId)) {
+      const again = running.get(modelId).catch(() => {}).then(() => { afterRunning.delete(modelId); return syncModel(modelId, { force: true }); });
+      afterRunning.set(modelId, again);
+    }
+    return afterRunning.get(modelId);
+  }
   if (!force) {
     const wait = (lastRun.get(modelId) || 0) + MIN_GAP_MS() - Date.now();
     if (wait > 0) {

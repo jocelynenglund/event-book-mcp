@@ -7,6 +7,7 @@ const CSS = `
 .cl-dot { flex: none; width: 18px; text-align: center; line-height: 1.5; }
 .cl-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .cl-who { font-weight: 600; overflow-wrap: anywhere; }
+.cl-model { font-size: 12px; opacity: .6; }
 .cl-when, .cl-changes, .cl-note { font-size: 13px; opacity: .75; }
 .cl-note { font-style: italic; }
 .cl-hint { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-hover, rgba(127,127,127,.1)); font-size: 13px; }
