@@ -38,6 +38,15 @@ export function changesText(c) {
 // A stint's name: the label the client gave for itself, else the device it came from
 export const whoOf = e => e.label || e.device || null;
 
+// An agent's label is "ItsyBOT · <session name> · <model>" (the MCP builds it from introduce {model, name}): the line shows
+// "ItsyBOT · <session name>" and the model apart, in small print. A label with fewer parts (no name, or no model; "ItsyBOT ·
+// x" can't say which it is) and a person's device name stay as they are, with no model.
+export function splitWho(label) {
+  const parts = String(label || '').split(' · ').map(x => x.trim());
+  if (parts[0] === 'ItsyBOT' && parts.length >= 3 && parts[1] && parts[2]) return { who: `${parts[0]} · ${parts[1]}`, model: parts.slice(2).join(' · ') };
+  return { who: label || null, model: '' };
+}
+
 // Stints from the server's entries, oldest first
 export function stintsFromEntries(entries) {
   const stints = [];

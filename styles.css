@@ -3870,7 +3870,7 @@ body.read-only .lt-sugg-bar { display: none; }
 /* ═══════════ PARTS AND ARRANGING: DIVIDER TABS, SLIVERS, DRAGGING ═══════════ */
 /* A part's divider tab: dark walnut, sticking up over the part's chapters, with a rule of the same colour under it
    across the whole part. No colour per part. The chapters leave room for it (48px above their headers and spines). */
-.board { --part-ink: #4f3d29; --part-tab-top: 58px; }
+.board { --part-ink: #4f3d29; --part-on: var(--c-fg-f6ecd6); --part-line: rgba(255, 255, 255, 0.2); --part-tab-top: 58px; }
 .board.has-parts .bd-chapter, .board.has-parts .bd-spine { margin-top: var(--part-tab-top); }
 .bd-part-tab {
   align-self: start; z-index: 2; box-sizing: border-box; min-width: 0; display: flex;
@@ -3878,7 +3878,7 @@ body.read-only .lt-sugg-bar { display: none; }
 }
 .bd-part-tab-label {
   display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; box-sizing: border-box;
-  padding: 7px 14px; border-radius: 8px 8px 0 0; background: var(--part-ink); color: var(--c-fg-f6ecd6);
+  padding: 7px 14px; border-radius: 8px 8px 0 0; background: var(--part-ink); color: var(--part-on);
 }
 .bd-part-tab-label { position: sticky; left: 30px; }   /* the tab's name holds at the left edge while the part is on screen */
 .bd-part-tab-fold {
@@ -3899,24 +3899,59 @@ body.read-only .lt-sugg-bar { display: none; }
 .bd-part-tab-counts { flex-shrink: 0; white-space: nowrap; font: 500 10px var(--font-mono); letter-spacing: 0.04em; opacity: 0.7; }
 @media (max-width: 600px) { .bd-part-tab-name { font-size: 12px; } }
 @media (max-width: 389px) { .bd-part-tab-counts { display: none; } }
-/* A folded part: one thin sliver of a spine under the tab, with a crimson head band */
+/* A folded part: a dark slipcase, one object in the part's own colour (the open tab's), as tall as the chapter spines
+   and a little wider: the › that opens it at the top, the name up the middle, the counts at the foot. A bevel and an inner
+   frame make it a case holding books, not a book; no band (that is a chapter's). */
 .bd-part-sliver {
-  scroll-snap-align: start; position: relative; box-sizing: border-box; align-self: stretch;
-  width: 30px; justify-self: center; margin: var(--part-tab-top) 0 8px;
-  border-radius: 2px 4px 4px 2px; border: 1px solid var(--c-bd-c9b493);
-  background: linear-gradient(90deg, var(--c-bg-d6c3a2) 0%, var(--c-bg-ead9bb) 40%, var(--c-bg-d3bf9c) 100%);
-  box-shadow: 2px 3px 6px -4px rgba(80, 55, 20, 0.5);
-}
-.bd-part-tab.folded .bd-part-tab-label { padding: 7px 5px; gap: 0; }
-.bd-part-sliver-name {
-  position: absolute; inset: 26px 0 8px; padding: 0; background: none; border: none; cursor: pointer; color: var(--part-ink);
-  writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  font: 700 12px/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase;
+  scroll-snap-align: start; position: relative; box-sizing: border-box; align-self: stretch; justify-self: stretch;
+  display: flex; flex-direction: column; align-items: center; min-height: 0;
+  margin: var(--part-tab-top) 3px 8px 3px; padding: 0 3px 10px;
+  border-radius: 6px 6px 3px 3px; background: var(--part-ink); color: var(--part-on);
+  box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.14), inset -3px 0 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.2), 3px 4px 10px -4px rgba(40, 25, 5, 0.6);
 }
 .bd-part-sliver::before {
-  content: ''; position: absolute; top: 7px; left: -1px; right: -1px; height: 14px; border-radius: 2px;
-  background: linear-gradient(180deg, var(--spine-band), var(--spine-band-dark));
+  content: ''; position: absolute; inset: 5px; border: 1px solid var(--part-line); border-radius: 4px; pointer-events: none;
 }
+.bd-part-sliver > * { position: relative; }
+.bd-part-sliver-fold {
+  flex-shrink: 0; width: 100%; height: 46px; padding: 0; margin-bottom: 4px; cursor: pointer; color: inherit; background: none;
+  border: none; border-bottom: 1px solid var(--part-line); font: 700 22px/1 var(--font-body);
+}
+.bd-part-sliver-name {
+  flex: 1 1 0; min-height: 0; max-width: 100%; padding: 0; background: none; border: none; cursor: pointer; color: inherit;
+  writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 700 13px/1.1 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase;
+}
+.bd-part-sliver-counts {
+  flex-shrink: 0; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--part-line); width: 100%;
+  text-align: center; font: 500 9.5px/1.25 var(--font-mono); letter-spacing: -0.02em; opacity: 0.85;
+}
+/* A cut-off part name shows in full at once on hover or focus (the browser's own title tooltip took a second): an overlay drawn
+   over the shelf in the tab's own colours. It is absolutely positioned and pointer-events: none, so it moves nothing, adds no
+   width and never blocks the ‹ or the click that opens the part's menu. Only marked (data-cut) when the name is cut off. */
+.bd-part-tab-label::after, .bd-part-sliver::after {
+  content: attr(data-full); content: attr(data-full) / "";   /* decoration only: the button's aria-label says it */
+  position: absolute; z-index: 40; box-sizing: border-box; background: var(--part-ink); color: var(--part-on);
+  font: 700 13px/16px var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; white-space: normal; overflow-wrap: anywhere; text-align: left;
+  visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.08s ease;
+}
+/* The tab: over its own name (right of the ‹), as wide as the tab, as tall as the whole name needs */
+.bd-part-tab-label::after { top: 0; left: 44px; right: 0; padding: 7px 14px 7px 0; border-radius: 0 8px 0 0; }
+/* The slipcase: a label beside it, to its left instead when it stands at the board's end (data-flip) */
+.bd-part-sliver::after {
+  top: 56px; left: calc(100% + 4px); width: max-content; max-width: 240px; padding: 6px 10px; border-radius: 6px;
+  border: 1px solid var(--part-line); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.bd-part-sliver[data-flip]::after { left: auto; right: calc(100% + 4px); }
+.bd-part-tab:has(.bd-part-tab-label[data-cut]:is(:hover, :has(.bd-part-tab-name:focus-visible))), .bd-part-sliver[data-cut]:is(:hover, :has(.bd-part-sliver-name:focus-visible)) { z-index: 40; }
+@media (hover: hover) {
+  .bd-part-tab-label[data-cut]:hover::after, .bd-part-sliver[data-cut]:hover::after { visibility: visible; opacity: 1; }
+}
+.bd-part-tab-label[data-cut]:has(.bd-part-tab-name:focus-visible)::after, .bd-part-sliver[data-cut]:has(.bd-part-sliver-name:focus-visible)::after { visibility: visible; opacity: 1; }
+/* Over the ‹ / › or the grip the part is dragged by, the label stays away from the buttons only by being click-through */
+body.arranging .bd-part-tab-label::after, body.arranging .bd-part-sliver::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .bd-part-tab-label::after, .bd-part-sliver::after { transition: none; } }
 /* The grip a chapter or part is dragged by (and nothing else on it is): only it has touch-action none */
 .bd-grip { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .board [data-component].dragging { opacity: 0.4; }
@@ -5199,7 +5234,7 @@ body.has-wn-pill #outlineView:has(.ol-stats) { padding-bottom: calc(var(--stats-
   --c-bd-c99a6c: #b48353;
 }
 :root[data-theme="dark"] #compareView, :root[data-theme="dark"] .bv-changes { --cp-minus: #e88f80; --cp-minus-bg: rgba(224, 110, 90, 0.16); --cp-plus: #86c97b; --cp-plus-bg: rgba(110, 190, 100, 0.16); }
-:root[data-theme="dark"] .board { --part-ink: #d9ccb6; }
+:root[data-theme="dark"] .board { --part-ink: #d9ccb6; --part-on: #2a2118; --part-line: rgba(0, 0, 0, 0.25); }
 :root[data-theme="dark"] .pad-note[data-colour="arrow"] { --arrow-blue: #6aa0ef; }
 :root[data-theme="dark"] .pad-note[data-colour="arrow"][data-selected="true"] { --arrow-blue: #8bb6f5; }
 :root[data-theme="dark"][data-accent="neutral"] { --jam: #efe6d6; --jam-text: #efe6d6; --jam-on: #1c1813; }
@@ -5483,7 +5518,7 @@ body.has-wn-pill #outlineView:has(.ol-stats) { padding-bottom: calc(var(--stats-
     --c-bd-c99a6c: #b48353;
   }
   :root:not([data-theme="light"]) #compareView, :root:not([data-theme="light"]) .bv-changes { --cp-minus: #e88f80; --cp-minus-bg: rgba(224, 110, 90, 0.16); --cp-plus: #86c97b; --cp-plus-bg: rgba(110, 190, 100, 0.16); }
-  :root:not([data-theme="light"]) .board { --part-ink: #d9ccb6; }
+  :root:not([data-theme="light"]) .board { --part-ink: #d9ccb6; --part-on: #2a2118; --part-line: rgba(0, 0, 0, 0.25); }
   :root:not([data-theme="light"]) .pad-note[data-colour="arrow"] { --arrow-blue: #6aa0ef; }
   :root:not([data-theme="light"]) .pad-note[data-colour="arrow"][data-selected="true"] { --arrow-blue: #8bb6f5; }
   :root:not([data-theme="light"])[data-accent="neutral"] { --jam: #efe6d6; --jam-text: #efe6d6; --jam-on: #1c1813; }

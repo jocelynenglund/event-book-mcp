@@ -24,7 +24,7 @@ let drag = null;      // dragging
 const keyOf = el => el.dataset.drag === 'part' ? el.dataset.part : el.dataset.key;
 // What the grip belongs to: the spine, the header or the tab
 const ownerOf = grip => grip.closest('[data-component]');
-const nameOf = grip => ownerOf(grip)?.querySelector('.bd-spine-name, .bd-chapter-name, .bd-part-tab-name, .ola-name')?.textContent.trim() || '';
+const nameOf = grip => ownerOf(grip)?.querySelector('.bd-spine-name, .bd-chapter-name, .bd-part-tab-name, .bd-part-sliver-name, .ola-name')?.textContent.trim() || '';
 
 // The board is armed on every draw; its listeners go on once
 export function armDrag(board, opts) {

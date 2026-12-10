@@ -195,7 +195,7 @@ function pinHeads(board) {
   };
   // Part, chapter and slice names each keep their own row, stacked in that order; on a phone or a screen too short for them
   // (a quarter of its height at most) only the slice row stays, led by its chapter's name as before
-  const rowH = 20, parts = [...board.querySelectorAll('.bd-part-tab:not(.folded)')], chapterEls = [...board.querySelectorAll('.bd-chapter')];
+  const rowH = 20, parts = [...board.querySelectorAll('.bd-part-tab')], chapterEls = [...board.querySelectorAll('.bd-chapter')];
   const rows = (parts.length ? 1 : 0) + (chapterEls.length ? 1 : 0) + 1;
   const stacked = rows > 1 && window.innerWidth > 600 && rows * rowH <= window.innerHeight / 4;
   const chapters = chapterEls.map(el => ({ el, b: el.getBoundingClientRect(), name: el.querySelector('.bd-chapter-name')?.textContent || '', named: false }));
@@ -223,13 +223,41 @@ function onBoardScroll(e) {
 
 // A folded chapter's ribbon unrolls to the right of its spine. Near the board's right edge that would
 // widen the board (a scrollbar appears, the board shifts, the spine slides from under the pointer, the
-// ribbon wraps: a jitter, Jocelyn 2026-11-09), so there it unrolls to the left instead.
+// ribbon wraps: a jitter, Jocelyn 2026-11-09), so there it unrolls to the left instead (see aimEndRibbons).
 function aimRibbon(e) {
   const spine = e.target.closest?.('.bd-spine');
   const ribbon = spine?.querySelector('.bd-spine-ribbon');
   if (!ribbon) return;
   const room = e.currentTarget.getBoundingClientRect().right - spine.getBoundingClientRect().left;
-  spine.classList.toggle('ribbon-left', ribbon.scrollWidth + 4 > room);
+  if (ribbon.scrollWidth + 4 > room) spine.classList.add('ribbon-left');   // never removed here: aimEndRibbons owns the end of the board
+}
+
+// A spine near the end of the board's content gets its label on the left from the start. Unrolling to the right would run past
+// the end of the content and widen the board; the browser then scrolls it (snap), the spine slides from under the pointer, the hover
+// ends, the board shrinks back, and it repeats: the last chapter's spine flickered (Jocelyn 2026-12-10). That cannot be decided when
+// the pointer arrives (the browser has applied :hover, widened and scrolled by then), so it is decided up front, on every draw.
+const RIBBON_MAX = 270;   // .bd-spine-ribbon's max-width + its padding and gap
+function aimEndRibbons(board) {
+  const left = board.getBoundingClientRect().left - board.scrollLeft, end = board.scrollWidth;
+  for (const spine of board.querySelectorAll('.bd-spine')) {
+    spine.classList.toggle('ribbon-left', spine.getBoundingClientRect().right - left + 6 + RIBBON_MAX > end);
+  }
+}
+
+// A part's name that is cut off (the tab's two lines, the slipcase's height) is marked data-cut so its full name shows at once on
+// hover (CSS, an overlay: styles.css "A cut-off part name"). Marked on every draw and again when the pointer comes in, as it
+// depends on the width the name has. A slipcase at the board's end gets its label on the left (data-flip), decided up front like aimEndRibbons.
+function markCutParts(board) {
+  const left = board.getBoundingClientRect().left - board.scrollLeft, end = board.scrollWidth;
+  for (const label of board.querySelectorAll('.bd-part-tab-label')) {
+    const n = label.querySelector('.bd-part-tab-name');
+    label.toggleAttribute('data-cut', !!n && n.scrollHeight > n.clientHeight + 1);
+  }
+  for (const c of board.querySelectorAll('.bd-part-sliver')) {
+    const n = c.querySelector('.bd-part-sliver-name');
+    c.toggleAttribute('data-cut', !!n && (n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1));
+    c.toggleAttribute('data-flip', c.getBoundingClientRect().right - left + 4 + 240 > end);
+  }
 }
 
 // A chapter name that is cut off (… ) shows in full in a small floating label under it, on hover or focus; names that fit
@@ -251,7 +279,7 @@ function aimNameTip(e) {
 }
 
 // The gap before each part, a folded part's sliver, and what the tab's column loses to its margins (CSS .bd-part-tab)
-const PART_GAP = '26px', SLIVER_W = '50px', TAB_MARGINS = 18, MIN_TAB = 110;
+const PART_GAP = '26px', SLIVER_W = '70px', TAB_MARGINS = 18, MIN_TAB = 110;
 
 export function renderBoard() {
   updateCheckoutBanner();
@@ -264,6 +292,7 @@ export function renderBoard() {
     board.addEventListener('pointerover', aimRibbon);
     board.addEventListener('focusin', aimRibbon);
     board.addEventListener('pointerover', aimNameTip);
+    board.addEventListener('pointerover', () => markCutParts(board));
     board.addEventListener('focusin', aimNameTip);
   }
   // One replay of the book per draw: the layout and each part's own view read from it
@@ -300,11 +329,11 @@ export function renderBoard() {
       endPart();
       widths.push(PART_GAP);
       col++;
-      open = { tab: boardPartTab(state, chapter.startsPart, { folded: isPartFolded }), col, from: widths.length };
       if (chapter.hiddenByPart) {
-        html += partSliver(boardPartSliver(state, chapter.startsPart), { col: col++ });
+        // folded: no tab, the part is one slipcase as wide as its column
+        html += partSliver(boardPartSliver(state, chapter.startsPart), { col: col++, draggable });
         widths.push(SLIVER_W);
-      }
+      } else open = { tab: boardPartTab(state, chapter.startsPart), col, from: widths.length };
     }
     if (chapter.hiddenByPart) return;
     if (chapter.folded) {
@@ -357,4 +386,6 @@ export function renderBoard() {
   board.innerHTML = html;
   armDrag(board, { slotsFor: (kind, key) => arrangeSlots(state, kind, key), onDrop: dropOnShelf });
   pinHeads(board);
+  aimEndRibbons(board);
+  markCutParts(board);
 }

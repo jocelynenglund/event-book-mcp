@@ -14,6 +14,7 @@ function stintLine(row) {
       <span class="cl-dot" aria-hidden="true">${ICONS[row.state] || '•'}</span>
       <span class="cl-text">
         <span class="cl-who">${escapeHtml(row.who)}</span>
+        ${row.model ? `<span class="cl-model">${escapeHtml(row.model)}</span>` : ''}
         <span class="cl-when">${escapeHtml(row.when)}</span>
         <span class="cl-changes">${escapeHtml(row.changes)}</span>
         ${row.note ? `<span class="cl-note">${escapeHtml(row.note)}</span>` : ''}

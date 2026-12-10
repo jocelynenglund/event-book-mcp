@@ -7,7 +7,7 @@
 // ===========================================
 
 import { getEventStream } from '../../core/eventStore.js';
-import { stintsFromEntries, stintsFromEvents, changesText, whenText } from './checkoutLog.rules.js';
+import { stintsFromEntries, stintsFromEvents, changesText, whenText, splitWho } from './checkoutLog.rules.js';
 
 // The number of events (in the book as this device has it) up to the end of the action that began with event `firstId`
 export function replayEnd(events, firstId) {
@@ -25,9 +25,11 @@ function lineOf(stint, events, tz, key) {
   const loan = stint.kind === 'loan';
   const state = loan ? (stint.ended === 'taken' ? 'taken' : stint.in ? 'in' : 'out') : 'own';
   const notes = [stint.takeOverFrom && `taken over from ${stint.takeOverFrom}`, stint.takenOverBy && `taken over by ${stint.takenOverBy}`].filter(Boolean);
+  const { who, model } = splitWho(stint.who);
   return {
     key,
-    who: stint.who || (loan ? 'A device' : EARLIER),
+    who: who || (loan ? 'A device' : EARLIER),
+    model,
     state,
     when: whenText(stint, tz),
     changes: stint.sinceOnly ? 'on loan now' : changesText(stint.changes),
