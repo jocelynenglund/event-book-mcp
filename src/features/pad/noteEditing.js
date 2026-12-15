@@ -5,7 +5,7 @@
 // ===========================================
 
 import { padKindCard as kindCardView } from './padKindCard.read.js';
-import { addNote, editNote, recolourNotes, removeNotes, addFrame, changeFrame, removeFrames, groupNotes, linkNotes } from './command.js';
+import { addNote, editNote, removeNotes, addFrame, changeFrame, removeFrames, groupNotes, linkNotes } from './command.js';
 import { holdSwatch, hideKindCard } from './guideInput.js';
 import { suggestShow, suggestClear } from './suggestInput.js';
 import { NOTE_SIZE, ARROW_WIDTH, ARROW_HEIGHT } from './sketch.js';
@@ -35,7 +35,9 @@ export function endEdit({ cancel = false } = {}) {
   wrote(editNote(ed.id, value), null);
 }
 
-export function startNoteHere(x, y, at = S.colour) {
+// at: the colour of the note; left out, it is the colour armed on the strip (which is then put down) or else the one last used
+export function startNoteHere(x, y, at) {
+  if (!at) { at = S.armed || S.colour; S.armed = null; }
   if (!canEditCurrent()) { showToast('Read only: check the book out to sketch on the Pad'); return; }
   endEdit();
   const noteId = newId('pn');
@@ -120,12 +122,9 @@ export function onSwatchDown(e) {
       if (ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom) { const p = toWorld(ev.clientX, ev.clientY); startNoteHere(p.x, p.y, at); }
       return;
     }
-    // A tap: colour the selected notes, or choose the colour of the next one
-    useColour(at);
-    if (S.draft && S.editing?.id === S.draft.noteId) { S.draft.colour = at; redraw(); }                       // the note being typed turns that colour
-    else if (S.editing?.kind === 'note') { const id = S.editing.id; endEdit(); wrote(recolourNotes([id], at), null); }
-    else if (S.sel.noteIds.size) wrote(recolourNotes([...S.sel.noteIds], at), null);
-    else drawBar();
+    // A tap arms the colour for the next note (a second tap puts it down); it never changes a note on the Pad
+    S.armed = S.armed === at ? null : at;
+    drawBar();
   };
   document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
   e.preventDefault();

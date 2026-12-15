@@ -57,6 +57,22 @@ export const editionRecords = events => editionsOldestFirst(events);
 // A build book names the app its editions are of
 export const isBuildBook = events => editionsOldestFirst(events).some(e => e.app);
 
+// A build book's state: its editions name an app (the same test as isBuildBook, over the projected state)
+export const isBuildState = state => !!state?.edition?.buildApp;
+
+// A slice of a build book says how much of it is built, from its scenarios (each with the test export's `pending`:
+// 'not passing yet' | 'passing' | none). Built: none is 'not passing yet' (no scenarios keeps it built too);
+// partly built: some are; not built yet: every one is.
+export function builtState(scenarios) {
+  const list = scenarios || [];
+  const total = list.length;
+  const notYet = list.filter(s => s?.pending === 'not passing yet').length;
+  const passing = total - notYet;
+  if (!total || !notYet) return { state: 'built', label: 'Built', passing, total };
+  if (notYet === total) return { state: 'notBuilt', label: 'Not built yet', passing, total };
+  return { state: 'partlyBuilt', label: `Partly built · ${passing} of ${total} passing`, passing, total };
+}
+
 // The latest edition's build number, without projecting it (a spine's small print); null if none
 export const latestBuild = events => editionsOldestFirst(events).at(-1)?.build ?? null;
 

@@ -82,7 +82,7 @@ function stepOf(s, skipped) {
   } else if (s.kind === 'automation' || s.kind === 'time') {
     step = { ...base, kind: 'auto', processor: s.reads?.processor || s.name, ...(s.command ? { command: s.command.name } : {}), events: (s.results || []).map(eventSpec) };
     if (s.kind === 'automation') {
-      step.using = s.reads.view; step.todo = true;
+      step.using = s.reads.more?.length ? [s.reads.view, ...s.reads.more] : s.reads.view; step.todo = true;
       if (s.triggers[0]) step.when = eventSpec(s.triggers[0]);
       s.triggers.forEach(e => addFields('event', e));
     } else notes.unshift(`⏰ ${s.moment}`);

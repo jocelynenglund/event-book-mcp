@@ -1,7 +1,8 @@
 // ===========================================
 // PAD - The notation guide on the screen (screen glue)
-// The kind card opens when a colour of the strip is hovered (a computer; it stays while the pointer is on the swatch or on the card, so its
-// "Add this example" can be reached) or held for half a second (a phone); a press, a tap elsewhere or Escape closes it. The ? of the toolbar
+// The kind card opens when the pointer has rested half a second on a colour of the strip (a computer: it is only a hint, never takes a click,
+// and goes when the pointer leaves, a press, a scroll or Escape) or when a finger holds one for half a second (a phone: it stays, with its
+// "Add this example", until a tap elsewhere or Escape). The ? of the toolbar
 // opens the full guide in the board's sheet. It draws the views Pad Kind Card and Pad Guide the screen hands it the state for, and reads no book.
 // ===========================================
 
@@ -10,8 +11,8 @@ import { padGuide as guideView } from './padGuide.read.js';
 import { padKindCard as cardBox, padGuide as guideBox } from './pad.parts.js';
 import { openBoardSheet } from '../board/sheets/shared.js';
 
-const HOLD_MS = 500, LEAVE_MS = 220;
-let slot = null, anchor = null, leaving = null;
+const HOLD_MS = 500, REST_MS = 500;
+let slot = null, anchor = null, leaving = null, resting = null, restOn = null;
 
 const mount = () => slot ||= Object.assign(document.getElementById('padView').appendChild(document.createElement('div')), { id: 'padKindSlot', className: 'pad-kind-slot' });
 
@@ -22,7 +23,7 @@ export function hideKindCard() {
 }
 
 // The card for the colour `swatch` (a [data-pad-swatch] button) stands on, under it and kept inside the screen
-export function showKindCard(swatch, state, editable) {
+export function showKindCard(swatch, state, editable, passive = false) {
   const view = cardView(state, { colour: swatch.dataset.padSwatch, editable });
   if (!view) return;
   clearTimeout(leaving);
@@ -30,9 +31,18 @@ export function showKindCard(swatch, state, editable) {
   anchor = swatch;
   box.innerHTML = cardBox(view);
   box.hidden = false;
-  const r = swatch.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+  box.dataset.passive = passive;   // a hover card takes no pointer (see the stylesheet); a held finger's does, for its button
+  // Always under the strip, never above it (a card above would reach under the top bar), and never taller than the room left: a hover card
+  // first tightens its spacing, then is cut at the room with a fade and "More in the ? guide"; a held finger's card scrolls instead
+  const r = swatch.getBoundingClientRect(), top = r.bottom + 8, avail = Math.max(120, window.innerHeight - top - 8), card = box.querySelector('.pad-kind-card');
+  box.dataset.compact = 'false'; box.dataset.cut = 'false'; box.dataset.scroll = 'false';
+  box.style.setProperty('--kind-avail', `${avail}px`);
+  const over = () => card.scrollHeight > avail + 1;
+  if (over()) box.dataset.compact = 'true';
+  if (over()) { if (passive) { box.dataset.cut = 'true'; box.appendChild(Object.assign(document.createElement('div'), { className: 'pad-kind-more', textContent: 'More in the ? guide' })); } else box.dataset.scroll = 'true'; }
+  const w = box.offsetWidth;
   box.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
-  box.style.top = `${r.bottom + 8 + h > window.innerHeight ? Math.max(8, r.top - h - 8) : r.bottom + 8}px`;
+  box.style.top = `${top}px`;
 }
 
 export function openGuide(state, editable) {
@@ -48,23 +58,30 @@ export function holdSwatch(swatch, getState, editable) {
   return { cancel: () => clearTimeout(timer), held: () => held };
 }
 
-// Hover (mouse only: it must move) on the strip and the card; getState / editable: the screen's now
+// Hover (mouse and pen) on the strip: the card waits until the pointer has rested on a colour for REST_MS, and it never takes a click: it is
+// pointer-events: none, shows no "Add this example" (the ? guide has that), and goes the moment the pointer leaves the colour, anything is
+// pressed or scrolled, or Escape. A held finger (touch) keeps its interactive card. getState / editable: the screen's now
 export function initGuide(getState, editable) {
   const onSwatch = t => t.closest?.('[data-pad-swatch]'), onCard = t => t.closest?.('.pad-kind-card');
-  const later = () => { clearTimeout(leaving); leaving = setTimeout(hideKindCard, LEAVE_MS); };
-  // The card opens when a mouse moves over a colour (not when the strip is drawn again under a resting pointer after a click)
+  const cancel = () => { clearTimeout(resting); resting = null; restOn = null; };
+  const away = () => { cancel(); if (anchor) hideKindCard(); };
   document.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') return;
+    if (e.pointerType === 'touch') return;
     // A button held down is a drag (a new note off the strip, a move, a lasso): no card, and one showing goes
-    if (e.buttons) { if (anchor) hideKindCard(); return; }
+    if (e.buttons) { away(); return; }
     const s = onSwatch(e.target);
-    if (s && s !== anchor && document.getElementById('padView')?.offsetParent) showKindCard(s, getState(), editable());
-    else if (s || onCard(e.target)) clearTimeout(leaving);
+    if (!s || !document.getElementById('padView')?.offsetParent) { away(); return; }
+    if (s === anchor || s === restOn) return;   // already showing, or already waiting: small moves do not restart the wait
+    away();
+    restOn = s;
+    resting = setTimeout(() => { resting = null; restOn = null; showKindCard(s, getState(), false, true); }, REST_MS);
   });
   document.addEventListener('pointerout', e => {
-    if (e.pointerType !== 'mouse' || !anchor) return;
-    if ((onSwatch(e.target) || onCard(e.target)) && !onSwatch(e.relatedTarget) && !onCard(e.relatedTarget)) later();
+    if (e.pointerType === 'touch') return;
+    if (onSwatch(e.target) && !onSwatch(e.relatedTarget)) away();
   });
-  document.addEventListener('pointerdown', e => { if (anchor && !onCard(e.target)) hideKindCard(); }, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && anchor) hideKindCard(); });
+  document.addEventListener('pointerdown', e => { cancel(); if (anchor && !onCard(e.target)) hideKindCard(); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') away(); });
+  for (const type of ['wheel', 'scroll']) document.addEventListener(type, away, { capture: true, passive: true });
+  window.addEventListener('resize', away);
 }

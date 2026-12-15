@@ -1,7 +1,7 @@
 // SLICE STAGE - the tab on a share picture (feature: slice-stage): the same word and colours as the tab on the screen, drawn on the canvas.
 // stage: { word, stage } (the picture's own copy of Slice Stage); right: where the tab's right edge goes; y: its top. font: the picture's mono font.
 
-const FILL = { refined: null, building: '#1d6fa5', built: '#1a8f4a', verified: '#1a8f4a', needsLook: '#c0392b' };
+const FILL = { refined: null, building: '#1d6fa5', built: '#1a8f4a', partlyBuilt: '#b45f06', verified: '#1a8f4a', needsLook: '#c0392b' };
 
 export function drawStageTab(ctx, stage, right, y, t, font) {
   if (!stage) return;

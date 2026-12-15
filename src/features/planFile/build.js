@@ -159,13 +159,16 @@ function stickiesOrThrow(sticky, st) {
   return named;
 }
 
+// The read models an automation step reads, in order: "using" is one name or a list of them
+const usingOf = step => list(step.using).filter(n => typeof n === 'string' && n.trim());
+
 // The stickies a step makes, and which of them carry its fields (a change: its command and events; a view: its read model)
 const eventNames = v => list(v).map(e => (typeof e === 'string' ? e : e?.name)).filter(n => typeof n === 'string' && n.trim());
 function stepStickies(step) {
   const kind = String(step.kind || '').toLowerCase();
   const events = eventNames(step.events || step.event || step.result);
   if (kind === 'see') return { names: [...events, step.readModel, step.screen], carriers: [step.readModel] };
-  if (kind === 'auto') return { names: [step.processor, step.command, step.using, ...eventNames(step.when), ...events], carriers: [step.command, ...events] };
+  if (kind === 'auto') return { names: [step.processor, step.command, ...usingOf(step), ...eventNames(step.when), ...events], carriers: [step.command, ...events] };
   return { names: [step.screen, step.command, ...events], carriers: [step.command, ...events] };
 }
 
@@ -238,21 +241,28 @@ function addAutomation(step, chId) {
     es.appendEvent(es.EventTypes.ElementCreated, { elementId: triggerId, elementType: 'event', name: when.name.trim() });
   }
   if (triggerId) markEvent(triggerId, when);
-  const known = step.using ? ol.findByName('readModel', step.using, st) : null;
+  const [first, ...more] = usingOf(step);
+  const known = first ? ol.findByName('readModel', first, st) : null;
   let sliceId, viewId = null;
-  if (step.using && !known) {
+  if (first && !known) {
     viewId = c.createAutomation(step.name || null, chId);
     sliceId = state().slices[viewId].pairWith;
   } else sliceId = c.createSlice('SC', step.name || null, { actor: 'processor', chapterId: chId });
   const procId = c.addToSlice(viewId || sliceId, 'processor', as('processor', step.processor));
   if (viewId) {
-    const rmId = c.addToSlice(viewId, 'readModel', { name: step.using.trim() });
+    const rmId = c.addToSlice(viewId, 'readModel', { name: first.trim() });
     if (triggerId) c.addToSlice(viewId, 'event', { elementId: triggerId });
     if (step.todo) c.setTodo(rmId, true);
   } else if (known) {
     c.linkReads(procId, known.id);
     if (step.todo && !known.todo) c.setTodo(known.id, true);
   }
+  // Every other view it reads is linked the way edit_slice {reads} does (a view the book has not got yet is made as a sticky)
+  more.forEach(name => {
+    const rm = elementByName('readModel', name);
+    c.linkReads(procId, rm);
+    if (step.todo && !state().elements[rm]?.todo) c.setTodo(rm, true);
+  });
   if (step.command) c.addToSlice(sliceId, 'command', as('command', step.command));
   addEvents(sliceId, eventSpecs(step.events || step.event || step.result));
   if (triggerId) c.setTrigger(triggerId, procId, true);

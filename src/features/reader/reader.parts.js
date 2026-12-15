@@ -3,14 +3,18 @@
 // Reader header (view: Reader Header): the book's title, the chapter and "k of n", with a thin line for how far through the book it is.
 // Reader slice page (view: Reader Slice Page): the left page: a running head (the book's title), number and kind, name, story, the stickies in the order they read with their fields and
 //   example values, a link to the slice on the Board, the page number. An empty book says there is nothing to read yet.
+// Reader screen mock (view: Reader Screen Mock): the slice's screen drawn as a window (the Pad's Screen wireframe, as Pages draws it), in the place of the screen's note on
+//   the left page: first in a change (screen, command, event), last in a view (events, read model, screen).
 // Reader scenarios (view: Reader Scenarios): the right page: a running head (the chapter), each scenario's Given, When and Then; a refusal in an outlined chip, a view's rows as a table.
 // Reader contents (view: Reader Contents): "Contents": every chapter ("2 · Joining a household", how many slices); the chapter being read is open on its
 //   slices with the one being read marked; a tap turns to a chapter's first slice or to a slice; a chapter with no slices is dimmed. It is the left
 //   column on a desk (a « folds it away; while it is away a slim » tab at the left edge brings it back: the same nav, drawn as the tab by the screen's
 //   data-contents) and the body of the sheet the header's Contents button opens on a phone.
-// Reader turn (view: Reader Turn): Previous and Next (a side's arrow on a phone held sideways); an end of the book is a dimmed button.
+// Reader turn (view: Reader Turn): Previous and Next (a side's arrow on a phone held sideways); at an end of the book that side's button is not drawn (hidden, so nothing shifts).
 // Nothing here reads the book. A root carries data-component and data-key.
 // ===========================================
+
+import { screenWire } from '../pad/screenWire.parts.js';
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -29,11 +33,14 @@ export function readerHeader(view) {
 
 const fieldLine = f => `<div class="rd-field"><span class="rd-field-name">${escapeHtml(f.name)}</span> ${escapeHtml(f.example)}</div>`;
 // Each sticky after the first comes with the arrow that points to it, in one wrapper, so the two wrap onto a new row together
-const stickyNote = (s, i) => `<div class="rd-step">${i ? '<div class="rd-flow" aria-hidden="true"></div>' : ''}<div class="rd-note" data-type="${escapeHtml(s.type)}"><div class="rd-note-kind">${escapeHtml(s.kind)}</div><div class="rd-note-name">${escapeHtml(s.name)}</div>${s.fields.map(fieldLine).join('')}</div></div>`;
+const stickyNote = (s, i, mock) => `<div class="rd-step${mock ? ' rd-step-mock' : ''}">${i ? '<div class="rd-flow" aria-hidden="true"></div>' : ''}${mock || `<div class="rd-note" data-type="${escapeHtml(s.type)}"><div class="rd-note-kind">${escapeHtml(s.kind)}</div><div class="rd-note-name">${escapeHtml(s.name)}</div>${s.fields.map(fieldLine).join('')}</div>`}</div>`;
+
+// The screen's mock (view: Reader Screen Mock), or none: the slice page puts it where the screen's note stood
+export const readerScreenMock = view => (view ? `<figure class="rd-mock" data-component="Reader screen mock" data-key="${escapeHtml(view.screenId)}" aria-label="The screen: ${escapeHtml(view.name)}">${screenWire(view.wire, { title: true })}</figure>` : '');
 
 const runningHead = text => `<div class="rd-runhead">${escapeHtml(text || '')}</div>`;
 
-export function readerSlicePage(view) {
+export function readerSlicePage(view, mock = '') {
   const mark = 'data-component="Reader slice page" data-key="page"';
   if (!view) return `<article class="rd-page rd-page-left" ${mark}><p class="rd-empty">Nothing to read yet · add a slice on the Board</p></article>`;
   return `<article class="rd-page rd-page-left" ${mark} data-slice="${escapeHtml(view.sliceId)}">
@@ -41,7 +48,7 @@ export function readerSlicePage(view) {
     <div class="rd-kicker">${escapeHtml(view.ref)} · ${escapeHtml(view.kind)}</div>
     <h1 class="rd-name">${escapeHtml(view.name)}</h1>
     <p class="rd-story">${escapeHtml(view.story)}</p>
-    <div class="rd-steps">${view.stickies.map(stickyNote).join('')}</div>
+    <div class="rd-steps">${(at => view.stickies.map((s, i) => stickyNote(s, i, mock && i === at ? mock : '')).join(''))(mock ? view.stickies.findIndex(s => s.type === 'screen') : -1)}</div>
     <div class="rd-foot"><button type="button" class="rd-link" data-reader="board" data-slice="${escapeHtml(view.sliceId)}">↗ On the Board</button><span class="rd-number">${view.pageNumber}</span></div>
   </article>`;
 }

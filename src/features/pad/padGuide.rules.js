@@ -80,5 +80,5 @@ export const RULES = [
   '＋ Events takes a pasted list, one event note per line.',
   'Make chapter… builds the selected frames into a chapter of the board; Update chapter carries later changes over.',
   'Drag on empty canvas selects (▭ Select) or pans (✋ Pan); Space + drag or the scroll wheel pans; two fingers or ctrl + wheel zoom.',
-  'Double-click (or double-tap) for a note; drag a colour from the strip for one of that colour; tap a colour to recolour the selection.'
+  'Double-click (or double-tap) for a note; drag a colour from the strip for one of that colour; tap a colour, then tap the canvas, for a note of that colour (Colour in the toolbar recolours the selection).'
 ];

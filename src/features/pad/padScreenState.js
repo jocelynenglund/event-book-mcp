@@ -28,6 +28,7 @@ export const S = {
   sel: { noteIds: new Set(), frameIds: new Set() },
   editing: null,                                        // { kind: 'note' | 'frame', id, value }
   draft: null,                                          // a note being typed that is not recorded yet { noteId, x, y, colour }
+  armed: null,                                          // a colour tapped on the strip: the next tap on empty canvas puts a note of it there
   colour: COLOURS.includes(store.get(COLOUR_KEY)) ? store.get(COLOUR_KEY) : 'blue',
   stateNow: null,                                       // the book feed.js replayed for this draw
   scene: { notes: [], frames: [] },

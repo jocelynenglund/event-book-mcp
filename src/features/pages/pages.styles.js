@@ -5,16 +5,29 @@ export const pagesCss = `
 .pages-view { height: calc(100dvh - var(--header-h, 56px)); overflow: hidden; display: flex; flex-direction: column; }
 .pg { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pg-row { flex: 1; min-height: 0; display: flex; align-items: flex-start; gap: 18px; padding: 16px 18px 28px; overflow: auto; scroll-snap-type: x proximity; }
-.pg-card { position: relative; flex: none; width: 232px; max-height: 100%; display: flex; flex-direction: column; border: 2px solid var(--text); border-radius: 26px; background: var(--surface); box-shadow: var(--note-shadow); overflow: hidden; scroll-snap-align: center; }
+.pg-card { position: relative; flex: none; width: 232px; max-height: 100%; display: flex; flex-direction: column; border: 2px solid var(--text); border-radius: 26px; background: var(--surface); box-shadow: var(--note-shadow); scroll-snap-align: center; }
 .pg-card-head { flex: none; display: flex; align-items: center; gap: 6px; padding: 10px 10px 8px 6px; border-bottom: 1px dashed var(--border-light); }
 .pg-grip { flex: none; width: 34px; height: 40px; border: 0; background: none; color: var(--text-muted); font: 700 20px/1 var(--font-body); cursor: grab; touch-action: none; border-radius: 10px; }
 .pg-grip:focus-visible { outline: 2px solid var(--accent); }
 .pg-card-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pg-title { min-height: 28px; padding: 0 4px; margin: 0 -4px; border: 0; background: none; color: var(--text); font: 700 16px/1.2 var(--font-body); text-align: left; cursor: text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 6px; }
+.pg-card-title { min-height: 64px; }
+/* The name wraps to two lines at spaces, then "…". When that still cuts it (data-cut, set on draw), hover or focus shows the whole name at once as an overlay:
+   absolute, no pointer events, no layout or scroll change, at most 360px wide, opening to the left near the row's end (data-flip). The native tooltip is not used: it is slow. */
+.pg-title-wrap { position: relative; display: block; }
+.pg-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; width: calc(100% + 8px); box-sizing: border-box; min-height: 28px; padding: 3px 4px; margin: 0 -4px; border: 0; background: none; color: var(--text); font: 700 16px/1.2 var(--font-body); text-align: left; cursor: text; overflow: hidden; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; border-radius: 6px; }
+.pg-title-wrap[data-cut]::after {
+  content: attr(data-full); content: attr(data-full) / "";
+  position: absolute; top: -3px; left: -4px; z-index: 40; box-sizing: border-box; width: max-content; max-width: var(--tip-w, 360px); padding: 3px 8px;
+  font: 700 16px/1.2 var(--font-body); white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: left;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+  visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.08s ease;
+}
+.pg-title-wrap[data-cut][data-flip]::after { left: auto; right: -4px; }
+.pg-title-wrap[data-cut]:hover::after, .pg-title-wrap[data-cut]:focus-within::after { visibility: visible; opacity: 1; }
 .pg-title:hover { background: var(--surface-hover); }
 .pg-title-input { width: 100%; box-sizing: border-box; min-height: 28px; padding: 0 6px; border: 1.5px solid var(--accent); border-radius: 6px; background: var(--bg); color: var(--text); font: 700 16px/1.2 var(--font-body); }
 .pg-count { font: 600 12px var(--font-body); color: var(--text-muted); }
-.pg-screens { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 16px; overflow-y: auto; }
+.pg-screens { border-radius: 0 0 24px 24px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 16px; overflow-y: auto; }
 .pg-screen { display: flex; flex-direction: column; gap: 4px; border-radius: 8px; }
 .pg-screen .pad-wire { border: 1px solid var(--c-bd-b4ad9e); border-radius: 5px; overflow: hidden; background: var(--c-bg-ffffff); pointer-events: none; }
 .pg-screen-label { display: flex; align-items: center; gap: 6px; min-width: 0; font: 600 12px var(--font-body); color: var(--text-muted); }

@@ -1196,7 +1196,7 @@ body:not(.board-mode) .wn-pill { bottom: 92px; }
   content: attr(data-full); content: attr(data-full) / "";   /* decoration only: the name and the button's title already say it */
   position: absolute; top: calc(100% + 4px); left: var(--tip-dx, 0px); z-index: 40;
   width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: 4px 8px;
-  font: 600 12px/1.3 var(--font-body); white-space: normal; overflow-wrap: anywhere; text-align: left;
+  font: 600 12px/1.3 var(--font-body); white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: left;
   background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
   visibility: hidden; opacity: 0; pointer-events: none;
@@ -3933,11 +3933,15 @@ body.read-only .lt-sugg-bar { display: none; }
 .bd-part-tab-label::after, .bd-part-sliver::after {
   content: attr(data-full); content: attr(data-full) / "";   /* decoration only: the button's aria-label says it */
   position: absolute; z-index: 40; box-sizing: border-box; background: var(--part-ink); color: var(--part-on);
-  font: 700 13px/16px var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; white-space: normal; overflow-wrap: anywhere; text-align: left;
+  font: 700 13px/16px var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-align: left;
   visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.08s ease;
 }
-/* The tab: over its own name (right of the ‹), as wide as the tab, as tall as the whole name needs */
-.bd-part-tab-label::after { top: 0; left: 44px; right: 0; padding: 7px 14px 7px 0; border-radius: 0 8px 0 0; }
+/* The tab: over its own name (right of the ‹), as wide as its text needs (at least the tab, at most 360px), wrapping only at spaces.
+   It runs on past the tab to the right, or to the left when it would pass the board's end or the viewport (data-flip, decided on draw). */
+.bd-part-tab-label::after {
+  top: 0; left: 44px; width: max-content; min-width: calc(100% - 44px); max-width: 360px; padding: 7px 14px 7px 0; border-radius: 0 8px 8px 0;
+}
+.bd-part-tab-label[data-flip]::after { left: auto; right: 0; padding: 7px 0 7px 14px; border-radius: 8px 0 0 8px; }
 /* The slipcase: a label beside it, to its left instead when it stands at the board's end (data-flip) */
 .bd-part-sliver::after {
   top: 56px; left: calc(100% + 4px); width: max-content; max-width: 240px; padding: 6px 10px; border-radius: 6px;
@@ -4459,7 +4463,16 @@ body.pad-mode { overflow: hidden; }
 /* The notation guide: the card on a colour of the strip (hover, or hold on a phone) and the full guide (the toolbar's ?). Each draws its example with the Pad's own note */
 .pad-kind-slot { position: fixed; z-index: 70; width: min(340px, calc(100vw - 16px)); }
 .pad-kind-slot[hidden] { display: none; }
-.pad-kind-card { padding: 12px 14px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 14px 34px -12px rgba(40, 25, 5, 0.5); max-height: calc(100vh - 24px); overflow-y: auto; }
+.pad-kind-slot[data-passive="true"] { pointer-events: none; }   /* a hover hint never gets between the pointer and the notes */
+.pad-kind-card { padding: 12px 14px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 14px 34px -12px rgba(40, 25, 5, 0.5); max-height: var(--kind-avail, calc(100vh - 24px)); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
+.pad-kind-slot[data-cut="true"] .pad-kind-card { overflow: hidden; }   /* a hover card cannot be scrolled (it takes no pointer): it is cut, with the line below */
+.pad-kind-slot[data-scroll="true"] .pad-kind-name { position: sticky; top: -12px; z-index: 1; margin: -12px -14px 0; padding: 12px 14px 4px; background: var(--surface); }   /* a scrolling card keeps its heading */
+.pad-kind-slot[data-compact="true"] .pad-kind-card { padding: 8px 12px 10px; }
+.pad-kind-slot[data-compact="true"] .pad-kind-purpose { margin: 2px 0 4px; font-size: 13px; line-height: 1.3; }
+.pad-kind-slot[data-compact="true"] .pad-kind-format { margin-bottom: 6px; font-size: 12.5px; line-height: 1.3; }
+.pad-kind-slot[data-compact="true"] .pad-kind-example { margin-bottom: 6px; }
+.pad-kind-slot[data-compact="true"] .pad-kind-example .pad-note { min-height: 0; zoom: 0.8; }
+.pad-kind-more { position: absolute; left: 1px; right: 1px; bottom: 1px; padding: 22px 14px 7px; border-radius: 0 0 11px 11px; background: linear-gradient(to bottom, transparent, var(--surface) 62%); font: 700 12.5px var(--font-body); color: var(--text-muted); text-align: center; }
 .pad-kind-name { font: 700 16px var(--font-body); }
 .pad-kind-purpose { margin: 4px 0 8px; font: 400 14px/1.4 var(--font-body); color: var(--text-muted); }
 .pad-kind-format { margin: 0 0 10px; padding-left: 18px; font: 400 13.5px/1.45 var(--font-body); }
@@ -5624,3 +5637,27 @@ body.burger-open .fab, body.burger-open .fab-menu, body.burger-open .wn-pill, bo
   .vp-item:focus-visible, .vp-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .vp-item[aria-checked="true"]:focus-visible { outline-color: var(--text); }
 }
+
+.pad-recolour-chip[data-colour="blue"] { background: var(--note-command); }
+.pad-recolour-chip[data-colour="orange"] { background: var(--note-event); }
+.pad-recolour-chip[data-colour="green"] { background: var(--note-readModel); }
+.pad-recolour-chip[data-colour="red"] { background: var(--c-bg-f6a5a5); box-shadow: 0 0 0 2px #d95f5f; }
+.pad-recolour-chip[data-colour="white"] { background: var(--c-bg-ffffff); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3); }
+.pad-recolour-chip[data-colour="scenario"] { background: var(--lane-3); box-shadow: 0 0 0 1px var(--lane-line); }
+.pad-recolour-chip[data-colour="automation"] { display: inline-flex; align-items: center; justify-content: center; background: var(--note-processor); box-shadow: 0 0 0 1px rgba(42, 26, 77, 0.35); }
+.pad-recolour-chip[data-colour="automation"]::after { content: "⚙"; color: var(--note-processor-text); font-size: 17px; line-height: 1; }
+.pad-recolour-chip[data-colour="screen"] { background: linear-gradient(var(--c-bg-e3ded2) 0 8px, var(--c-bg-ffffff) 8px); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.pad-recolour-chip[data-colour="arrow"] { background: var(--c-bg-2f6fcf); box-shadow: none; clip-path: polygon(0 42%, 72% 42%, 72% 12%, 100% 50%, 72% 88%, 72% 58%, 0 58%); }
+.pad-colour-menu { position: relative; display: inline-block; }
+.pad-colour-menu > summary { list-style: none; display: inline-flex; align-items: center; }
+.pad-colour-menu > summary::-webkit-details-marker { display: none; }
+.pad-colour-chips { position: fixed; z-index: 30; margin-top: 4px; display: flex; gap: 6px; padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+.pad-recolour-chip { width: 26px; height: 26px; border: 0; border-radius: 3px; cursor: pointer; flex: none; box-shadow: 0 1px 1px rgba(0,0,0,.1); }
+.pad-recolour-chip[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
+.pad-swatch[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }/* Phones: the Colour choices open as a wrapped panel across the screen (fixed, so the toolbar's scrolling row does not clip it), each a 44px target */
+@media (max-width: 900px) {
+  .pad-colour-chips { position: fixed; top: auto; left: 8px; right: 8px; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
+  .pad-recolour-chip { width: 44px; height: 44px; }
+}
+#padToolbarSlot:has(.pad-colour-menu[open]) { position: relative; z-index: 60; }   /* the open choices sit above the colour strip under the toolbar */
+.pad-toolbar:has(.pad-colour-menu[open]) { -webkit-mask-image: none; mask-image: none; }   /* the scroll-fade mask would hide the open choices */

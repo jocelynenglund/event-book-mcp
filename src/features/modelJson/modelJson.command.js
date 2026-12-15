@@ -84,9 +84,9 @@ function stepOf(s) {
     if (!p?.name) throw new Error('An automation needs a processor with a name');
     const trigger = kind === 'automation' && p.trigger ? events.find(e => e.name === p.trigger) || { name: p.trigger } : null;
     const results = events.filter(e => e !== trigger);
-    const using = list(p.reads)[0];
+    const using = list(p.reads).filter(r => typeof r === 'string' && r.trim());   // every view it reads, in order
     step = { name: s.name, kind: 'auto', processor: p.name, ...(s.command?.name ? { command: s.command.name } : {}), events: results.map(eventSpec),
-      ...(using ? { using, todo: true } : {}), ...(trigger ? { when: eventSpec(trigger) } : {}) };
+      ...(using.length ? { using, todo: true } : {}), ...(trigger ? { when: eventSpec(trigger) } : {}) };
     if (kind === 'time') step.description = [`⏰ ${p.trigger || ''}`.trim(), s.description].filter(Boolean).join('\n');
     fields.push(...(trigger ? withFields('event', trigger) : []), ...withFields('command', s.command), ...results.flatMap(e => withFields('event', e)));
     fields.push(...withFields('processor', p)); // feature: sticky-descriptions
@@ -126,7 +126,7 @@ export function importModelJson({ json, fileName } = {}) {
           let sliceId;
           try {
             const { step, fields } = stepOf(s);
-            if (step.using && !ol.findByName('readModel', step.using, state())) elementByName('readModel', step.using);   // an automation reads a view the file has not got yet
+            list(step.using).forEach(u => { if (!ol.findByName('readModel', u, state())) elementByName('readModel', u); });   // an automation reads a view the file has not got yet
             sliceId = addStep(step, chId);
             putFields(fields);
             putDescriptions(fields).forEach(kept => problems.push({ ...at, line: s.name, kept })); // feature: sticky-descriptions

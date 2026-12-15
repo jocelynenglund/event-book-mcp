@@ -62,7 +62,7 @@ export function importModelMd({ markdown, fileName } = {}) {
         for (const { scenarios, fieldsBySticky, ...step } of ch.steps) {
           try {
             // An automation reads a view: one the book has not got yet is a sticky of its own (its See slice may come later), not a second slice
-            if (step.using && !ol.findByName('readModel', step.using, state())) elementByName('readModel', step.using);
+            [].concat(step.using || []).forEach(u => { if (!ol.findByName('readModel', u, state())) elementByName('readModel', u); });
             const sliceId = addStep(step, chId);
             putFields(fieldsBySticky);
             putDescriptions(step.descriptionsBySticky).forEach(kept => problems.push({ chapter: ch.name, slice: step.name, line: step.name, kept })); // feature: sticky-descriptions

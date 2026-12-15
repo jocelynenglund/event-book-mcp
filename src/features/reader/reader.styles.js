@@ -54,6 +54,11 @@ export const readerCss = `
 .rd-steps { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin-top: 6px; }
 .rd-step { display: flex; align-items: center; gap: 10px; }   /* an arrow and the sticky it points to wrap together */
 .rd-flow::before { content: "→"; color: var(--arrow); font-size: 20px; }
+.rd-step-mock { flex: 1 0 100%; max-width: 100%; }   /* the screen's window takes a row to itself, its arrow at the start of the row it follows */
+.rd-step-mock { flex-direction: column; align-items: flex-start; gap: 4px; }
+.rd-step-mock .rd-flow::before { content: "↓"; font-size: 18px; }
+.rd-mock { margin: 0; width: min(100%, 320px); }
+.rd-mock .pad-wire { border: 1px solid var(--c-bd-b4ad9e); border-radius: 5px; overflow: hidden; background: var(--c-bg-ffffff); pointer-events: none; }
 .rd-note { width: 168px; padding: 10px 12px; border-radius: var(--note-radius); box-shadow: var(--note-shadow); }
 .rd-note[data-type="screen"] { background: var(--note-screen); color: var(--note-screen-text); border: 1.5px solid var(--note-screen-stroke); }
 .rd-note[data-type="command"] { background: var(--note-command); color: var(--note-command-text); }
@@ -87,7 +92,7 @@ export const readerCss = `
 .rd-turn { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 18px; border-radius: 8px; font: 700 16px var(--font-body); cursor: pointer; }
 .rd-turn-prev { border: 1px solid var(--border-light); background: var(--surface); color: var(--text); }
 .rd-turn-next { border: 0; background: var(--ink-fill); color: var(--ink-on); }
-.rd-turn:disabled { opacity: 0.4; cursor: default; }
+.rd-turn:disabled { visibility: hidden; }   /* no page that way: nothing to tap, and nothing shifts */
 .rd-hint { flex: 1; text-align: center; font: 400 14px var(--font-body); color: var(--text-muted); }
 
 /* The Contents button (a phone's way to the contents): hidden where the left column shows */

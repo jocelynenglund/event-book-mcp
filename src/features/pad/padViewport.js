@@ -21,7 +21,7 @@ export function drawBar() {
   const editable = canEditCurrent();
   $('padToolbarSlot').innerHTML = padToolbar(toolbarView(S.stateNow, { zoom: S.vp.k, selection: { noteIds: [...S.sel.noteIds], frameIds: [...S.sel.frameIds] }, editable, mode: S.mode }));
   $('padStage').dataset.mode = S.mode;
-  const swatches = swatchesView(S.stateNow, { colour: S.colour, editable, selection: { noteIds: [...S.sel.noteIds] } });
+  const swatches = swatchesView(S.stateNow, { armed: S.armed, editable });
   $('padSwatchSlot').innerHTML = swatches ? padSwatches(swatches) : '';
   $('padMakerSlot').innerHTML = padEventMaker(makerView(S.stateNow, { selectedIds: [...S.sel.noteIds] }));
   $('padStripSlot').innerHTML = barHtml(S.stateNow, [...S.sel.noteIds], editable);

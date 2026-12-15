@@ -28,7 +28,7 @@ const pageCard = (row, ui) => {
         <button type="button" class="pg-grip" data-pages-action="grip" aria-label="Move ${escapeHtml(row.page)}: drag it, or use the left and right arrow keys" title="Drag to put it elsewhere in the journey">⠿</button>
         <div class="pg-card-title">${renaming
           ? `<input class="pg-title-input" data-pages-input value="${escapeHtml(row.page)}" aria-label="Page name" maxlength="60" spellcheck="false" autocomplete="off">`
-          : `<button type="button" class="pg-title" data-pages-action="rename" data-page="${escapeHtml(row.page)}" title="Tap to rename the page">${escapeHtml(row.page)}</button>`}
+          : `<span class="pg-title-wrap" data-full="${escapeHtml(row.page)}"><button type="button" class="pg-title" data-pages-action="rename" data-page="${escapeHtml(row.page)}" aria-label="Tap to rename the page ${escapeHtml(row.page)}">${escapeHtml(row.page)}</button></span>`}
           <span class="pg-count">${plural(row.screens.length, 'screen', 'screens')}</span></div>
       </header>
       <div class="pg-screens">${row.screens.map(s => screenBox(s, ui, lit)).join('')}</div>
