@@ -597,7 +597,7 @@ function replay(eventStream) {
 
       // Done: confirmed against a model built from the tests, at its commit
       case EventTypes.SliceMarkedBuilt:
-        if (state.slices[event.data.sliceId]) Object.assign(state.slices[event.data.sliceId], { built: true, builtCommit: event.data.commit || null, builtEdition: event.data.edition ?? null });
+        if (state.slices[event.data.sliceId]) Object.assign(state.slices[event.data.sliceId], { built: true, builtCommit: event.data.commit || null, builtEdition: event.data.edition ?? null, builtByWord: !!event.data.byOwnersWord });
         if (state.slices[event.data.sliceId]) delete state.slices[event.data.sliceId].changedSinceBuilt; // feature: slice-stage
         break;
 
@@ -630,10 +630,12 @@ function replay(eventStream) {
         break; // feature: reject-plan
       case EventTypes.PlanReopened: // feature: reject-plan
         state.rejected = null; // feature: reject-plan
+        if (state.retired?.byOwnersWord) state.retired = null; // retired by an agent on her word: reopened
         break; // feature: reject-plan
       case EventTypes.PlanRetired:
         state.retired = { app: event.data.app || null, edition: event.data.edition ?? null, retiredAt: event.data.retiredAt || event.timestamp || null,
-          ...(event.data.byOwner ? { byOwner: true, unconfirmed: event.data.unconfirmed || [] } : {}) };
+          ...(event.data.byOwner ? { byOwner: true, unconfirmed: event.data.unconfirmed || [] } : {}),
+          ...(event.data.byOwnersWord ? { byOwnersWord: event.data.byOwnersWord } : {}) };
         break;
 
       case EventTypes.StructureApproved:

@@ -13,7 +13,7 @@ const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 export function retireBox(v) {
   if (!v.text && !v.canAnyway) return '';
   return `<div class="rt-box" data-component="Retire box" data-key="${escapeHtml(v.modelId)}">
-      ${v.text ? `<span class="rt-mark">${escapeHtml(v.text)}${v.retired && !/^retired/.test(v.text) ? ' · retired' : ''}</span>` : ''}
+      ${v.text ? `<span class="rt-mark">${escapeHtml(v.text)}${v.retired && !/^retired/i.test(v.text) ? ' · retired' : ''}</span>` : ''}
       ${v.canAnyway && !v.ready ? `<button class="ed-btn" data-library-action="retire-anyway" data-model="${escapeHtml(v.modelId)}">Retire anyway: I know it's built</button>` : ''}
       ${v.ready ? `<button class="ed-btn" data-library-action="retire" data-model="${escapeHtml(v.modelId)}">Retire plan</button>` : ''}
     </div>`;

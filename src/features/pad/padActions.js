@@ -6,7 +6,8 @@
 import { openGuide } from './guideInput.js';
 import { openPlaces } from './padPlaces.js';
 import { strip as stripAction } from './scenarioStrip.js';
-import { unlinkNotes, removeNotes, recolourNotes } from './command.js';
+import { unlinkNotes, removeNotes, recolourNotes, moveNotes } from './command.js';
+import { plotEvents } from './padPlot.rules.js';
 import { NOTE_SIZE, SCREEN_WIDTH } from './sketch.js';
 import { isChapterFolded, toggleChapterFolded } from '../board/view.js';
 import { showBoard } from '../../ui/feed.js';
@@ -16,7 +17,7 @@ import { S, $, store, GRID, MODE_KEY, clearSelection, wrote } from './padScreenS
 import { centre, stageBox, zoomAt, fit, drawBar, jumpToFrame } from './padViewport.js';
 import { startNoteHere, addFrameHere, linkSelected, removeSelected, addExample, endEdit } from './noteEditing.js';
 import { stretchArrow } from './arrowResize.js';
-import { openMake, openUpdate, openBulk } from './padSheets.js';
+import { openMake, openUpdate, openBulk, openStory } from './padSheets.js';
 
 export function onAction(a, t) {
   if (t.getAttribute('aria-disabled') === 'true') { showToast(t.title); return; }   // a greyed button says what to select
@@ -27,6 +28,8 @@ export function onAction(a, t) {
   else if (a === 'unlink') wrote(unlinkNotes([...S.sel.noteIds]), 'Unlinked');
   else if (a === 'remove-selected') removeSelected();
   else if (a === 'remove-note') { clearSelection(); wrote(removeNotes([t.dataset.note]), 'Note removed'); }
+  else if (a === 'plot') plot();
+  else if (a === 'read-story') openStory();
   else if (a === 'add-many') openBulk();
   else if (a === 'make-chapter') openMake();
   else if (a === 'open-chapter') openChapter(t.dataset.chapter);
@@ -41,6 +44,12 @@ export function onAction(a, t) {
   else if (a === 'more') { const slot = $('padToolbarSlot'); slot.dataset.more = slot.dataset.more === 'true' ? 'false' : 'true'; }   // phones: the rest of the toolbar (the slot outlives the redraws)
   else if (a === 'toggle-mode') { S.mode = S.mode === 'select' ? 'pan' : 'select'; store.set(MODE_KEY, S.mode); drawBar(); }
   else stripAction(a);
+}
+
+// Plot: the events (selected, or all) in one row, one undo step of PadNoteMoved events
+function plot() {
+  const pad = S.stateNow.pad, places = plotEvents(pad, [...S.sel.noteIds]), moved = places.filter(m => pad.notes[m.noteId].x !== m.x || pad.notes[m.noteId].y !== m.y).length;
+  wrote(moveNotes(places), moved ? 'Plotted the events in a row' : 'The events are already in a row');
 }
 
 // A made frame's chip: straight to the board, with that chapter open

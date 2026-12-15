@@ -31,6 +31,7 @@ import { initSliceStage, onStageTap } from './features/sliceStage/sliceStage.she
 import { initFactGaps, onFactGapTap } from './features/factGaps/factGaps.sheet.js'; // feature: fact-gaps
 import { initWorkItemLinks, onWorkLinkTap } from './features/workItemLinks/workItemLinks.sheet.js'; // feature: work-item-links
 import { initChapterContext, onChapterContextTap } from './features/chapterContext/chapterContext.sheet.js'; // feature: chapter-context
+import { initSevenSteps, onSevenStepsTap } from './features/sevenSteps/sevenSteps.sheet.js'; // feature: seven-steps
 import { initPad } from './features/pad/view.js';
 import './features/pad/sketchViews.command.js'; // a screen's { View: fields } boxes follow the view's fields (it listens for field changes)
 import { initUndoShortcut } from './features/undo/shortcut.js';
@@ -456,6 +457,8 @@ async function init() {
   document.addEventListener('click', onWorkLinkTap, true); // feature: work-item-links
   initChapterContext(); // feature: chapter-context
   document.addEventListener('click', onChapterContextTap, true); // feature: chapter-context
+  initSevenSteps(); // feature: seven-steps
+  document.addEventListener('click', onSevenStepsTap, true); // feature: seven-steps
   initPad();
   registerView(pagesView); // feature: pages
   registerView(readerView); // feature: reader

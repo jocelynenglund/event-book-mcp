@@ -8,7 +8,8 @@ import { padMakeChapter as makeView } from './padMakeChapter.read.js';
 import { padUpdateChapter as updateView } from './padUpdateChapter.read.js';
 import { padBulkForm as bulkFormView } from './padBulkForm.read.js';
 import { padBulkPreview as bulkPreviewView } from './padBulkPreview.read.js';
-import { padMakeChapter, padUpdateChapter, padBulkForm, padBulkPreview } from './pad.parts.js';
+import { padStory as storyView } from './padStory.read.js';
+import { padMakeChapter, padUpdateChapter, padBulkForm, padBulkPreview, padStory } from './pad.parts.js';
 import { addNotes } from './command.js';
 import { suggestShow, suggestClear } from './suggestInput.js';
 import { makeChapter } from './makeChapter.command.js';
@@ -22,7 +23,7 @@ import { hideAllSheets } from '../../ui/sheets.js';
 import { draftGet, draftClear, showDraftHint } from '../../ui/sheetDraft.js';
 import { render, showBoard } from '../../ui/feed.js';
 import { S, $, wrote } from './padScreenState.js';
-import { centre } from './padViewport.js';
+import { centre, jumpToNote } from './padViewport.js';
 import { addExample, endEdit } from './noteEditing.js';
 
 // ---------- Make chapter… ----------
@@ -91,6 +92,14 @@ function make() {
   toastWithUndo(`Made the chapter ${name.trim()}: ${result.slices} ${result.slices === 1 ? 'slice' : 'slices'}`);
 }
 
+// ---------- Read the story ----------
+
+// The events in timeline order (the selected ones, or all), a line each; a tap on one closes the sheet and brings that note into view, selected
+export function openStory() {
+  endEdit();
+  openBoardSheet(padStory(storyView(S.stateNow, { selection: [...S.sel.noteIds] })));
+}
+
 // ---------- ＋ Events ----------
 
 export function openBulk() {
@@ -143,6 +152,12 @@ export function initPadSheets() {
     const t = e.target.closest('#boardSheetContent .pad-guide [data-pad-action]');
     if (t?.dataset.padAction === 'add-example') addExample(t.dataset.colour);
     else if (t?.dataset.padAction === 'guide-close') hideAllSheets();
+  });
+  document.addEventListener('click', e => {   // the story's sheet
+    const t = e.target.closest('#boardSheetContent .pad-story [data-pad-action]');
+    if (!t) return;
+    hideAllSheets();
+    if (t.dataset.padAction === 'story-go') jumpToNote(t.dataset.note);
   });
   document.addEventListener('click', e => {
     const t = e.target.closest('#boardSheetContent [data-pad-action]');

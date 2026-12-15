@@ -2,7 +2,7 @@
 // REJECT PLAN - Rules (pure: the plan's history in, the refusal or the event out)
 // SC: Reject Plan — turn a plan down: it stays on the shelf with its reason. A plan waiting at the press leaves it
 //     (wasAtPress). Refused while a builder has it, or when it is rejected already.
-// SC: Reopen Plan — a rejected plan is a plan again (it can go to press once more).
+// SC: Reopen Plan — a rejected plan is a plan again (it can go to press once more); so is one an agent retired on her word.
 // A rejected plan is read only (the book's history holds it: rejectedOf).
 // ===========================================
 
@@ -15,7 +15,7 @@ export function rejectRefusal(state) {
   return null;
 }
 
-export const reopenRefusal = state => state.rejected ? null : 'Not rejected';
+export const reopenRefusal = state => state.rejected || state.retired?.byOwnersWord ? null : 'Not rejected';
 
 export function rejectPlan(history, { reason = '', by = null } = {}) {
   const state = projectState(history);

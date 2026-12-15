@@ -10,6 +10,14 @@ A free canvas of coloured notes and frames, sketched before the model exists. It
 - **Recolour a note** that is already there: select it (or several) and use **Colour** in the toolbar (`recolourNotes`, one `PadNoteRecoloured` each).
 - **Delete / Backspace** removes the selected notes and frames (the toolbar's Remove: `removeSelected`), with the Undo toast. It does nothing while focus is in a text box, so editing a note's text never deletes the note.
 
+## Plot the events, read the story (Event Modeling step 2, "formulate the plot")
+
+- **Plot** (toolbar, Selection group; aria-label "Plot the events in a row") lines the orange event notes up in one row, left to right in the order they stand now (by x, ties by y), one note plus the usual gap apart, from the leftmost x at the topmost y. It takes the selected events, or every event on the Pad when nothing is selected; with fewer than two it is greyed and its title says why. One undo step of `PadNoteMoved` events (`moveNotes`; no new event). The rule is `padPlot.rules.js` (`plotEvents`: notes to places).
+- **Frames:** events inside a frame are plotted in a row of their own inside that frame (events of no frame in another row), so Plot never takes a note out of a slice. Frames are not resized: a long row can reach past its frame's edge.
+- **Obstructions:** notes that are not plotted are never moved; a plotted note may land on one and just overlaps it (the Pad has no collisions anywhere else either).
+- **Read the story** (aria-label "Read the events as a story") opens a sheet of the same events (same order and selection rule) as "1. Order placed", "2. then Payment taken": each note's first line as typed, an external event ("(external)" in its name) marked "(external)" (a note carries no system name). Tap a line: the sheet closes and that note is selected, brought into view and flashed. Escape or ✕ Close closes it. No events: "No events yet: add orange notes for what happens". View `padStory.read.js`, component `padStory` in `pad.parts.js`, sheet wiring in `padSheets.js`.
+- Plot is for books that can be changed; Read the story also shows in a read-only book (it changes nothing, and a tap still selects, pans to and flashes the note). On a phone both sit behind ⋯ with the rest of the Selection group.
+
 ## Where things are
 
 - `padSwatches.read.js` (view of the strip: which swatch is armed) and `padToolbar.read.js` (view of the buttons, including the Colour choices); `pad.parts.js` draws them.

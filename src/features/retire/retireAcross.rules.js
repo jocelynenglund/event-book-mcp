@@ -10,6 +10,7 @@
 import { projectState, sliceTitle } from '../../core/projections.js';
 import { compareModels } from '../compare/diff.js';
 import { retirePlan, retireShipped } from './rules.js';
+import { retireOnHerWord } from './retireAnyway.rules.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -19,7 +20,16 @@ function withAgainst(r, against) {
   return { ...r, events };
 }
 
-export function retireAcross(history, builds, { modelId = null, map = [], now = new Date().toISOString() } = {}) {
+// anyway: { herWords, when?, agent? } retires it on her word when slices are unmatched (see retireAnyway.rules.js: retireOnHerWord)
+export function retireAcross(history, builds, { modelId = null, map = [], now = new Date().toISOString(), anyway = null } = {}) {
+  const r = retireAcrossBuilds(history, builds, { modelId, map, now });
+  if (!anyway || r.already) return r;
+  if (!String(anyway.herWords ?? '').trim()) return { refused: 'Retire anyway needs her words, verbatim' };
+  if (!r.unmatched) return r; // every slice matched: the plain retirement, no word needed
+  return retireOnHerWord(history, r, { modelId, now, ...anyway, against: builds.map(b => b.name) });
+}
+
+function retireAcrossBuilds(history, builds, { modelId, map, now }) {
   const against = builds.map(b => b.name);
   if (builds.length === 1) {
     const b = builds[0];
@@ -41,7 +51,9 @@ export function retireAcross(history, builds, { modelId = null, map = [], now = 
     if (hit) found.push({ row, build: hit }); else unmatched.push({ sliceId: row.plan.id, title: row.title });
   }
   if (unmatched.length) {
-    return { refused: `${plural(unmatched.length, 'slice', 'slices')} ${unmatched.length === 1 ? 'isn\'t' : 'aren\'t'} in these build books: ${unmatched.map(u => u.title).join(', ')}. Nothing was changed.`, unmatched };
+    return { refused: `${plural(unmatched.length, 'slice', 'slices')} ${unmatched.length === 1 ? 'isn\'t' : 'aren\'t'} in these build books: ${unmatched.map(u => u.title).join(', ')}. Nothing was changed.`, unmatched,
+      marks: found.filter(f => !(f.row.plan.built && f.row.plan.builtCommit === f.build.commit))
+        .map(f => ({ type: 'SliceMarkedBuilt', data: { sliceId: f.row.plan.id, commit: f.build.commit, ...(f.build.edition != null ? { edition: f.build.edition } : {}) } })) };
   }
   const marks = found.filter(f => !(f.row.plan.built && f.row.plan.builtCommit === f.build.commit))
     .map(f => ({ type: 'SliceMarkedBuilt', data: { sliceId: f.row.plan.id, commit: f.build.commit, ...(f.build.edition != null ? { edition: f.build.edition } : {}) } }));

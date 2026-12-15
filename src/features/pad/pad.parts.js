@@ -75,10 +75,13 @@ export function padToolbar(view) {
           ? `<details class="pad-colour-menu"><summary class="pad-btn" title="Change the colour of the selected notes">🎨 Colour</summary><div class="pad-colour-chips" role="group" aria-label="Colour of the selection">${view.recolour.choices.map(c => `<button class="pad-recolour-chip" data-pad-action="recolour" data-colour="${c.colour}" aria-pressed="${c.current}" aria-label="${escapeHtml(c.label)}" title="${escapeHtml(c.label)}"></button>`).join('')}</div></details>`
           : btn('recolour-off', '🎨 Colour', `aria-disabled="true" title="${escapeHtml(view.recolour.why)}"`)}
         ${slot(view.remove, 'remove-selected', '✕ Remove', 'Remove the selection (the notes in a frame stay)')}
+        ${view.plot.enabled ? btn(view.plot.action, view.plot.label, 'aria-label="Plot the events in a row"') : btn(view.plot.action, view.plot.label, `aria-label="Plot the events in a row" aria-disabled="true" title="${escapeHtml(view.plot.why)}"`)}
+        ${btn(view.story.action, view.story.label, 'aria-label="Read the events as a story"')}
         ${view.stretch ? btn(view.stretch.action, view.stretch.label, `title="${escapeHtml(view.stretch.title)}"`) : ''}
         ${slot(view.makeChapter, 'make-chapter', 'Make chapter…', 'Build the selected frames into a chapter on the board')}
         <span class="pad-selected" aria-live="polite">${escapeHtml(view.selected)}</span>
-      </div>` : '';
+      </div>` : `
+      <div class="pad-group" role="group" aria-label="Selection">${btn(view.story.action, view.story.label, 'aria-label="Read the events as a story"')}</div>`;
   return `
     <div class="pad-toolbar" data-component="Pad toolbar" data-key="pad-toolbar">
       ${edit}
@@ -125,6 +128,18 @@ export function padGuide(view) {
       <div class="pad-guide-rules-title">The Pad in short</div>
       <ul class="pad-guide-rules">${view.rules.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>
       <button class="sheet-btn" data-pad-action="guide-close">Close</button>
+    </div>`;
+}
+
+// Read the story: the events in timeline order as numbered lines; a tap on one goes to its note. view: Pad Story
+export function padStory(view) {
+  return `
+    <div class="pad-story" data-component="Pad story" data-key="pad-story" role="dialog" aria-label="The story">
+      <div class="sheet-title">The story</div>
+      ${view.lines.length
+        ? `<ol class="pad-story-lines">${view.lines.map(l => `<li><button class="pad-story-line" data-pad-action="story-go" data-note="${escapeHtml(l.noteId)}"><span class="pad-story-text">${l.number}. ${l.then ? '<span class="pad-story-then">then</span> ' : ''}${escapeHtml(l.name)}${l.external ? ' <span class="pad-story-ext">(external)</span>' : ''}</span></button></li>`).join('')}</ol>`
+        : `<p class="pad-story-empty">${escapeHtml(view.empty)}</p>`}
+      <button class="sheet-btn" data-pad-action="story-close" aria-label="Close the story">✕ Close</button>
     </div>`;
 }
 

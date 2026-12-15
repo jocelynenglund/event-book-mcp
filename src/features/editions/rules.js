@@ -26,11 +26,13 @@ export function editionOf(events) {
 // A plan retired into an app's edition: { app, edition, retiredAt }, or null. Final: nothing undoes it.
 // (A snapshot of the book carries it in its state.)
 export function retiredOf(events) {
+  let reopened = false; // a PlanReopened after the retirement undoes one an agent wrote on her word (byOwnersWord) // feature: reject-plan
   for (let i = events.length - 1; i >= 0; i--) {
     const ev = events[i];
-    if (ev.type === 'PlanRetired') return { app: ev.data?.app || null, edition: ev.data?.edition ?? null, retiredAt: ev.data?.retiredAt || ev.timestamp || null,
-      ...(ev.data?.byOwner ? { byOwner: true, unconfirmed: ev.data.unconfirmed || [] } : {}) };
-    if (ev.type === SNAPSHOT && ev.data?.state?.retired) return ev.data.state.retired;
+    if (ev.type === 'PlanReopened') reopened = true; // feature: reject-plan
+    if (ev.type === 'PlanRetired') return reopened && ev.data?.byOwnersWord ? null : { app: ev.data?.app || null, edition: ev.data?.edition ?? null, retiredAt: ev.data?.retiredAt || ev.timestamp || null,
+      ...(ev.data?.byOwner ? { byOwner: true, unconfirmed: ev.data.unconfirmed || [] } : {}), ...(ev.data?.byOwnersWord ? { byOwnersWord: ev.data.byOwnersWord } : {}) };
+    if (ev.type === SNAPSHOT && ev.data?.state?.retired) return reopened && ev.data.state.retired.byOwnersWord ? null : ev.data.state.retired;
   }
   return null;
 }

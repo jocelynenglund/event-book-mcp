@@ -30,6 +30,8 @@ import { outlineFoldAllState } from './outlineFoldAllState.read.js';
 import { chapterWorkLink } from '../workItemLinks/chapterWorkLink.read.js'; // feature: work-item-links
 import { chapterWorkLinkChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 import { chapterContextTag } from '../chapterContext/chapterContextTag.read.js'; // feature: chapter-context
+import { chapterStepsStrip } from '../sevenSteps/chapterStepsStrip.read.js'; // feature: seven-steps
+import { chapterStepsStripButton } from '../sevenSteps/sevenSteps.parts.js'; // feature: seven-steps
 import { chapterContextTagChip, outlineContextHeadingBand, groupByContextToggle } from '../chapterContext/chapterContext.parts.js'; // feature: chapter-context
 import { outlineContextHeading } from '../chapterContext/outlineContextHeading.read.js'; // feature: chapter-context
 import { outlineContextGroups } from '../chapterContext/outlineContextGroups.read.js'; // feature: chapter-context
@@ -285,6 +287,7 @@ export function renderOutline() {
       : outlineChapterHead(heading, { searching: layout.searching, bookmarked: isChapterBookmarked(chapter.id),
         links: chapterWorkLinkChip(chapterWorkLink(state, chapter.id)), // feature: work-item-links
         context: chapterContextTagChip(chapterContextTag(state, chapter.id)), // feature: chapter-context
+        steps: chapterStepsStripButton(chapterStepsStrip(state, chapter.id)), // feature: seven-steps
       });
     const body = chapter.folded ? ''
       : chapter.rows.length

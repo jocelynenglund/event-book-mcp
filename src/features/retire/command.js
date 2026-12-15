@@ -32,8 +32,9 @@ export function noteRetireEvidence(entries, by) {
 
 // SC: Retire Plan, against one or several build books — builds: [{ name, state, commit, edition }] (see retireAcross.rules.js).
 // Returns why it was refused, or null.
-export function retirePlanAgainst(builds, { map = [] } = {}) {
-  const r = retireAcross(getEventStream(), builds, { modelId: getCurrentModelId(), map });
+// anyway: { herWords, when?, agent? } — the owner's word, quoted by an agent (retireAnyway.rules.js retireOnHerWord)
+export function retirePlanAgainst(builds, { map = [], anyway = null } = {}) {
+  const r = retireAcross(getEventStream(), builds, { modelId: getCurrentModelId(), map, anyway });
   if (r.already) return 'Already retired';
   if (r.refused) return r.refused;
   return r.events.every(e => appendEvent(e.type, e.data)) ? null : 'Read only';
