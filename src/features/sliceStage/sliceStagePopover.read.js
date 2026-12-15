@@ -14,6 +14,8 @@ const MEANS = {
   refined: ['Planned out and ready to build.', 'Send the plan to press.'],
   building: ['At the press, or being built right now.', 'Wait for the build: the plan is checked in with it.'],
   built: ['Confirmed built from the tests.', 'Open the build book to see what shipped.'],
+  partlyBuilt: ['Some of its scenarios pass in the build, and some are written but not passing yet.', 'Finish the scenarios marked "not passing yet".'],
+  notBuilt: ['Its scenarios are written, but none passes in the build yet.', 'Build the slice so its scenarios pass.'],
   verified: ['Built, and every scenario was tried in the app and works.', 'Nothing left to do.'],
   needsLook: ['A scenario was tried in the app and does not work.', 'Open the ✗ verdicts and read what happened.']
 };

@@ -190,7 +190,9 @@ function parseSlice(s, lines, skip) {
         const r = body.match(/^(?:(.*?)\s+)?reads\s+(?:🟩\uFE0F?\s*)?(.+)$/i);
         if (!r) { note(line, line); return; }
         const view = takeSticky(r[2]);
-        s.reads = s.reads || { processor: r[1]?.trim() || null, view: (view?.name || r[2]).trim(), at: s._order };
+        const seen = (view?.name || r[2]).trim();
+        if (s.reads) s.reads.more = [...(s.reads.more || []), seen];   // a second "reads" line is another view it reads
+        else s.reads = { processor: r[1]?.trim() || null, view: seen, at: s._order };
         s._order++;
         return;
       }

@@ -247,11 +247,15 @@ function aimEndRibbons(board) {
 // A part's name that is cut off (the tab's two lines, the slipcase's height) is marked data-cut so its full name shows at once on
 // hover (CSS, an overlay: styles.css "A cut-off part name"). Marked on every draw and again when the pointer comes in, as it
 // depends on the width the name has. A slipcase at the board's end gets its label on the left (data-flip), decided up front like aimEndRibbons.
+const TIP_MAX = 360;   // the part-name overlay's max-width (styles.css)
 function markCutParts(board) {
   const left = board.getBoundingClientRect().left - board.scrollLeft, end = board.scrollWidth;
   for (const label of board.querySelectorAll('.bd-part-tab-label')) {
     const n = label.querySelector('.bd-part-tab-name');
     label.toggleAttribute('data-cut', !!n && n.scrollHeight > n.clientHeight + 1);
+    // the full name runs right of the ‹ (44px in) up to TIP_MAX wide; where that would pass the board's end or the screen it opens to the left
+    const x = label.getBoundingClientRect().left;
+    label.toggleAttribute('data-flip', x - left + 44 + TIP_MAX > end || x + 44 + TIP_MAX > document.documentElement.clientWidth - 8);
   }
   for (const c of board.querySelectorAll('.bd-part-sliver')) {
     const n = c.querySelector('.bd-part-sliver-name');

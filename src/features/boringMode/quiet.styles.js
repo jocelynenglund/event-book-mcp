@@ -21,6 +21,15 @@ const CSS = `
 .qt-pen { border: none; background: none; color: var(--text-muted); font-size: 12px; cursor: pointer; padding: 4px; }
 .qt-pen:hover { color: var(--text); }
 
+/* The search field: opens the card catalog */
+.qt-search { position: relative; display: flex; align-items: center; width: 100%; max-width: 100%; margin: 6px 0 18px; }
+.qt-search-icon { position: absolute; left: 14px; font-size: 18px; color: var(--text-muted); pointer-events: none; }
+.qt-search-input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 44px 0 40px; font: inherit; font-family: inherit; font-size: 15px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; -webkit-appearance: none; appearance: none; }
+.qt-search-input::placeholder { color: var(--text-muted); opacity: 1; }
+.qt-search-input:focus { outline: 2px solid var(--text-muted); outline-offset: 1px; }
+.qt-search-hint { position: absolute; right: 12px; font: inherit; font-size: 12px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 5px; padding: 0 7px; line-height: 20px; pointer-events: none; }
+@media (hover: none), (pointer: coarse), (max-width: 760px) { .qt-search-hint { display: none; } .qt-search-input { padding-right: 12px; padding-left: 36px; font-size: 14px; text-overflow: ellipsis; } .qt-search-icon { left: 12px; } }
+
 /* Cards, boxes and chips */
 .qt-card, .qt-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .qt-chip, .qt-pill { display: inline-block; font-size: 12px; font-style: normal; color: var(--text-muted); background: var(--surface-hover); border: 1px solid var(--border); border-radius: 10px; padding: 1px 9px; white-space: nowrap; }

@@ -18,13 +18,14 @@ import { editorsTray } from '../home/editorsTray.read.js';
 import { shelfFilter } from '../home/shelfFilter.read.js';
 import { homeShelfFilter } from '../home/home.parts.js';
 import { quietRecent } from './quietRecent.read.js';
+import { quietSearch } from './quietSearch.read.js';
 import { quietStats } from './quietStats.read.js';
 import { quietProjects } from './quietProjects.read.js';
 import { quietActivity } from './quietActivity.read.js';
 import { quietInProgress } from './quietInProgress.read.js';
 import { quietTodo } from './quietTodo.read.js';
 import { quietShelves } from './quietShelves.read.js';
-import { quietRecentPart, quietStatsPart, quietProjectsPart, quietActivityPart, quietInProgressPart, quietTodoPart, quietShelvesPart } from './quiet.parts.js';
+import { quietSearchPart, quietRecentPart, quietStatsPart, quietProjectsPart, quietActivityPart, quietInProgressPart, quietTodoPart, quietShelvesPart } from './quiet.parts.js';
 import { ensureQuietStyles } from './quiet.styles.js';
 
 export function quietHomePage({ books, screen, ui, pub = null, donations = 0, retire = null, where = {}, now = new Date() }) {
@@ -34,6 +35,7 @@ export function quietHomePage({ books, screen, ui, pub = null, donations = 0, re
   const all = f.pick === 'all';
   return `<div class="home quiet" data-home data-look="boring">
     <div class="home-sign-slot" data-slot="house-sign" data-look="boring"></div><!-- feature: house -->
+    ${quietSearchPart(quietSearch())}
     ${quietRecentPart(quietRecent(onYourDesk(books, { loans, now, expanded: f.deskAll })))}
     <section class="qt-week" id="homeWeek" aria-label="This week">
       ${quietStatsPart(quietStats(proofSheet(books, { now })))}

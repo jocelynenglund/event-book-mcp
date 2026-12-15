@@ -27,6 +27,16 @@ export function quietHeadingPart(v) {
   return `<h1 class="qt-heading" data-component="Quiet heading" data-key="heading">${esc(v.name)}${v.est ? `<small>${esc(v.est)}</small>` : ''}<button class="qt-pen" ${OPEN_DEED} aria-label="Change your house’s sign">✎</button></h1>`;
 }
 
+// ---------- Search ----------
+
+export function quietSearchPart(v) {
+  return `<div class="qt-search" data-component="Quiet search" data-key="search">
+    <span class="qt-search-icon" aria-hidden="true">⌕</span>
+    <input class="qt-search-input" type="search" data-quiet-search autocomplete="off" spellcheck="false" placeholder="${esc(v.placeholder)}" aria-label="${esc(v.label)}">
+    ${v.hint ? `<kbd class="qt-search-hint" aria-hidden="true">${esc(v.hint)}</kbd>` : ''}
+  </div>`;
+}
+
 // ---------- Recent ----------
 
 export function quietRecentPart(v) {

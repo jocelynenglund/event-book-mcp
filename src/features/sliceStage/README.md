@@ -11,6 +11,8 @@ Nothing is stored: the stage is derived from what the book already says, and agr
 | REFINED | ticked Refined |
 | BUILDING | refined, in the press set of a plan at the press or being built |
 | BUILT | confirmed built (Done), or a slice of a published edition not tried yet |
+| PARTLY BUILT · n of m passing | in a build book: some scenarios are "not passing yet" (amber) |
+| NOT BUILT YET | in a build book: every scenario is "not passing yet" (grey, dashed) |
 | VERIFIED | while verifying an edition, every scenario tried and works |
 | NEEDS A LOOK | while verifying an edition, a scenario has an open ✗ |
 

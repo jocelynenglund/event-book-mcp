@@ -25,6 +25,15 @@ export function boringTap(t, a, { render }) {
   return true;
 }
 
+// The search field only hands what was typed to the card catalog: open(query) shows it with that already in its input (on focus and on each key; the field clears when the catalog takes the focus)
+export function quietSearchTap(e, open) {
+  const field = e.target.closest?.('[data-quiet-search]');
+  if (!field) return false;
+  if (e.type === 'focusout') { field.value = ''; return true; } // the catalog took over: it holds what was typed now
+  open(field.value);
+  return true;
+}
+
 export function redrawQuietTodo(tray) {
   const slot = document.getElementById('quietTodoSlot');
   if (slot) slot.innerHTML = quietTodoPart(quietTodo(tray));

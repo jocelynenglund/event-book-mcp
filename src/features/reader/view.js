@@ -16,9 +16,10 @@ import { render, getView, onSliceOpened, showSliceOnBoard } from '../../ui/feed.
 import { readerHeader as header } from './readerHeader.read.js';
 import { readerSlicePage as slicePage } from './readerSlicePage.read.js';
 import { readerScenarios as scenarios } from './readerScenarios.read.js';
+import { readerScreenMock as screenMock } from './readerScreenMock.read.js';
 import { readerContents as contents } from './readerContents.read.js';
 import { readerTurn as turn } from './readerTurn.read.js';
-import { readerHeader as drawHeader, readerSlicePage as drawSlicePage, readerScenarios as drawScenarios, readerContents as drawContents, readerTurn as drawTurn, readerGlasses } from './reader.parts.js';
+import { readerHeader as drawHeader, readerSlicePage as drawSlicePage, readerScreenMock as drawScreenMock, readerScenarios as drawScenarios, readerContents as drawContents, readerTurn as drawTurn, readerGlasses } from './reader.parts.js';
 import { readerCss } from './reader.styles.js';
 
 const SWIPE_MIN = 60;   // px sideways before a swipe turns the page
@@ -54,7 +55,7 @@ export function renderReader(state) {
     ? `${drawHeader(header(state, at))}
       <div class="rd-main">
         ${drawContents(contents(state, at))}
-        <div class="rd-spread">${drawSlicePage(page)}${drawScenarios(scenarios(state, at))}</div>
+        <div class="rd-spread">${drawSlicePage(page, drawScreenMock(screenMock(state, at)))}${drawScenarios(scenarios(state, at))}</div>
       </div>
       ${drawTurn(turn(state, at))}`
     : `${drawHeader(header(state, at))}<div class="rd-main"><div class="rd-spread">${drawSlicePage(page)}</div></div>`;

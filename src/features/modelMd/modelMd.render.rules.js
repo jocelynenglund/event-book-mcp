@@ -93,7 +93,7 @@ export function render(state, { notation = 'v1.1' } = {}) {
         if (moment) out.push(` ⏰ ${moment}`);
         else {
           triggers.slice(0, 1).forEach(t => out.push(sticky(eventMark(el(t.id)), el(t.id))));
-          if (reads.length) out.push(` ⚙️ ${clean(proc.name) !== clean(name) ? `${clean(proc.name)} ` : ''}reads 🟩 ${clean(reads[0].name)}`);
+          reads.forEach(r => out.push(` ⚙️ ${clean(proc.name) !== clean(name) ? `${clean(proc.name)} ` : ''}reads 🟩 ${clean(r.name)}`));
           if (reads.length) out.push(...mdDescriptionLines(proc, v11)); // feature: sticky-descriptions
         }
         commands.forEach(c => out.push(sticky('🟦', c)));

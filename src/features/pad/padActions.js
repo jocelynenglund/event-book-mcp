@@ -6,7 +6,7 @@
 import { openGuide } from './guideInput.js';
 import { openPlaces } from './padPlaces.js';
 import { strip as stripAction } from './scenarioStrip.js';
-import { unlinkNotes, removeNotes } from './command.js';
+import { unlinkNotes, removeNotes, recolourNotes } from './command.js';
 import { NOTE_SIZE, SCREEN_WIDTH } from './sketch.js';
 import { isChapterFolded, toggleChapterFolded } from '../board/view.js';
 import { showBoard } from '../../ui/feed.js';
@@ -20,7 +20,8 @@ import { openMake, openUpdate, openBulk } from './padSheets.js';
 
 export function onAction(a, t) {
   if (t.getAttribute('aria-disabled') === 'true') { showToast(t.title); return; }   // a greyed button says what to select
-  if (a === 'add-note') { const c = centre(); startNoteHere(c.x, c.y); }
+  if (a === 'recolour') wrote(recolourNotes([...S.sel.noteIds], t.dataset.colour), null);
+  else if (a === 'add-note') { const c = centre(); startNoteHere(c.x, c.y); }
   else if (a === 'add-frame') addFrameHere();
   else if (a === 'link-copy') linkSelected(Math.max(NOTE_SIZE, ...S.scene.notes.filter(n => S.sel.noteIds.has(n.noteId) && n.colour === 'screen').map(() => SCREEN_WIDTH)) + GRID, 0);
   else if (a === 'unlink') wrote(unlinkNotes([...S.sel.noteIds]), 'Unlinked');

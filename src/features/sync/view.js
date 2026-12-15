@@ -469,13 +469,15 @@ export function initSyncView() {
   // isn't here yet and opened, to read or check out as from the bookshelves
   const book = params.get('book');
   if (book) {
-    params.delete('book');
+    // do=retire-anyway: the link lands on that book's Retire anyway prompt (an agent sends it when it can't retire a plan itself)
+    const then = params.get('do');
+    params.delete('book'); params.delete('do');
     history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
-    setTimeout(() => openBookLink(book), 300);
+    setTimeout(() => openBookLink(book, then), 300);
   }
 }
 
-async function openBookLink(serverId) {
+async function openBookLink(serverId, then = null) {
   // The loader (index.html) has covered the screen since the first paint: it either gives way to the book or says why not
   if (!account()) { drawLinkLoader({ kind: 'book', problem: linkProblem('book', { signedOut: true }) }); openSignIn(); return; }
   let id;
@@ -485,4 +487,5 @@ async function openBookLink(serverId) {
   openModel(id);
   window.EventPad.showStart();
   closeLinkLoader();
+  if (then === 'retire-anyway') window.EventPad.openRetireAnyway(id);
 }

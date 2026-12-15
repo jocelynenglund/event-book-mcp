@@ -8,6 +8,7 @@ What changes (the playful look is untouched; off puts it back):
 
 - **House sign** → a plain heading "‹House name›" with a muted "est. ‹year›" and a tiny ✎ (opens the same Change-the-sign sheet; `quietHeading.read.js`).
   No house named: no heading at all (the deed stays reachable from About's register).
+- **A search field** under the heading, above Recent: full width, a ⌕ icon, "Search books — names, tags, chapters" and a small "/" key hint on desktop (hidden on touch and narrow screens; at least 44px tall). Focusing or typing in it opens the existing card catalog (`library/catalogView.js`, `openCatalog(books, { query })`) with what was typed already in its input; the catalog stays the one search, the field clears when the catalog takes the focus, and the "/" key works as before (`quietSearch.read.js`, `quietSearchTap` in `boring.tap.js`).
 - **On your desk** → **Recent**: flat cards, each with name, project, "edited 2h ago" and a neutral status pill (`quietRecent.read.js`).
 - **This week** → five stat cards (number, label, change in words, a single-colour bar for each day: `quietStats.read.js`), **Projects** (the print runs:
   `quietProjects.read.js`, a row narrows the shelves), **Activity** (the printing log: `quietActivity.read.js`), **In progress** (on the press:

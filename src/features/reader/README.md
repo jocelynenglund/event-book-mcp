@@ -19,9 +19,16 @@ No events: navigation is not recorded. Which slice is on show is this device's, 
 | --- | --- |
 | Reader Header (`readerHeader.read.js`) | `readerHeader` |
 | Reader Slice Page (`readerSlicePage.read.js`) | `readerSlicePage` |
+| Reader Screen Mock (`readerScreenMock.read.js`) | `readerScreenMock` |
 | Reader Scenarios (`readerScenarios.read.js`) | `readerScenarios` |
 | Reader Chapter Contents (`readerChapterContents.read.js`) | `readerChapterContents` |
 | Reader Turn (`readerTurn.read.js`) | `readerTurn` |
+
+**The slice's screen is drawn, not noted.** When the slice has a screen, the left page draws it as a window (its title, its views as boxes with their fields, inputs,
+pick-one and hidden fields, buttons, text: the same picture Pages shows) in the place of the screen's note: first in a change (screen, command, event), last in a view
+(events, read model, screen). The drawing is the Pad's `Screen wireframe` (`pad/screenWire.parts.js`) fed by `pad/padScreen.rules.js`, shared with Pages and the Board; Reader
+depends on the Pad for it, not on Pages, so both stay deletable. A slice with no screen draws no window; a screen with no sketch is an empty window named after it. It is a
+picture: no control in it. Only the slice's first screen is drawn; any further screen stays a note.
 
 `reader.rules.js` says which slice a page shows (the one asked for, else the first). `view.js` is the screen (registered with `registerView`); its styles
 (`reader.styles.js`) are handed over on registration. Tests: `tests/gwt/reader-views.test.mjs`, `tests/gwt/reader-components.test.mjs`, `tests/reader.test.js`.

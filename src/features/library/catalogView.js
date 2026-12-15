@@ -37,7 +37,8 @@ async function act(kind, id, remote) {
 }
 
 // local: this device's books [{ id, name, description, chapters, shelf, slices }]
-export async function openCatalog(local) {
+// options.query: what is already typed (the quiet home page's search field hands it over)
+export async function openCatalog(local, { query = '' } = {}) {
   books = local;
   document.getElementById('boardSheetContent').innerHTML = `
     <div class="cat-screen">
@@ -53,8 +54,9 @@ export async function openCatalog(local) {
     t.disabled = true;
     act(t.dataset.catAction, t.dataset.model, !!t.dataset.remote).finally(() => { t.disabled = false; });
   });
-  render('');
-  setTimeout(() => input.focus(), 60);
+  input.value = query;
+  render(query);
+  setTimeout(() => { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }, 60);
   // The library's books not on this device: found too, downloaded when picked
   if (account()) {
     try {

@@ -44,6 +44,7 @@ import { editionsSection } from '../buildVersions/view.js';
 import { readyToRetire } from '../retire/readyToRetire.read.js';
 import { mountHouseSign } from '../house/index.js'; // feature: house
 import { stampNewBook, stampOptionHtml, stampFromShelf, imprintColophonHtml } from '../imprint/index.js'; // feature: imprint
+import { bookIdHtml, deleteQuestion } from '../bookId/index.js'; // feature: book-id
 import { retireBox, retiredShelfBox, retireAnywaySheet } from '../retire/retire.parts.js';
 import { retireAnywayConfirm } from '../retire/retireAnywayConfirm.read.js';
 import { retirePlan, retirePlanAnyway } from '../retire/command.js';
@@ -75,7 +76,7 @@ import { editorsTray } from '../home/editorsTray.read.js'; // feature: home
 import { summaryForBook, keepSummariesOf } from '../home/bookSummary.js'; // feature: home
 import { retireCounts, fillRetire } from '../home/retireCheck.js'; // feature: home
 import { boringOn } from '../boringMode/boring.state.js'; // feature: boring-mode
-import { boringTap, syncBoringItem, redrawQuietTodo } from '../boringMode/boring.tap.js'; // feature: boring-mode
+import { boringTap, quietSearchTap, syncBoringItem, redrawQuietTodo } from '../boringMode/boring.tap.js'; // feature: boring-mode
 import { markNewBook } from '../openQuestions/openQuestions.js'; // feature: open-questions
 
 function ago(iso) {
@@ -167,6 +168,17 @@ function shelves({ tag = shelfTag(), velocity = velocitySummaries(), project = n
 // What the shelves last drew, for the catalog's "which shelf"
 let shelfOf = {};
 
+// A link's do=retire-anyway (the book is open): the Retire anyway prompt, or a toast saying why there is none
+export function openRetireAnyway(id) {
+  const events = readModelEvents(id);
+  const v = readyToRetire(events, id);
+  if (isBuildBook(events)) { showToast("That book isn't a plan, so there is nothing to retire"); return; }
+  if (v.retired) { showToast('That plan is already retired'); return; }
+  if (!v.canAnyway) { showToast("It's being built right now: retire it when the build is done"); return; }
+  if (v.ready) { showToast('Every slice is confirmed built: use Retire plan in its details'); return; }
+  openBoardSheet(retireAnywaySheet(retireAnywayConfirm(events, id)));
+}
+
 export function renderLibrary() {
   const container = document.getElementById('libraryView');
   if (!container) return;
@@ -248,6 +260,7 @@ function openBookSheet(id) {
       <div class="ed-sheet-kicker">${e.published ? 'Published' : 'Draft'}</div>
       <div class="ed-sheet-title">${escapeHtml(name)}</div>
       <div class="ed-sheet-where">${escapeHtml(locationText(id))}</div>
+      ${bookIdHtml(id)}<!-- feature: book-id -->
       ${f.description ? `<p class="lb-info-text">${escapeHtml(f.description)}</p>` : ''}
       ${tagsRow(f.tags)}
       ${imprintColophonHtml(events, 'sheet')}<!-- feature: imprint -->
@@ -774,8 +787,7 @@ function handleClick(e) {
     }, e => showToast(`Not returned: couldn't reach your library to send its last changes (${e.message})`));
   }
   else if (a === 'delete') {
-    const name = bookState(id).modelName || 'this model';
-    if (!confirm(`Delete "${name}" from this device?`)) return;
+    if (!confirm(deleteQuestion(bookState(id).modelName, id))) return; // feature: book-id
     hideAllSheets();
     deleteModel(id);
     window.EventPad.showLibrary();
@@ -792,6 +804,7 @@ export function initLibrary() {
   // The header's ＋ New, and the share, catalog and refresh of ☰ (the Bookshelves' own buttons)
   document.getElementById('homeNewSlot')?.addEventListener('click', handleClick); // feature: home
   document.getElementById('burgerDropdown')?.addEventListener('click', e => { if (e.target.closest('.hm-only')) { if (e.target.closest('[data-library-action]')) handleClick(e); window.EventPad.toggleBurger(); } }); // feature: home
+  ['focusin', 'input', 'focusout'].forEach(t => shelves?.addEventListener(t, e => quietSearchTap(e, query => openCatalog(catalogBooks(), { query })))); // feature: boring-mode
   shelves?.addEventListener('pointerdown', startLift);
   shelves?.addEventListener('pointermove', moveLift);
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => shelves?.addEventListener(t, cancelLift));

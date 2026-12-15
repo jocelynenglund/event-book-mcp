@@ -38,12 +38,30 @@ export function renderPages(state) {
   const rows = storyboard(state);
   order = rows.map(r => r.page);
   box.innerHTML = draw(rows, { renaming, highlight: focus });
+  markCutTitles(box);
   if (renaming) { const input = box.querySelector('.pg-title-input'); input?.focus(); input?.select(); }
   if (focus) {
     const lit = box.querySelector(`.pg-screen[data-highlight]`) || box.querySelector('.pg-card[data-highlight]');
     lit?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     const shown = focus;
     setTimeout(() => { if (focus === shown) focus = null; box.querySelectorAll('[data-highlight]').forEach(el => el.removeAttribute('data-highlight')); }, FLASH_MS);
+  }
+}
+
+// A page title that the two lines cut ("…") is marked data-cut, so hover or focus shows the whole name at once (pages.styles.js). data-flip opens it to the
+// left when it would run past the row's end or the screen. Marked on every draw and when the pointer comes in (the width can have changed).
+const TIP_MAX = 360;
+function markCutTitles(box) {
+  const row = box.querySelector('.pg-row');
+  if (!row) return;
+  const rr = row.getBoundingClientRect(), limit = Math.min(rr.left - row.scrollLeft + row.scrollWidth, document.documentElement.clientWidth) - 8;
+  for (const wrap of box.querySelectorAll('.pg-title-wrap')) {
+    const t = wrap.querySelector('.pg-title'), r = wrap.getBoundingClientRect();
+    wrap.toggleAttribute('data-cut', !!t && t.scrollHeight > t.clientHeight + 1);
+    const room = limit - (r.left - 4), flip = room < TIP_MAX && r.right + 4 >= TIP_MAX;
+    wrap.toggleAttribute('data-flip', flip);
+    // no room on either side (one narrow screen): keep it on the screen by narrowing it
+    if (room < TIP_MAX && !flip) wrap.style.setProperty('--tip-w', `${Math.max(160, room)}px`); else wrap.style.removeProperty('--tip-w');
   }
 }
 
@@ -134,6 +152,9 @@ function initPages() {
     if (t.dataset.pagesAction === 'rename') { renaming = t.dataset.page; render(); }
     else if (t.dataset.pagesAction === 'jump') showSliceOnBoard(t.dataset.slice);
   });
+  box.addEventListener('pointerover', e => { if (e.target.closest?.('.pg-title-wrap')) markCutTitles(box); });
+  box.addEventListener('focusin', e => { if (e.target.closest?.('.pg-title-wrap')) markCutTitles(box); });
+  box.addEventListener('scroll', () => markCutTitles(box), true);   // the row scrolled (focus brings a card into view): room to the right changed
   box.addEventListener('pointerdown', onDown);
   box.addEventListener('pointermove', onMove);
   box.addEventListener('pointerup', () => endDrag(true));

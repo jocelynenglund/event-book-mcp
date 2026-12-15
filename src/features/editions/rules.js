@@ -11,11 +11,11 @@ const PUBLISHED = 'EditionPublished', NEXT = 'NextDraftStarted', SETTLED = 'Comp
 
 // { published, edition (n or null), draft, commit (of the edition), lastBuild (latest slice built) }
 export function editionOf(events) {
-  let e = { published: false, edition: null, draft: 1, commit: null, lastBuild: null };
+  let e = { published: false, edition: null, draft: 1, commit: null, lastBuild: null, buildApp: null };
   for (const ev of events) {
     const d = ev.data || {};
     if (ev.type === SNAPSHOT && d.state?.edition) e = { ...e, ...d.state.edition };
-    else if (ev.type === PUBLISHED) e = { ...e, published: true, edition: d.edition, commit: d.commit || null };
+    else if (ev.type === PUBLISHED) e = { ...e, published: true, edition: d.edition, commit: d.commit || null, ...(d.app && d.commit ? { buildApp: d.app } : {}) };
     else if (ev.type === NEXT) e = { ...e, published: false, edition: d.edition, draft: d.draft ?? 1 };
     else if (ev.type === SETTLED) e.draft = d.draft;
     else if (ev.type === BUILT && d.commit) e.lastBuild = d.commit;

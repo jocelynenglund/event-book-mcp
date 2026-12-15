@@ -204,7 +204,7 @@ function tap(g, e) {
   lastTap = twice ? { at: 0, key: '' } : { at: now, key };
   if (t.kind === 'resize') { if (twice && g.editable && t.arrow) wrote(stretchArrow(S.scene, t.id), null); return; }   // double tap on an arrow's handle: stretch it over its frames
   if (t.kind === 'empty') {
-    if (twice && g.editable) { const p = toWorld(e.clientX, e.clientY); startNoteHere(p.x, p.y); return; }
+    if (g.editable && (twice || S.armed)) { const armed = !!S.armed, p = toWorld(e.clientX, e.clientY); startNoteHere(p.x, p.y); if (armed) lastTap = { at: 0, key: '' }; return; }   // an armed colour: one tap puts that note down (the second tap of a double-click is not another)
     if (S.sel.noteIds.size || S.sel.frameIds.size) { clearSelection(); redraw(); }
     return;
   }

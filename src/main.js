@@ -168,7 +168,7 @@ import { initLiveBooks } from './features/liveBooks/view.js'; // feature: live-b
 import { openBoardSheet } from './features/board/sheets/shared.js';
 import { showCompare } from './ui/feed.js';
 import { openReplay } from './features/replay/replay.js';
-import { initLibrary } from './features/library/view.js';
+import { initLibrary, openRetireAnyway } from './features/library/view.js';
 import { initBuildVersions } from './features/buildVersions/view.js';
 import { initFollow, followMenu, followFromMenu, stopFollowing, isOpenBuild, startPlanFromThisBuild as startPlan } from './features/buildVersions/follow.js';
 import { escapeHtml } from './features/board/view.js';
@@ -221,6 +221,7 @@ window.EventPad = {
   openUpdatedByPicker,
   openProcessorInputs,
   showLibrary,
+  openRetireAnyway,
   showBoard,
   showOutline,
   showDetails,

@@ -8,6 +8,7 @@ import { suggestKey } from './suggestInput.js';
 import { undo } from '../undo/command.js';
 import { S, $, clearSelection, redraw } from './padScreenState.js';
 import { endEdit, removeSelected } from './noteEditing.js';
+import { drawBar } from './padViewport.js';
 
 export function onKey(e) {
   if (e.target.id === 'padBulkText' && suggestKey(e)) return;
@@ -23,6 +24,8 @@ export function onKey(e) {
   // Ctrl/Cmd+Z takes back the last action (a removed frame included), as ↶ Undo in the menu does; typing keeps its own undo
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if (e.code === 'Space') { e.preventDefault(); S.spaceDown = true; $('padStage').dataset.space = 'true'; return; }   // hold Space and drag to pan
+  if (e.target.isContentEditable) return;   // typing in a rich text box keeps its keys
+  if (e.key === 'Escape' && S.armed) { S.armed = null; drawBar(); return; }   // put the armed colour down
   if ((e.key === 'Delete' || e.key === 'Backspace') && (S.sel.noteIds.size || S.sel.frameIds.size)) { e.preventDefault(); removeSelected(); }
   else if (e.key === 'Escape' && (S.sel.noteIds.size || S.sel.frameIds.size)) { clearSelection(); redraw(); }
 }
