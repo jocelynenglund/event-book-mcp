@@ -40,9 +40,12 @@ export function retireShipped(history, built, { modelId = null, commit = null, e
   };
   const unmatched = rows.filter(r => !matched(r) && !viaMap(r));
   if (unmatched.length) {
+    // The marks for the slices that did match: kept for an owner's-word retirement (retireAnyway.rules.js), never written on a refusal
+    const doneMarks = rows.filter(r => matched(r) || mapped.some(x => x.title === r.title)).filter(r => !(r.plan.built && r.plan.builtCommit === commit))
+      .map(r => ({ type: 'SliceMarkedBuilt', data: { sliceId: r.plan.id, commit, ...(edition != null ? { edition } : {}) } }));
     const lines = unmatched.map(r => (r.status === 'maybe' ? `${r.title} (maybe renamed: ${r.renamed.to})` : r.title) + (missing.find(x => x.title === r.title) ? ` (the built book has no slice "${missing.find(x => x.title === r.title).built}")` : ''));
     return { refused: `${unmatched.length} of ${rows.length} slices are not in the built book: ${lines.join('; ')}. Nothing was changed.`,
-      unmatched: unmatched.map(r => ({ sliceId: r.plan.id, title: r.title })) };
+      unmatched: unmatched.map(r => ({ sliceId: r.plan.id, title: r.title })), marks: doneMarks };
   }
   const marks = rows.filter(r => !(r.plan.built && r.plan.builtCommit === commit))
     .map(r => ({ type: 'SliceMarkedBuilt', data: { sliceId: r.plan.id, commit, ...(edition != null ? { edition } : {}) } }));

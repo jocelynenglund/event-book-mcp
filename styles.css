@@ -4518,6 +4518,13 @@ body.pad-mode { overflow: hidden; }
 .pad-suggest-slot[data-layout="bar"] .pad-suggest-item, .pad-suggest-slot[data-layout="inline"] .pad-suggest-item { flex: none; width: auto; min-height: 36px; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); white-space: nowrap; }
 .pad-suggest-slot[data-layout="bar"] .pad-suggest-item[data-active="true"] { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
 .pad-bulk .sheet-title { margin-bottom: 4px; }
+/* Read the story: the events in order, one tappable line each */
+.pad-story-lines { list-style: none; margin: 0 0 14px; padding: 0; }
+.pad-story-line { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); font: 400 16px/1.35 var(--font-body); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.pad-story-line:hover, .pad-story-line:focus-visible { background: var(--surface-2, rgba(128, 128, 128, 0.14)); }
+.pad-story-then { color: var(--text-muted); }
+.pad-story-ext { color: var(--text-muted); font-size: 14px; }
+.pad-story-empty { margin: 8px 0 14px; color: var(--text-muted); font: 400 15px/1.4 var(--font-body); }
 .pad-bulk-hint { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
 .sheet-draft-kept { font-size: 12px; color: var(--text-muted); margin: 4px 0; }
 .sheet-draft-kept[hidden] { display: none; }

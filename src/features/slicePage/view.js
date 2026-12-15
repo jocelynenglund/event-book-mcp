@@ -143,9 +143,14 @@ export function initSlicePage({ showSlicePage, showSliceOnBoard, sliceOpenedFrom
   // Only what's on screen counts: a sheet that left its open mark behind, or a box that's hidden now,
   // doesn't stop them (Jocelyn, 2026-11-08: the arrows didn't turn her slice page).
   const showing = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  // Whether the slice (or door) page is the screen is the app's own answer (render() puts `slice-mode` on the body
+  // while it is), not the page's layout: the layout can read "no boxes" for a moment (a page turn's re-render, a
+  // slow machine) while the page is the screen, and a key must never be dropped then (CI saw ArrowRight on a
+  // door's page declined with its #sliceView measured as not shown).
+  const onSlicePage = () => document.body.classList.contains('slice-mode');
   document.addEventListener('keydown', e => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !showing(root)) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !onSlicePage()) return;
     if (showing(e.target.closest?.('input, textarea, select, [contenteditable="true"]'))) return;
     if ([...document.querySelectorAll('.sheet.active, .bottom-sheet.active, .sheet-overlay.active')].some(showing)) return;
     e.preventDefault();

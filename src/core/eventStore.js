@@ -602,7 +602,7 @@ export function appendEvent(type, data) {
   if (!talk && editGuard && !editGuard(currentModelId)) { editBlocked?.(currentModelId); return null; }
   // Frozen: only the event that starts the next draft (and what changes no model: an app's usage, the
   // book's description, preface and tags) goes onto a published book's history. Its name stays: build books are found by it
-  if (!talk && !ON_PUBLISHED.has(type) && isFrozen(eventStream)) { frozenBlocked(); return null; }
+  if (!talk && !ON_PUBLISHED.has(type) && !(type === EventTypes.PlanReopened && retiredOf(eventStream)?.byOwnersWord) && isFrozen(eventStream)) { frozenBlocked(); return null; } // feature: reject-plan
   // A rejected plan is read only (comments still go on it): only reopening it, and what changes no model, goes onto it
   if (!talk && !ON_PUBLISHED.has(type) && type !== EventTypes.PlanReopened && rejectedOf(eventStream)) { refusals.push('Rejected plans are read only: reopen it to change it'); rejectedBlocked(); return null; } // feature: reject-plan
   if (!talk && eventGuard) {

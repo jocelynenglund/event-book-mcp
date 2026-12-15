@@ -253,6 +253,7 @@ export function outlineChapterHead(chapter, ui = {}) {
           <span class="ol-count">${count}${bands}</span>
           ${ui.links || ''} <!-- feature: work-item-links -->
           ${ui.context || ''} <!-- feature: chapter-context -->
+          ${ui.steps || ''} <!-- feature: seven-steps -->
           ${noSourceMark(chapter.noSource, { long: true, tidy: chapter.tidy, where: 'outline', chapter: chapter.id })}
         </div>
         <div class="ol-step" ${ui.searching ? 'hidden' : ''}>

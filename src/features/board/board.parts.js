@@ -207,6 +207,7 @@ export function boardChapterHead(chapter, ui = {}) {
       </button>
       ${ui.links || ''} <!-- feature: work-item-links -->
       ${ui.context || ''} <!-- feature: chapter-context -->
+      ${ui.steps || ''} <!-- feature: seven-steps -->
       </div>
       <button class="bd-chapter-add" aria-label="Add a slice to ${escapeHtml(chapter.name)}" data-action="new-slice" data-chapter="${chapter.id}">＋</button>${chips}
     </div>`;

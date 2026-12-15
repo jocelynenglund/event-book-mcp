@@ -20,3 +20,25 @@ export function retirePlanAnyway(history, { modelId = null, now = new Date().toI
   events.push({ type: 'PlanRetired', data: { modelId, app: v.app, edition: v.edition, retiredAt: now, byOwner: true, unconfirmed } });
   return { events };
 }
+
+// SC: Retire Plan on her word, by an agent — when she has said so in chat, quoted exactly. `refusal` is what retiring against
+// the build books said (retireAcross: { refused, unmatched, marks }): the matched slices are marked built at the build's
+// commit as ever, the unmatched ones are marked built "by owner's word" (SliceMarkedBuilt byOwnersWord), and PlanRetired
+// is the one her in-app Retire anyway writes (byOwner, unconfirmed) plus byOwnersWord { herWords, when, agent }.
+// Evidence an agent noted stays on the plan. { events, confirmed } or { refused }.
+export function retireOnHerWord(history, refusal, { modelId = null, now = new Date().toISOString(), herWords = '', when = null, agent = null, against = [] } = {}) {
+  const words = String(herWords ?? '').trim();
+  if (!words) return { refused: 'Retire anyway needs her words, verbatim' };
+  const marks = refusal.marks || [];
+  const unmatched = refusal.unmatched || [];
+  const state = projectState(history);
+  if (state.retired) return { already: true };
+  const at = String(when ?? '').trim();
+  const parsed = at && !isNaN(Date.parse(at)) ? new Date(at).toISOString() : null;
+  const byWord = unmatched.map(u => ({ type: 'SliceMarkedBuilt', data: { sliceId: u.sliceId, commit: null, byOwnersWord: true } }));
+  const v = readyToRetire([...history, ...marks], modelId);
+  const events = [...marks, ...byWord, { type: 'PlanRetired', data: { modelId, app: v.app, edition: v.edition, retiredAt: now, byOwner: true,
+    unconfirmed: unmatched.map(u => u.title), ...(against.length ? { against } : {}), matched: marks.length,
+    byOwnersWord: { herWords: words, when: parsed || at || now, agent: agent || null } } }];
+  return { events, confirmed: marks.length, byWord: unmatched.length };
+}

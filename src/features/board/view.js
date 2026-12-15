@@ -31,6 +31,8 @@ import { toastWithUndo } from '../undo/command.js';
 import { chapterWorkLink } from '../workItemLinks/chapterWorkLink.read.js'; // feature: work-item-links
 import { chapterWorkLinkChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 import { chapterContextTag } from '../chapterContext/chapterContextTag.read.js'; // feature: chapter-context
+import { chapterStepsStrip } from '../sevenSteps/chapterStepsStrip.read.js'; // feature: seven-steps
+import { chapterStepsStripButton } from '../sevenSteps/sevenSteps.parts.js'; // feature: seven-steps
 import { chapterExternalBackdrop } from '../chapterContext/chapterExternalBackdrop.read.js'; // feature: chapter-context
 import { chapterContextTagChip, chapterExternalBackdropBand } from '../chapterContext/chapterContext.parts.js'; // feature: chapter-context
 import { boardSliceHeader, boardLane, boardScenarios, boardComments, boardChapterHead, boardEmptyChapter, boardSpine, boardLaneLabels, boardScenariosToggle, boardCommentsToggle, boardStats, noteTilt } from './board.parts.js';
@@ -354,6 +356,7 @@ export function renderBoard() {
     if (!chapter.loose) html += boardChapterHead(boardChapterHeading(state, chapter, shownFlowOf), { col, bookmarked: isChapterBookmarked(chapter.id), draggable,
       links: chapterWorkLinkChip(chapterWorkLink(state, chapter.id)), // feature: work-item-links
       context: chapterContextTagChip(chapterContextTag(state, chapter.id)), // feature: chapter-context
+      steps: chapterStepsStripButton(chapterStepsStrip(state, chapter.id)), // feature: seven-steps
     });
     html += chapterExternalBackdropBand(chapterExternalBackdrop(state, chapter.id), { col, span }); // feature: chapter-context
     if (chapter.empty) {
