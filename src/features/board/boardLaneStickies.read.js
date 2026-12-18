@@ -26,6 +26,8 @@ const cardExtraViews = [
   screenPictureOnCard, // feature: screen-pictures
   stickyDescriptionOnCard, // feature: sticky-descriptions
 ];
+import { foldScreenCard } from '../foldedScreens/foldedScreens.card.js'; // feature: folded-screens
+import { spanLane } from '../gearSpans/gearSpans.lane.js'; // feature: gear-spans
 import { slicesHolding } from './sheets/stickyPlaces.read.js';
 
 const typeNames = { command: 'Command', event: 'Event', readModel: 'Read model', processor: 'Automation', screen: 'Screen' };
@@ -90,7 +92,7 @@ function cardOf(el, slice, state, { trigger, first, shownFlowId, gaps, mappings,
   const props = el.properties || [];
   const wire = screenInSlice(state, slice.id, el.id);   // a screen made from a Pad sketch draws it, seen from this slice
   const extras = cardExtraViews.map(extra => extra(state, el)).filter(Boolean);
-  return {
+  const card = {
     ...base, ref: false, ...(wire ? { screen: wire } : {}), ...(extras.length ? { extras } : {}),
     label: elementLabel(el),
     attrs: externalAttr(el),
@@ -109,6 +111,8 @@ function cardOf(el, slice, state, { trigger, first, shownFlowId, gaps, mappings,
     trace: trace ? trace.marks[el.id] || false : null,
     tags
   };
+  foldScreenCard(card); // feature: folded-screens
+  return card;
 }
 
 // A view (a See slice, or an automation's to-do view) only reads its events, so its events lane is always one card listing
@@ -139,6 +143,8 @@ export function boardLaneStickies(state, col, lane, layout) {
   // processor can read several read models
   const readsMany = lane === 1 && slice.type === 'SV' && sliceActor(slice, state) === 'processor';
   const canAdd = type && !slice.id.startsWith('au_inferred_') && (laneEls.length === 0 || lane === 2 || readsMany);
-  return { ...base, sliceId: slice.id, cards, pile: null,
+  const view = { ...base, sliceId: slice.id, cards, pile: null,
     add: canAdd ? { type, label: typeNames[type] || type, more: laneEls.length > 0 } : null };
+  spanLane(view, layout, slice); // feature: gear-spans
+  return view;
 }

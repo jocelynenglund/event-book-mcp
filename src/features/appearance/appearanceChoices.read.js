@@ -1,5 +1,5 @@
 // ===========================================
-// APPEARANCE - Appearance Choices (SV): what the ☰ menu's Appearance control shows. Three themes and six accents, the chosen ones marked;
+// APPEARANCE - Appearance Choices (SV): what the Settings sheet's Appearance section shows. Three themes and six accents, the chosen ones marked;
 // each swatch shows the accent as it looks in the page's theme now (dark: the lighter variant).
 // -> { theme, accent, notes, notesLive, themes, accents, notesOptions: [{ id, label, selected, chips: [{ fill, edge }] }] }
 // notes: pastel unless chosen; notesLive: the page is dark, so the choice shows now (in light it says "applies in dark"); each option has three mini note chips (command, event, view) (feature: appearance, see README.md)

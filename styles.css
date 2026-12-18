@@ -984,6 +984,8 @@ body.board-mode { padding-bottom: 0; }
   transition: transform 0.12s;
 }
 .bd-card:active { transform: rotate(0deg) scale(0.97); }
+/* What is under a sticky's title (a screen's sketch, its fields, tags): one box that takes no part in the card's layout, so a feature can fold it */
+.bd-card-body { display: contents; }
 .bd-card[data-type="screen"]    { background: var(--note-screen);    color: var(--note-screen-text); border: 1.5px solid var(--note-screen-stroke); }
 .bd-card[data-type="command"]   { background: var(--note-command);   color: var(--note-command-text); }
 .bd-card[data-type="event"]     { background: var(--note-event);     color: var(--note-event-text); }
@@ -3340,6 +3342,12 @@ body.header-hidden:not(.library-mode) .hd-strip {
 }
 .hd-strip-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hd-strip-icon { font-size: 14px; }
+
+/* A sideways swipe on a slice (or door) page turns the page and is nothing else: without this the browser reads
+   the same swipe as its history gesture too, and (on a slow phone, when the gesture finishes late) takes the app
+   back to the Board a moment after the page opened. Up-down scrolling is untouched. */
+body.slice-mode #sliceView { touch-action: pan-y; }
+html:has(body.slice-mode) { overscroll-behavior-x: none; }
 
 /* Turning the page in the slice page: a plain slide, the next one in from the right, the previous
    from the left; into another chapter, its name shows for a moment */

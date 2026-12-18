@@ -11,7 +11,7 @@ Each step asks only about itself; `next` is the first step not done, with a shor
 | --- | --- |
 | 1 Brainstorm | the chapter holds at least one event (on a slice, or a draft event of the Outline's brief) |
 | 2 Plot | two or more events, or one event that sits on a slice (a lone draft is not on the timeline yet) |
-| 3 Storyboard | it has slices and every slice a user drives (not an automation) has a screen |
+| 3 Storyboard | it has slices and every slice a user drives (not an automation) has a screen; a view slice whose read model is read only by automations (an automation's to-do list) needs none |
 | 4 Do | a slice of it holds a command |
 | 5 See | a slice of it holds a view (read model) or an automation (a processor) |
 | 6 Own | the chapter has a context (who owns it), or it holds events and every one is marked external |

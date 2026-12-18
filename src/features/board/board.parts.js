@@ -20,6 +20,7 @@ import { stickyDescriptionMark } from '../stickyDescriptions/stickyDescriptions.
 import { alternateOfChip, endingsLabel } from '../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
 import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
 import { boardFactGapMarksPart } from '../factGaps/factGaps.parts.js'; // feature: fact-gaps
+import { gearSpanGrid } from '../gearSpans/gearSpans.parts.js'; // feature: gear-spans
 import { sliceWorkLinksChip } from '../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 
 // What other features add to a sticky (card.extras: [{ kind, view }], from boardLaneStickies.read.js), each drawn from its own view
@@ -91,10 +92,12 @@ export function boardCard(card, ui = {}) {
       ${step}<span class="bd-card-kind">${card.trigger ? '⚡ Trigger · ' : ''}${card.todo ? '☑ To-do list' : escapeHtml(card.label)}${card.outcome ? ` · ↳ ${escapeHtml(card.outcome)}` : ''}</span>
       <span class="bd-card-title"><span class="bd-card-more" role="button" aria-label="Edit ${escapeHtml(card.name)}" data-action="element" data-el="${card.elementId}" data-slice="${card.sliceId}">⋮</span><span class="bd-card-name">${escapeHtml(card.name)}</span>${card.places ? `<span class="bd-card-places" role="button" data-action="places" data-el="${card.elementId}" data-slice="${card.sliceId}" aria-label="In ${card.places} slices: show where" title="In ${card.places} slices">🔗 ${card.places}</span>` : ''}</span>
       ${card.to ? `<span class="bd-card-to">→ ${escapeHtml(card.to)}</span>` : ''}
+      <span class="bd-card-body">
       ${card.screen ? screenWire(card.screen) : ''}
       ${(card.extras || []).map(x => cardExtras[x.kind](x.view)).join('')}
       ${props}
       ${updates}
+      </span>
     </button>`;
 }
 
@@ -140,12 +143,15 @@ export function boardLane(lane, ui = {}) {
       <span class="bd-pile-names">${stackNames(p.names)}</span>
     </button></div>`;
   }
+  if (lane.yields) return ''; // feature: gear-spans (the gear above spans this lane)
+  let place = at(ui.col, lane.lane + 3);
+  place = gearSpanGrid(lane, ui) || place; // feature: gear-spans
   const add = lane.add
     ? `<button class="bd-add ${lane.add.more ? 'more' : ''}" data-type="${lane.add.type}" data-action="add" data-slice="${lane.sliceId}" data-lane-type="${lane.add.type}">
          + ${lane.add.more ? '' : lane.add.label}
        </button>`
     : '';
-  return `<div class="bd-cell lane-${lane.lane}" ${mark} ${at(ui.col, lane.lane + 3)} ${flow}>${lane.cards.map(c => boardCard(c)).join('')}${add}</div>`;
+  return `<div class="bd-cell lane-${lane.lane}" ${mark} ${place} ${flow}>${lane.cards.map(c => boardCard(c)).join('')}${add}</div>`;
 }
 
 // The scenarios cell under the lanes. ui.open: each scenario in full; closed, a count and the Given stack.

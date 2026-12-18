@@ -1,8 +1,7 @@
 // APPEARANCE - the control's own CSS (feature: appearance). The tokens themselves (light, dark, accents) are in styles.css, where the first paint needs them.
 
 const CSS = `
-.burger-appearance { border-bottom: 1px solid var(--border); }
-.ap { padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 10px; color: var(--text); font-family: var(--font-body); }
+.ap { padding: 4px 0 10px; display: flex; flex-direction: column; gap: 10px; color: var(--text); font-family: var(--font-body); }
 .ap-row { display: flex; flex-direction: column; gap: 6px; }
 .ap-name { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .ap-seg { display: flex; border: 1px solid var(--border-light); border-radius: 999px; overflow: hidden; }

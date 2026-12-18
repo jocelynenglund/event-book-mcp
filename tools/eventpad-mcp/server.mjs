@@ -137,6 +137,7 @@ const picturesMcp = await import(new URL('features/screenPictures/screenPictures
 const workLinksMcp = await import(new URL('features/workItemLinks/workItemLinks.mcp.js', src)); // feature: work-item-links
 const fgMod = await import(new URL('features/factGaps/factGaps.mcp.js', src)); // feature: fact-gaps
 const ccMcp = await import(new URL('features/chapterContext/chapterContext.mcp.js', src)); // feature: chapter-context
+const clRules = await import(new URL('features/chapterLinks/chapterLinks.rules.js', src)); // feature: chapter-links
 const ccCommand = await import(new URL('features/chapterContext/chapterContext.command.js', src)); // feature: chapter-context
 const { modelMdTools } = await import(new URL('features/modelMd/modelMd.mcp.js', src)); // feature: model-md
 const modelJson = await import(new URL('features/modelJson/modelJson.command.js', src)); // feature: model-json
@@ -396,6 +397,8 @@ function outline({ chapter, scenarios = false } = {}) {
   const lines = [`${st.modelName || 'Untitled model'}${st.modelDescription ? ': ' + st.modelDescription : ''}${st.tags?.length ? ` [${st.tags.join(', ')}]` : ''}`];
   lines.push(...og.outlineGoalsLines(st, sliceLabelIn(st))); // feature: outline-goals
   if (ar.inRounds(st)) lines.push(ar.reviewRounds(st).text);
+  let keptId = null;   // the book's id in the library: a chapter's link needs it
+  keptId = links()[es.getCurrentModelId()]?.serverId || null; // feature: chapter-links
   pr.getBoardGroups(st).forEach(g => {
     if (chapter && g.chapter?.name.toLowerCase() !== chapter.toLowerCase()) return;
     if (!g.slices.length && !g.chapter) return;
@@ -405,6 +408,7 @@ function outline({ chapter, scenarios = false } = {}) {
     let tag = '';   // what a feature says after the chapter's name
     if (g.chapter) tag = ccMcp.contextTagText(st, g.chapter.id); // feature: chapter-context
     lines.push('', `## ${g.chapter ? g.chapter.name : 'Not in a chapter'}${tag}${g.slices.length ? ` · ${pr.refinedLabel(refined, g.slices.length)}` : ''}`);
+    if (g.chapter && keptId) lines.push(`link: ${clRules.linkUrl({ bookId: keptId, chapterId: g.chapter.id })}`); // feature: chapter-links
     if (g.chapter) lines.push(...og.chapterGoalsLines(st, g.chapter.id)); // feature: outline-goals
     g.slices.forEach(s => {
       const els = shownStickies(st, s);
@@ -1411,7 +1415,7 @@ const tools = [
       if (tags !== undefined) c.tagBook(tags);
       return `Updated the model: ${state().modelName}${kind ? ` (now ${kind})` : ''}.`;
     } },
-  { name: 'outline', description: 'The open model as a short outline: chapters (with "N of M refined"), slices (S-numbers to refer to them, and each slice\'s stable ref #xxxxx at the end of its line: S-numbers shift when a slice is inserted, moved or deleted, the ref never does, and every tool that takes a slice takes the ref, the S-number or the title; an S-number the book has moved since your last outline is refused with the new numbering; "☐ ready" once refined, ready to build; "☑ done" once confirmed built from the tests), stickies with fields, scenario counts. Under a slice, "Information completeness:" lists its fields with no source (the information completeness check: a hint while planning, never a block). scenarios:true lists each Given/When/Then (★ must have, ✓ nice to have).',
+  { name: 'outline', description: 'The open model as a short outline: chapters (with "N of M refined"; a book in the library also gets a `link:` line under each chapter, the chapter\'s own link, which opens the book right at it: send it when you point her at a chapter), slices (S-numbers to refer to them, and each slice\'s stable ref #xxxxx at the end of its line: S-numbers shift when a slice is inserted, moved or deleted, the ref never does, and every tool that takes a slice takes the ref, the S-number or the title; an S-number the book has moved since your last outline is refused with the new numbering; "☐ ready" once refined, ready to build; "☑ done" once confirmed built from the tests), stickies with fields, scenario counts. Under a slice, "Information completeness:" lists its fields with no source (the information completeness check: a hint while planning, never a block). scenarios:true lists each Given/When/Then (★ must have, ✓ nice to have).',
     inputSchema: { type: 'object', properties: { chapter: S, scenarios: { type: 'boolean' } } }, run: outline },
   { name: 'add_steps', edits: true,
     description: 'Add steps to a chapter (made if new), in order. The reply names each new slice (S-number and #ref) and ends with "Numbering changed:" listing every slice it shifted (S7 → S8 <title> (#ref)): use the ref from then on. Each step: kind "do" (screen?, command, event|events), "see" (events, readModel, list?, screen?) or "auto" (when?: the trigger event, external?, using? readModel, todo?, processor, command, event|events|result: what it records, one of the three; "event" is the result, not the trigger). An event is a name or {name, storage?, table?, external?, published?, to?}: storage {kind, name?} says the event is not saved as events but kept elsewhere: kind is free text ("table", "config", "document", "legacy table"…), name the table or file (e.g. {kind: "config", name: "pricing.json"}); every kind is drawn the same brown way and is a source of fields; table: "<name>" is the older way to say a legacy table; external says another system records it (inbound), published: true marks one of OUR events as an integration event, published to other systems (outbound, a contract: its fields are what they rely on; an external event cannot also be published) and to: ["Billing", "CRM"] names who consumes it; on a do or see step with one event, storage / table / published / to beside it are shorthand (external: true also for several). list: true on a see step makes the read model a list of rows. Marks are set once on a reused sticky. Optional per step: name, fields (e.g. "orderId, size, items[]"; go on its command/event or read model; "orderRef ← Order placed.orderId" (or <-) is the field orderRef, which comes from the field orderId of the sticky Order placed, already in the book: it is mapped, so it has a source; a read-model field written ?name is a query parameter: the caller asks the view with it, so it needs no event source; a command field written ^name comes from an earlier event: with no screen the caller supplies a command\'s fields and nothing asks, but a ^field is an open question until you map it ("^sauce ← Sauce made.sauce")), screenFields (on a step with a screen: the screen\'s own fields, e.g. "guests []{Guest List}, size (){Sizes}, <requestId>, email*, note?": X []{View} picks many from the view called View, X (){View} picks one, <x> is hidden (carried into the command, never shown), x* is required and x? optional; a view that isn\'t in the book is a gap), description, scenarios: [...] (Given/When/Then scenarios added to that slice in the same call, the shape add_scenarios takes). Any other key on a step is an error that lists the accepted ones: nothing is dropped silently, and nothing is added when one is wrong. Stickies with the same name are reused.',
@@ -2052,7 +2056,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.44.0' },
+      serverInfo: { name: 'eventpad', version: '0.45.0' },
       instructions: 'Start: call introduce {model} first, so Jocelyn sees which model is working (shown on loans, the press and edits). Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
   }
   if (method === 'ping') return reply(id, {});
