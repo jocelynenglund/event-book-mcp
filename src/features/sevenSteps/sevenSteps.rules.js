@@ -5,7 +5,8 @@
 // Each step asks only about itself, so a chapter can be done with step 6 and not yet with step 3. `next` is the first step not done.
 //   Brainstorm: the chapter holds at least one event (on a slice, or a draft event of the Outline's brief).
 //   Plot:       the events are on the timeline: two or more events, or one event that sits on a slice.
-//   Storyboard: it has slices and every slice a user drives (not an automation) has a screen.
+//   Storyboard: it has slices and every slice a user drives (not an automation) has a screen. A view slice whose read model is read only by
+//               automations (an automation's to-do list: at least one automation reads it, no screen does) needs no screen.
 //   Do:         a slice of it holds a command (a state change the user can make).
 //   See:        a slice of it holds a view (read model) or an automation (a processor).
 //   Own:        the chapter has a context (who owns it), or it holds events and every one is marked external.
@@ -13,6 +14,7 @@
 // ===========================================
 
 import { liveScenarios } from '../../core/projections.js';
+import { automationOnlyReaders } from '../board/processorReads.js';
 
 export const STEPS = [
   { key: 'brainstorm', name: 'Brainstorm', hint: 'brainstorm the events' },
@@ -43,7 +45,7 @@ export function chapterSteps(chapter, state) {
   const ids = new Set(slices.map(s => s.id));
   const withScenario = new Set(liveScenarios(state).filter(s => ids.has(s.sliceId)).map(s => s.sliceId));
   const needsScenario = slices.filter(s => (s.type === 'SC' || s.type === 'SV') && !s.waived && !withScenario.has(s.id));
-  const needsScreen = slices.filter(s => !isAutomation(state, s) && !typesIn(state, s).has('screen'));
+  const needsScreen = slices.filter(s => !isAutomation(state, s) && !typesIn(state, s).has('screen') && !automationOnlyReaders(state, s));
 
   const done = {
     brainstorm: names.length > 0,

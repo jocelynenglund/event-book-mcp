@@ -109,3 +109,22 @@ export function viewsDrawingTriggers(state, processorId) {
     })
     .map((v, i) => ({ v, i })).sort((a, b) => (b.v.near - a.v.near) || (a.i - b.i)).map(x => x.v);
 }
+
+// Who reads a read model: the processors with a context link to it, and the screens of other slices that hold it. { processors: [ids], screens: [ids] }
+export function readersOfReadModel(state, readModelId) {
+  const processors = [...new Set(state.connections.filter(c => c.to === readModelId && c.relation === 'context' && state.elements[c.from]?.type === 'processor' && !state.elements[c.from].orphaned).map(c => c.from))];
+  const screens = [...new Set(Object.values(state.slices).filter(s => s.elements.includes(readModelId))
+    .flatMap(s => s.elements).filter(id => state.elements[id]?.type === 'screen' && !state.elements[id].orphaned))];
+  return { processors, screens };
+}
+
+// A view slice whose read model is read only by automations: it holds a read model, at least one automation reads it, and no
+// screen does (so the slice needs no screen of its own). The processors that read it: [ids]; null when it is not such a slice.
+export function automationOnlyReaders(state, slice) {
+  if (slice.type !== 'SV') return null;
+  const models = slice.elements.filter(id => state.elements[id]?.type === 'readModel' && !state.elements[id].orphaned);
+  const readers = models.map(id => readersOfReadModel(state, id));
+  const processors = [...new Set(readers.flatMap(r => r.processors))];
+  if (!processors.length || readers.some(r => r.screens.length)) return null;
+  return processors;
+}

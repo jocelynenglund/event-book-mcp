@@ -2,6 +2,7 @@
 // SYNC - Signing in, the account, invites, and ☁ on the library's shelves
 // ===========================================
 
+import { takeLinkTarget, landOnLink, bookOnThisDevice } from '../chapterLinks/chapterLinks.wire.js'; // feature: chapter-links
 import { account, kept, isKept, shelfStatus, startSignIn, verifySignIn, signOut, listDevices, revokeDevice, createInvite,
   serverLibrary, keepOnServer, download, onSyncChange, onPulled, syncAll, serverIds,
   holderOf, agentDeviceName, checkOut, checkIn, takeOver, onEditBlocked, isBuildShelf, syncModel, saveFacts } from './client.js';
@@ -471,21 +472,26 @@ export function initSyncView() {
   if (book) {
     // do=retire-anyway: the link lands on that book's Retire anyway prompt (an agent sends it when it can't retire a plan itself)
     const then = params.get('do');
+    let aim = null;   // &chapter= / &slice=: where in the book the link lands
+    aim = takeLinkTarget(params); // feature: chapter-links
     params.delete('book'); params.delete('do');
     history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
-    setTimeout(() => openBookLink(book, then), 300);
+    setTimeout(() => openBookLink(book, then, aim), 300);
   }
 }
 
-async function openBookLink(serverId, then = null) {
+async function openBookLink(serverId, then = null, aim = null) {
   // The loader (index.html) has covered the screen since the first paint: it either gives way to the book or says why not
-  if (!account()) { drawLinkLoader({ kind: 'book', problem: linkProblem('book', { signedOut: true }) }); openSignIn(); return; }
-  let id;
-  try { id = await download(serverId); }
+  let id = null;
+  id = bookOnThisDevice(serverId); // feature: chapter-links: a book only on this device opens from here, no sign-in
+  if (!id && !account()) { drawLinkLoader({ kind: 'book', problem: linkProblem('book', { signedOut: true }) }); openSignIn(); return; }
+  try { id = id || await download(serverId); }
   catch (e) { drawLinkLoader({ kind: 'book', problem: linkProblem('book', e) }); return; }
   hideAllSheets();
   openModel(id);
-  window.EventPad.showStart();
+  let landed = false;
+  landed = landOnLink(aim); // feature: chapter-links: the chapter or slice the link names
+  if (!landed) window.EventPad.showStart();
   closeLinkLoader();
   if (then === 'retire-anyway') window.EventPad.openRetireAnyway(id);
 }

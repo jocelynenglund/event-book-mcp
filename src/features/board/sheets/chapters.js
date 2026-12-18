@@ -28,12 +28,15 @@ import { workLinkMenuOption } from '../../workItemLinks/workLinkMenuOption.read.
 import { workLinkMenuOptionRow } from '../../workItemLinks/workItemLinks.parts.js'; // feature: work-item-links
 import { contextMenuOption } from '../../chapterContext/contextMenuOption.read.js'; // feature: chapter-context
 import { contextMenuOptionRow } from '../../chapterContext/chapterContext.parts.js'; // feature: chapter-context
+import { chapterLinkMenuOption } from '../../chapterLinks/chapterLinkMenuOption.read.js'; // feature: chapter-links
+import { chapterLinkOption } from '../../chapterLinks/chapterLinks.parts.js'; // feature: chapter-links
 
 // What other features add to a chapter's menu: chapterId → the option's HTML
 const chapterMenuExtras = [
   chapterId => alternateFlowsOption(viewOf(chapterAlternateFlowsOption, chapterId)), // feature: alternate-flows
   chapterId => workLinkMenuOptionRow(viewOf(workLinkMenuOption, 'chapter', chapterId)), // feature: work-item-links
   chapterId => contextMenuOptionRow(viewOf(contextMenuOption, chapterId)), // feature: chapter-context
+  chapterId => chapterLinkOption(viewOf(chapterLinkMenuOption, chapterId)), // feature: chapter-links
 ];
 
 // The book, through one sheet's view: the sheets read nothing of it but what their view holds
@@ -77,7 +80,9 @@ export function openChapterMenu(chapterId) {
     const ro = viewOf(readOnlyChapterMenu, chapterId);
     // A published book can still be arranged where it is checked out
     const arrange = canArrangeCurrent() && viewOf(chapterArrangeOptions, chapterId);
-    if (ro) openBoardSheet(readOnlyChapterMenuBox(ro) + (arrange ? chapterArrangeBox(arrange) : ''));
+    let more = '';   // what a feature adds
+    more += chapterLinkOption(viewOf(chapterLinkMenuOption, chapterId), { alone: true }); // feature: chapter-links
+    if (ro) openBoardSheet(readOnlyChapterMenuBox(ro) + more + (arrange ? chapterArrangeBox(arrange) : ''));
     return;
   }
   const v = viewOf(chapterMenuView, chapterId);

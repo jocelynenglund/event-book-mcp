@@ -443,7 +443,7 @@ async function init() {
   initTraceStrip();
   initScenarios();
   initDebugConsole();
-  mountAppearance(); // feature: appearance: ☰ → Appearance (System / Light / Dark) and the accent
+  mountAppearance({ redraw: () => { if (document.querySelector('[data-appearance-theme]')) window.EventPad.openSettings(); } }); // feature: appearance: ☰ → Settings… → Appearance (System / Light / Dark) and the accent
   initBoard();
   initDetails();
   initOutline();

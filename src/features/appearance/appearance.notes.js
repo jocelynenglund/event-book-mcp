@@ -1,14 +1,14 @@
 // ===========================================
 // APPEARANCE - the sticky colours on a dark page, in three variants (feature: appearance, see README.md)
 // <html data-notes="paper|pastel|neon"> picks one while the page is dark (light pages always use the light stickies). NOTES_VARIANT is the default (pastel);
-// a device's own choice (☰ → Appearance → Notes in dark) is kept in localStorage and set by index.html's head script and appearance.state.js (keep the three in step). styles.css's dark section is generated from these tables.
+// a device's own choice (☰ → Settings… → Appearance → Notes in dark) is kept in localStorage and set by index.html's head script and appearance.state.js (keep the three in step). styles.css's dark section is generated from these tables.
 //   paper   the light-theme stickies and dark ink, as paper notes on a dark desk
 //   pastel  softer, lighter fills (butter, powder blue, peach, mint, lavender, blush), dark ink
 //   neon    near-black fills with a vivid edge and glow in each kind's hue, neon-tinted text
 // Each kind: fill, text (4.5:1 on it, tests/gwt/appearance.test.mjs), edge (neon only: the edge and glow colour).
 // ===========================================
 
-export const NOTES_VARIANT = 'pastel';   // the default; ☰ → Appearance → Notes in dark lets a device choose (kept per device)
+export const NOTES_VARIANT = 'pastel';   // the default; ☰ → Settings… → Appearance → Notes in dark lets a device choose (kept per device)
 export const NOTES_OPTIONS = [{ id: 'paper', label: 'Paper' }, { id: 'pastel', label: 'Pastel' }, { id: 'neon', label: 'Neon' }];
 
 export const NOTE_KINDS = ['command', 'event', 'readModel', 'processor', 'screen', 'external', 'stored', 'red', 'white'];

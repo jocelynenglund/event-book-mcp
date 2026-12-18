@@ -17,6 +17,7 @@ import { boardSpineBands } from './boardSpineBands.read.js';
 import { boardScenariosLabel } from './boardScenariosLabel.read.js';
 import { boardCommentsLabel } from './boardCommentsLabel.read.js';
 import { boardCounts } from './boardCounts.read.js';
+import { gearSpans } from '../gearSpans/gearSpans.read.js'; // feature: gear-spans
 import { boardPartTab } from '../arrange/boardPartTab.read.js';
 import { boardPartSliver } from '../arrange/boardPartSliver.read.js';
 import { fitTabTrack } from '../arrange/partTracks.js';
@@ -40,6 +41,7 @@ import { getEventStream, historyOf } from '../../core/eventStore.js';
 import { usageButton } from '../usage/view.js';
 import { activeFieldTrace } from '../fieldTrace/traceState.js';
 import { drawTraceStrip } from '../fieldTrace/strip.js';
+import { initFoldedScreens } from '../foldedScreens/foldedScreens.hover.js'; // feature: folded-screens
 import { noteConnectionsDraw, focusToggleChip } from '../sliceConnections/sliceConnections.focus.js'; // feature: slice-connections
 
 // Re-exported for the poster and the other screens
@@ -300,6 +302,7 @@ export function renderBoard() {
     board.addEventListener('pointerover', aimNameTip);
     board.addEventListener('pointerover', () => markCutParts(board));
     board.addEventListener('focusin', aimNameTip);
+    initFoldedScreens(board); // feature: folded-screens
   }
   // One replay of the book per draw: the layout and each part's own view read from it
   const state = projectState();
@@ -307,6 +310,7 @@ export function renderBoard() {
   const layout = boardLayout(state, { folded: isChapterFolded, partFolded: isPartFolded, flowOf: shownFlowOf, arrangeable: canArrangeCurrent() });
   // A field being traced: its stickies are numbered, the rest dimmed, and the strip lists the path
   layout.trace = activeFieldTrace(state);
+  layout.gearSpans = gearSpans(state, layout.chapters); // feature: gear-spans
   board.classList.toggle('tracing', !!layout.trace);
   drawTraceStrip(layout.trace);
   board.classList.toggle('has-chapters', layout.hasChapters);

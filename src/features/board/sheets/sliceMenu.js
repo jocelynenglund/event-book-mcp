@@ -29,6 +29,8 @@ import { alternateOfMenuItem } from '../../cloneSlice/cloneSlice.parts.js'; // f
 import { alternateOfMenuOption } from '../../cloneSlice/alternateOfMenuOption.read.js'; // feature: clone-slice
 import { copyForAgentOption } from '../../copyForAgent/copyForAgent.parts.js'; // feature: copy-for-agent
 import { copyForAgentMenuOption } from '../../copyForAgent/copyForAgentMenuOption.read.js'; // feature: copy-for-agent
+import { sliceLinkMenuOption } from '../../chapterLinks/sliceLinkMenuOption.read.js'; // feature: chapter-links
+import { sliceLinkOption } from '../../chapterLinks/chapterLinks.parts.js'; // feature: chapter-links
 import { showConnectionsOption } from '../../sliceConnections/sliceConnections.parts.js'; // feature: slice-connections
 import { connectionsMenuOption } from '../../sliceConnections/connectionsMenuOption.read.js'; // feature: slice-connections
 import { markGapMenuOption } from '../../factGaps/markGapMenuOption.read.js'; // feature: fact-gaps
@@ -46,6 +48,7 @@ const menuExtras = [
   sliceId => cloneSliceOption(viewOf(cloneSliceMenuOption, sliceId)), // feature: clone-slice
   sliceId => alternateOfMenuItem(viewOf(alternateOfMenuOption, sliceId)), // feature: clone-slice
   sliceId => copyForAgentOption(viewOf(copyForAgentMenuOption, { sliceId })), // feature: copy-for-agent
+  sliceId => sliceLinkOption(viewOf(sliceLinkMenuOption, sliceId)), // feature: chapter-links
   sliceId => showConnectionsOption(viewOf(connectionsMenuOption, sliceId)), // feature: slice-connections
   sliceId => workLinkMenuOptionRow(viewOf(workLinkMenuOption, 'slice', sliceId)), // feature: work-item-links
   sliceId => markGapMenuOptionRow(viewOf(markGapMenuOption, sliceId)), // feature: fact-gaps
@@ -57,7 +60,9 @@ export function openSliceMenu(sliceId) {
   // Not checked out here: nothing to change, only to share
   if (isReadOnly()) {
     const ro = viewOf(readOnlySliceMenu, sliceId);
-    if (ro) openBoardSheet(readOnlySliceMenuBox(ro));
+    let more = '';   // what a feature adds
+    more += sliceLinkOption(viewOf(sliceLinkMenuOption, sliceId), { alone: true }); // feature: chapter-links
+    if (ro) openBoardSheet(readOnlySliceMenuBox(ro) + more);
     return;
   }
   const v = viewOf(sliceMenuView, sliceId);

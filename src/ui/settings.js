@@ -11,6 +11,8 @@
 
 import { productUsageSettings } from '../features/productUsage/view.js';
 import { getStartIn, setStartIn } from './feed.js';
+import { foldedScreensSettingHtml, initFoldedScreensSetting } from '../features/foldedScreens/foldedScreens.setting.js'; // feature: folded-screens
+import { appearanceSettingsHtml, initAppearanceSetting } from '../features/appearance/appearance.screen.js'; // feature: appearance
 
 const NEAT_KEY = 'eventpad_neat';
 const FONT_KEY = 'eventpad_font_pack';
@@ -71,9 +73,11 @@ export function settingsHtml() {
   const fontChip = key => `<button class="cm-chip ${fontPack === key ? 'on' : ''}" data-settings-font="${key}" aria-pressed="${fontPack === key}" title="${FONT_PACKS[key].desc}">${FONT_PACKS[key].label}</button>`;
   return `
     <div class="sheet-title">Settings <span class="bd-sheet-sub">on this device</span></div>
+    ${appearanceSettingsHtml()} <!-- feature: appearance -->
     <div class="bd-sheet-label">Notes</div>
     <div class="cm-parts">${chip(false, 'Sketchy', 'Stickies sit slightly askew, like paper')}${chip(true, 'Neat', 'Every sticky straight and in line, in one plain font')}</div>
     <p class="cm-note">${neat ? 'Neat: every sticky straight and in line, in one plain font, for a calmer board.' : 'Sketchy: stickies sit slightly askew, like paper on a wall, with serif titles and typewriter labels.'}</p>
+    ${foldedScreensSettingHtml()} <!-- feature: folded-screens -->
     <div class="bd-sheet-label">Open books in</div>
     <div class="cm-parts">${startChip('board', '🗂 Board', 'Straight onto the board')}${startChip('pad', '🌀 Pad', 'Sketch first, on the Pad')}${startChip('outline', '📋 Outline', 'The outline first')}</div>
     <p class="cm-note">A story always opens on Read.</p>
@@ -85,6 +89,8 @@ export function settingsHtml() {
 
 export function initSettings({ openSheet, render }) {
   apply();
+  initAppearanceSetting({ openSheet, settingsHtml, render }); // feature: appearance
+  initFoldedScreensSetting({ openSheet, settingsHtml, render }); // feature: folded-screens
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-settings-neat], [data-settings-start], [data-settings-font]');
     if (!t) return;
