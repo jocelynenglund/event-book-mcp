@@ -1862,10 +1862,20 @@ const tools = [
     } },
   og.editGoalsTool({ S, findSlice, sliceLabel }), // feature: outline-goals
   ...og.linkProofTools({ S, findSlice, sliceLabel }), // feature: outline-goals
-  { name: 'arrange_chapters', edits: true, description: 'Lay the chapters out: order lists every chapter once, by name (the shelf and the Outline follow it; one undo puts it back). parts (optional) groups them: each { name, starts: the chapter it starts at } starts a part there, or moves the part of that name; a part runs up to the next part\'s first chapter, and chapters before the first part are in no part. Parts not listed stay as they are.',
-    inputSchema: { type: 'object', properties: { quiet: { type: 'boolean', description: 'Reply with one line, not the outline' }, order: { type: 'array', items: S }, parts: { type: 'array', items: { type: 'object', properties: { name: S, starts: S }, required: ['name', 'starts'] } } }, required: ['order'] },
-    run: ({ order, parts = [], quiet = false }) => {
+  { name: 'arrange_chapters', edits: true, description: 'Lay the chapters out: order lists every chapter once, by name (the shelf and the Outline follow it; one undo puts it back). parts (optional) groups them: each { name, starts: the chapter it starts at } starts a part there, or moves the part of that name; a part runs up to the next part\'s first chapter, and chapters before the first part are in no part. Parts not listed stay as they are. renameParts (optional) renames parts after that: each { from: the part\'s current name, to: the new name }; order is optional when you only change parts.',
+    inputSchema: { type: 'object', properties: { quiet: { type: 'boolean', description: 'Reply with one line, not the outline' }, order: { type: 'array', items: S }, parts: { type: 'array', items: { type: 'object', properties: { name: S, starts: S }, required: ['name', 'starts'] } }, renameParts: { type: 'array', items: { type: 'object', properties: { from: S, to: S }, required: ['from', 'to'] } } } },
+    run: ({ order, parts = [], renameParts = [], quiet = false }) => {
       const st = state();
+      if (!order && !parts.length && !renameParts.length) throw new Error('Give order (every chapter once), parts, or renameParts: nothing to arrange');
+      const named = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+      // Check every rename before anything is written, so a refusal leaves the book as it was
+      const willHave = [...st.parts.map(p => p.name), ...parts.map(p => p.name)];
+      renameParts.forEach(r => {
+        if (!willHave.some(n => named(n, r.from))) throw new Error(`No part "${r.from}" (parts: ${st.parts.map(p => p.name).join('; ') || 'none'})`);
+        if (!String(r.to || '').trim()) throw new Error('Give the part a name');
+      });
+      const given = !!order;
+      order = order || st.chapterOrder.map(id => st.chapters[id].name);
       const idOf = name => Object.values(st.chapters).find(x => x.name.trim().toLowerCase() === String(name).trim().toLowerCase())?.id
         || (() => { throw new Error(`No chapter "${name}" (chapters: ${st.chapterOrder.map(id => st.chapters[id]?.name).join('; ')})`); })();
       const fail = why => { if (why) throw new Error(why); };
@@ -1873,7 +1883,14 @@ const tools = [
       // Existing parts move with the order, new ones start once it is in place
       fail(arr.arrangeChapters(order.map(idOf), starts.filter(x => x.part).map(x => ({ partId: x.part.id, firstChapter: x.first }))));
       starts.filter(x => !x.part).forEach(x => fail(arr.startPart(x.first, x.name)));
-      return quiet ? `Arranged ${count(order.length, 'chapter')}.` : outline();
+      const renamed = renameParts.map(r => {
+        const part = state().parts.find(p => named(p.name, r.from));
+        fail(arr.renamePart(part.id, r.to));
+        return `Renamed part "${part.name}" to "${r.to.trim()}".`;
+      });
+      const head = renamed.join(' ');
+      if (quiet) return `${head ? head + ' ' : ''}${(given || parts.length || !renameParts.length) ? `Arranged ${count(order.length, 'chapter')}.` : ''}`.trim();
+      return head ? `${head}\n${outline()}` : outline();
     } },
   { name: 'add_comment', edits: true, talk: true, description: 'Comment on a slice, or on one of its scenarios (scenario: its name; part: given, when or then); in a literature book on one of a paragraph\'s sentences (scenario: its number in the outline, or the start of it). Signed "ItsyBOT · <as>" (as: the name of this session, e.g. Harry; else EVENTPAD_AGENT_NAME, else plain "ItsyBOT"). Works on a shelf the person has checked out too: comments are talk, not changes.',
     inputSchema: { type: 'object', properties: { slice: S, scenario: S, part: S, text: S, as: S }, required: ['slice', 'text'] },
@@ -2056,7 +2073,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.45.0' },
+      serverInfo: { name: 'eventpad', version: '0.46.0' },
       instructions: 'Start: call introduce {model} first, so Jocelyn sees which model is working (shown on loans, the press and edits). Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
   }
   if (method === 'ping') return reply(id, {});
