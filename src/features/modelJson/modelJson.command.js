@@ -77,8 +77,8 @@ function stepOf(s) {
   let step;
   if (kind === 'view') {
     if (!s.view?.name) throw new Error('A view slice needs a view with a name');
-    step = { name: s.name, kind: 'see', readModel: s.view.name, ...(s.view.list ? { list: true } : {}), events: events.map(eventSpec) };
-    fields.push(...withFields('readModel', s.view), ...events.flatMap(e => withFields('event', e)));
+    step = { name: s.name, kind: 'see', readModel: s.view.name, ...(s.view.list ? { list: true } : {}), events: events.map(eventSpec), ...(s.screen?.name ? { screen: s.screen.name } : {}) };
+    fields.push(...withFields('screen', s.screen), ...withFields('readModel', s.view), ...events.flatMap(e => withFields('event', e)));
   } else if (kind === 'automation' || kind === 'time') {
     const p = s.processor;
     if (!p?.name) throw new Error('An automation needs a processor with a name');

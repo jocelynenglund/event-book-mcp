@@ -13,6 +13,7 @@ import { exportForEventmodelers } from '../eventmodelers/export.js';
 import { exportDraft } from '../literature/draftFile.js';
 import { isLiterature } from '../literature/rules.js';
 import { modelMdExportFormat } from '../modelMd/sheet.js'; // feature: model-md
+import { emdExportFormat } from '../emd/sheet.js'; // feature: emd
 import { exportModelJsonFile } from '../modelJson/sheet.js'; // feature: model-json
 import { exportSheet, JSON_FORMAT, TEXT_FORMAT } from './exportSheet.read.js';
 import { exportSheetPart } from './exportSheet.parts.js';
@@ -26,6 +27,7 @@ const remember = key => { try { localStorage.setItem(KEY, key); } catch (e) { /*
 const formats = () => [
   JSON_FORMAT,
   modelMdExportFormat(), // feature: model-md
+  emdExportFormat(), // feature: emd
   TEXT_FORMAT
 ];
 
