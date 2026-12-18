@@ -141,6 +141,7 @@ const clRules = await import(new URL('features/chapterLinks/chapterLinks.rules.j
 const ccCommand = await import(new URL('features/chapterContext/chapterContext.command.js', src)); // feature: chapter-context
 const { modelMdTools } = await import(new URL('features/modelMd/modelMd.mcp.js', src)); // feature: model-md
 const modelJson = await import(new URL('features/modelJson/modelJson.command.js', src)); // feature: model-json
+const emdMcp = await import(new URL('features/emd/emd.mcp.js', src)); // feature: emd
 const sdMcp = await import(new URL('features/stickyDescriptions/stickyDescriptions.mcp.js', src)); // feature: sticky-descriptions
 const publicMcp = await import(new URL('features/publicLibrary/publicLibrary.mcp.js', src)); // feature: public-library
 const eventbookFile = await import(new URL('features/eventbookFile/eventbookFile.rules.js', src)); // feature: eventbook-file
@@ -521,6 +522,7 @@ async function shareLink({ name } = {}) {
 // format "eventbook" (default): the whole book to move or back up, "‹Book name›.eventbook" (without history unless history: true);
 // "model": the clean model JSON (what a person sees on the board: for reading, diffing or another tool)
 function exportFile(file, history = false, format = 'eventbook') {
+  if (format === 'emd') return emdMcp.exportEmdFile({ file, home }); // feature: emd
   if (!['eventbook', 'model'].includes(format)) throw new Error('format is "eventbook" (the whole book, to move or back up) or "model" (the clean model JSON)');
   const events = es.getEventStream();
   const st = pr.projectState(events);
@@ -717,8 +719,10 @@ function homeFile(p, what) {
 // A file under the home folder, as ☰ → Import takes it: a new local model, opened
 function importFile({ path: p }) {
   const real = homeFile(p, 'imported');
+  const raw = fs.readFileSync(real, 'utf8');
+  if (emdMcp.looksLikeEmdFile(raw, real)) return emdMcp.importEmdFile({ text: raw, fileName: path.basename(real) }); // feature: emd
   let json;
-  try { json = JSON.parse(fs.readFileSync(real, 'utf8')); } catch (e) { throw new Error('not an Event Book model or test export (not JSON)'); }
+  try { json = JSON.parse(raw); } catch (e) { throw new Error('not an Event Book model or test export (not JSON)'); }
   const file = path.basename(real);
   if (modelJson.looksLikeModelJson(json)) {   // feature: model-json
     const r = modelJson.importModelJson({ json, fileName: file });
@@ -2025,6 +2029,7 @@ const tools = [
   ...padTools({ es, pr, state, fsrc, sliceRefs, notLiterature })
 ];
 sdMcp.withDescriptions(tools, { state, findSlice, pickByKind }); // feature: sticky-descriptions
+emdMcp.describe(tools); // feature: emd
 
 // ---------- JSON-RPC over stdio ----------
 
@@ -2073,7 +2078,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.46.0' },
+      serverInfo: { name: 'eventpad', version: '0.47.0' },
       instructions: 'Start: call introduce {model} first, so Jocelyn sees which model is working (shown on loans, the press and edits). Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
   }
   if (method === 'ping') return reply(id, {});

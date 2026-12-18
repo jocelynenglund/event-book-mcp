@@ -14,6 +14,7 @@ import { copyText } from '../../ui/clipboard.js';
 import { stampNewBook } from '../imprint/imprint.command.js'; // feature: imprint
 import { importDraftFile } from '../literature/draftFile.js';
 import { modelMdFile } from '../modelMd/sheet.js'; // feature: model-md
+import { emdFile, isEmdFile } from '../emd/sheet.js'; // feature: emd
 import { looksLikeModelJson, importModelJsonFile } from '../modelJson/sheet.js'; // feature: model-json
 import { eventbookFileName, eventbookText, EVENTBOOK_MIME } from '../eventbookFile/eventbookFile.rules.js'; // feature: eventbook-file
 
@@ -100,6 +101,7 @@ export function exportModel({ history = true } = {}) {
 export function importModel(input) {
   const file = input.files[0];
   if (!file) return;
+  if (input.files.length === 1 && isEmdFile(file) && emdFile(file, input)) return; // feature: emd
   if (input.files.length === 1 && /\.(md|markdown|txt)$/i.test(file.name) && modelMdFile(file, input, importDraftFile)) return; // feature: model-md
   // A Markdown draft: a literature book of its own
   if (input.files.length === 1 && /\.(md|markdown|txt)$/i.test(file.name)) {

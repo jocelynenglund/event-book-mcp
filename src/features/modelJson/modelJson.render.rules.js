@@ -80,6 +80,7 @@ export function render(state) {
         });
         subject = view.name;
       }
+      if (of('screen')[0]) parts.screen = sticky(of('screen')[0]);
       parts.events = of('event').map(event);
     } else {
       const proc = of('processor')[0], commands = of('command'), screens = of('screen');
