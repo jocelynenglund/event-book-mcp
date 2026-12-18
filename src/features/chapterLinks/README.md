@@ -28,7 +28,7 @@ that isn't in the book: the book opens as usual and a toast says "That chapter i
 
 `chapterLinks.wire.js` is the tap (copy, close the menu, toast), the address and the landing. `chapterLinks.rules.js` builds the link and finds a slice by id, S-number or ref.
 
-## Agent tools (`tools/eventpad-mcp`, server 0.45.0)
+## Agent tools (`tools/eventpad-mcp`, server 0.46.0)
 
 `outline` prints `link: <url>` under each chapter heading when the book is in the library.
 
