@@ -15,6 +15,8 @@ import zlib from 'node:zlib';
 import readline from 'node:readline';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
+import { applyShortDocs } from './tool-docs.mjs';
+let fullNotes = new Map(); // each tool's long description, for introduce {topic}
 
 console.log = console.error; // the event store logs every event
 
@@ -2038,17 +2040,24 @@ const tools = [
   { name: 'update_mcp', description: 'Update this MCP server: git fetch + fast-forward pull of the checkout it runs from. Refused (with the reason) when it is not a git checkout, has uncommitted changes or is not on its default branch. Reports old → new version and the new commits; then reconnect with /mcp → eventpad (a running server cannot reload itself).',
     inputSchema: { type: 'object', properties: {} }, run: () => upd.updateMcp({ dir: checkoutDir, version: SERVER_VERSION }) },
   { name: 'introduce', description: 'Call this first in a session: say which model you are, and the session\'s name as the person knows it (name: e.g. Planner, Reviewer; optional), so the person sees who is working: loans, the press, edits and "Who worked on this book" show "ItsyBOT · <name>" with the model beneath.',
-    inputSchema: { type: 'object', properties: { model: S, name: S }, required: ['model'] },
-    run: ({ model, name } = {}) => {
+    inputSchema: { type: 'object', properties: { model: S, name: S, topic: S }, required: ['model'] },
+    run: ({ model, name, topic } = {}) => {
       if (!String(model ?? '').trim()) throw new Error('introduce needs the model you are, e.g. {model: "gpt-5.5"}');
       lib.introduce({ model, name });
       const label = lib.agentName(null, process.env);
-      return `You're ${label} for this session (shown on loans, the press and edits).`;
+      const hello = `You're ${label} for this session (shown on loans, the press and edits).`;
+      if (topic === undefined || topic === '') return `${hello}\nFull notes and rules for any tool: introduce {model, topic: "<tool name>"} (or "all").`;
+      const want = String(topic).trim();
+      if (want === 'all') return `${hello}\n\n${[...fullNotes].map(([n, text]) => `## ${n}\n${text}`).join('\n\n')}`;
+      if (!fullNotes.has(want)) throw new Error(`No tool "${want}". Topics: ${[...fullNotes.keys()].join(', ')}`);
+      return `${hello}\n\n## ${want}\n${fullNotes.get(want)}`;
     } },
   ...padTools({ es, pr, state, fsrc, sliceRefs, notLiterature })
 ];
 sdMcp.withDescriptions(tools, { state, findSlice, pickByKind }); // feature: sticky-descriptions
 emdMcp.describe(tools); // feature: emd
+// tools/list carries the short form of each description; the long rules stay on the tools and come out through introduce {topic}
+fullNotes = applyShortDocs(tools);
 
 // ---------- JSON-RPC over stdio ----------
 
@@ -2097,8 +2106,8 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.49.0' },
-      instructions: 'Start: call introduce {model} first, so the person sees which model is working (shown on loans, the press and edits). Model in Event Book: outline to read the model, add_steps / add_scenarios to build it a chapter or a slice at a time, keep_model to hand it over (send the person the ?book= link it gives: their Refined ticks and comments then reach the library). share_link makes a copy, for people outside the library.' });
+      serverInfo: { name: 'eventpad', version: '0.50.0' },
+      instructions: 'Start: call introduce {model} first (the person sees who is working). Then outline to read the model, add_steps / add_scenarios to build it, keep_model to hand it over (send the ?book= link it gives). share_link makes a copy for people outside the library. Full rules for any tool: introduce {model, topic: "<tool>"}.' });
   }
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: tools.map(({ run, edits, ...t }) => t) });
