@@ -13,6 +13,8 @@ export const screenPictureTools = ({ state, findSlice, pickByKind, S, KIND, titl
   };
   return [
     { name: 'attach_screenshot', edits: true,
+      short: 'Give a screen sticky its one small picture (file path or base64 dataUrl; PNG, JPEG or WebP, at most 480x1600 px and 120 KB: the refusal says how to shrink one). Replaces an earlier one.',   // what tools/list shows; the description is the full notes (introduce {topic})
+      shortParams: { kind: 'Picks among same-named stickies' },
       description: 'Give a screen sticky its one small picture (a screenshot or a photo of a sketch), from a `file` path or a base64 `dataUrl` (PNG, JPEG or WebP). A second one replaces the first. The picture is taken as it is: no image library is used here, so it must already be at most 480 px wide, 1600 px tall and 120 KB (the refusal says how to make one, for example cwebp -resize 480 0 -q 60 in.png -o out.webp). A book keeps up to 60 pictures and 2 MB of them. The screen is found by name (slice narrows it down; kind picks among stickies that share the name, as in set_fields). Pictures show on the board, the outline and the slice page; the clean JSON and the plain-text model file leave them out, .eventbook and share links keep them, and the public library never gets them. One undo step.',
       inputSchema: { type: 'object', properties: { screen: S, slice: S, kind: KIND, file: S, dataUrl: S }, required: ['screen'] },
       run: ({ screen, slice, kind, file, dataUrl }) => {
@@ -31,6 +33,8 @@ export const screenPictureTools = ({ state, findSlice, pickByKind, S, KIND, titl
         return `${el.name}: picture ${had ? 'replaced' : 'attached'} (${picture.width} × ${picture.height}, ${Math.max(1, Math.round(picture.bytes / 1024))} KB).`;
       } },
     { name: 'remove_screenshot', edits: true,
+      short: 'Take the picture off a screen sticky.',   // what tools/list shows; the description is the full notes (introduce {topic})
+      shortParams: { kind: 'Picks among same-named stickies' },
       description: 'Take the picture off a screen sticky (found as in attach_screenshot). Refused when the sticky is not a screen or has no picture. One undo step.',
       inputSchema: { type: 'object', properties: { screen: S, slice: S, kind: KIND }, required: ['screen'] },
       run: args => {

@@ -19,6 +19,7 @@ export const chapterContextTools = ({ state, S }) => {
   const list = () => contextsOf(state()).map(c => `${c.name}${c.external ? ' (external)' : ''}: ${c.chapterIds.map(id => state().chapters[id].name).join(', ')}`).join('; ') || 'none';
   return [
     { name: 'set_chapter_context', edits: true,
+      short: 'Put a chapter in a context (system or module); an empty context takes it out.',   // what tools/list shows; the description is the full notes (introduce {topic})
       description: 'Put a chapter (by its name) in a context: the system or module it belongs to ("Orders", "Horizon"). An empty context takes it out. Names match without regard to case, and the first spelling written is kept. Refused: no such chapter, already in that context, no context to clear. One undo step. The reply lists the contexts now.',
       inputSchema: { type: 'object', properties: { chapter: S, context: S }, required: ['chapter', 'context'] },
       run: ({ chapter, context }) => {
@@ -29,6 +30,7 @@ export const chapterContextTools = ({ state, S }) => {
         return `${ch.name}: ${now ? `in ${now.name}${now.external ? ' (external)' : ''}` : 'no context'}. Contexts: ${list()}.`;
       } },
     { name: 'mark_context_external', edits: true,
+      short: 'Mark a context as an external system we do not build (false undoes it): its chapters leave the plan and its counts.',   // what tools/list shows; the description is the full notes (introduce {topic})
       description: 'Mark a context as an external system (external: true, the default): one we do not build, modelled so we see what happens there. Its chapters leave the plan: no stage tabs, not counted to refine, ready or done, no specs generated, not compared or retired against a build, and no open questions asked of them (their events still count as sources for other chapters). external: false makes it ours again. Applies to every chapter in the context. Refused: no chapter has that context, already so. One undo step.',
       inputSchema: { type: 'object', properties: { context: S, external: { type: 'boolean' } }, required: ['context'] },
       run: ({ context, external = true }) => {
