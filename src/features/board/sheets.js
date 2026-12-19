@@ -28,6 +28,7 @@ import { onSheetAction as sliceConnectionsAction } from '../sliceConnections/she
 import { onSheetAction as storedElsewhereAction } from '../storedElsewhere/sheet.js'; // feature: stored-elsewhere
 import { onSheetAction as modelMdAction } from '../modelMd/sheet.js'; // feature: model-md
 import { onSheetAction as screenPicturesAction } from '../screenPictures/sheet.js'; // feature: screen-pictures
+import { onSheetAction as scenarioScrubberAction } from '../scenarioScrubber/scenarioScrubber.sheet.js'; // feature: scenario-scrubber
 import { openFindSheet, onSheetAction as findAction, onSheetInput as findInput } from './sheets/find.js';
 import { openReferencePicker } from '../references/sheet.js';
 import { onFieldTap, onCountTap, onSheetAction as fieldGapAction } from '../fieldSources/sheet.js';
@@ -158,6 +159,7 @@ const sheetActions = [readSheetAction, newSliceAction, chapterAction, arrangeAct
   storedElsewhereAction, // feature: stored-elsewhere
   modelMdAction, // feature: model-md
   screenPicturesAction, // feature: screen-pictures
+  scenarioScrubberAction, // feature: scenario-scrubber
 ];
 
 function handleSheetClick(e) {

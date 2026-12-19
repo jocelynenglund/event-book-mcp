@@ -4,10 +4,12 @@
 
 import { scenarioLinesBlock } from '../../scenarios/scenarios.parts.js';
 import { ownEndingButton } from '../../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
+import { scrubToggle } from '../../scenarioScrubber/scenarioScrubber.parts.js'; // feature: scenario-scrubber
 
 // What other features add to a scenario in the drawer (scn.extras: [{ kind, view }], from sliceScenariosDrawer.read.js), each drawn from its own view
 const scenarioExtras = {
   ownEnding: ownEndingButton, // feature: clone-slice
+  scrub: scrubToggle, // feature: scenario-scrubber
 };
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
