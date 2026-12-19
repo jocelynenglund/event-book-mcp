@@ -11,13 +11,26 @@ ensureFoldedScreenStyles();
 
 const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Spans, not buttons: the sticky it sits in is itself a button
+// The folded sticky (the Board card's shell, drawn from the card's own parts): a div, so nothing interactive sits inside a button. Its face (the
+// kind and the title) is the one button that opens it (aria-expanded); the ⋮ and 🔗 are beside it, and the screen (.bd-card-body) is in the div
+export function foldedCardShell(c) {
+  const real = html => html.replace(/^<span /, '<button ').replace(/<\/span>$/, '</button>').replace(' role="button"', '');
+  return `
+    <div class="bd-card" ${c.mark} style="--tilt: ${c.tilt}deg" ${c.attrs} data-el="${c.el}" data-slice="${c.slice}">
+      <button class="fsc-face" data-fsc-face aria-expanded="false" aria-label="${escapeHtml(c.name)}: show the screen">${c.step}<span class="bd-card-kind">${c.kind}</span>
+        <span class="bd-card-name">${escapeHtml(c.name)}</span>${c.to}</button>
+      <span class="fsc-tools">${real(c.places)}${real(c.more)}</span>
+      ${c.body}
+    </div>`;
+}
+
+// Buttons: the bar is in the sticky's div, not in a button
 export function foldedScreenBar(view) {
   if (!view) return '';
   return `<span class="fsc-bar" data-component="Folded screen bar" data-key="${escapeHtml(view.key)}">
     <span class="fsc-title">${escapeHtml(view.name)}</span>
-    <span class="fsc-read" role="button" tabindex="0" data-action="element-read" data-el="${escapeHtml(view.key)}" data-slice="${escapeHtml(view.sliceId)}" aria-label="Open ${escapeHtml(view.name)}">Open</span>
-    <span class="fsc-close" role="button" tabindex="0" data-fsc-close aria-label="Fold ${escapeHtml(view.name)}">✕</span>
+    <button class="fsc-read" data-action="element-read" data-el="${escapeHtml(view.key)}" data-slice="${escapeHtml(view.sliceId)}" aria-label="Open ${escapeHtml(view.name)}">Open</button>
+    <button class="fsc-close" data-fsc-close aria-label="Fold ${escapeHtml(view.name)}">✕</button>
   </span>`;
 }
 

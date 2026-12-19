@@ -10,7 +10,9 @@
 import { updateSaveChip, updateCheckoutBanner } from '../sync/view.js';
 import { statusChips, filtering as staged, emptyText } from '../filter/status.js';
 import { stageFilterNote } from '../filter/stageFilterNote.read.js';
-import { stageFilterChip } from '../filter/filter.parts.js';
+import { showStage } from '../filter/stage.js';
+import { stageFilterChip, filteredOutNoticeLine } from '../filter/filter.parts.js';
+import { filteredOutNotice } from '../filter/filteredOutNotice.read.js';
 import { projectState } from '../../core/projections.js';
 import { openProgressHistory } from '../buildProgress/sheet.js';
 import { refinedPillTap } from './refinedPill.js';
@@ -280,6 +282,7 @@ export function renderOutline() {
     agent: copyForAgentLine(state, { sliceId: row.sliceId }), // feature: copy-for-agent
   });
   const first = outlineChapterFirst(state, layout, { editable: !isReadOnly() && !built });
+  const hidden = filteredOutNotice(state, { query });   // a filter or a search that hides every slice of a book that has some says so, with Show all
   const sections = first.chapterFirst ? '' : layout.chapters.map(chapter => {
     const heading = outlineChapterHeading(state, chapter, { built, searching: layout.searching });
     const head = chapter.loose
@@ -312,7 +315,7 @@ export function renderOutline() {
     ${outlineToolbar({ ...outlineToolbarOptions(state, layout, { arrangeable: canArrangeCurrent() }), showFields, selecting, groupToggle })}
     ${verifyLine(layout.verify)}
     ${roundsLine(layout.rounds)}
-    ${first.chapterFirst ? outlineChapterStart(first) : sections || (layout.searching ? `<div class="ol-empty">Nothing matches "${escapeHtml(query)}"</div>` : !layout.sliceCount && staged() ? `<div class="ol-empty">No slices yet: start with the goal above, or add a chapter</div>` : staged() ? `<div class="ol-empty">${emptyText()}</div>` : '')}
+    ${first.chapterFirst ? outlineChapterStart(first) : sections || (hidden.visible ? filteredOutNoticeLine(hidden) : layout.searching ? `<div class="ol-empty">Nothing matches "${escapeHtml(query)}"</div>` : !layout.sliceCount && staged() ? `<div class="ol-empty">No slices yet: start with the goal above, or add a chapter</div>` : staged() ? `<div class="ol-empty">${emptyText()}</div>` : '')}
     ${first.chapterFirst ? '' : outlineNewChapterButton(outlineCanAddChapter(state, layout))}
     ${moveBar}
     ${imprintColophonOfOpenBook('outline')}<!-- feature: imprint -->
@@ -324,7 +327,7 @@ export function renderOutline() {
 
 // Not checked out here: expanding, folding, fields and scenarios still open; a slice's row
 // opens its page, a scenario its slice's scenarios to read; anything that would change it does nothing
-const readOnlyReads = new Set(['field-gap', 'field-menu', 'field-trace', 'fix-list', 'chapter-menu', 'jump', 'open-slice', 'gwt', 'expand', 'collapse-all', 'comment', 'next-comment', 'testers', 'progress-history', 'verdict', 'verdict-save', 'nice', 'values-one', 'fields-one', 'fields', 'fold', 'search-clear', 'share-slice', 'add-scenario', 'desc-more']);
+const readOnlyReads = new Set(['field-gap', 'field-menu', 'field-trace', 'fix-list', 'chapter-menu', 'jump', 'open-slice', 'gwt', 'expand', 'collapse-all', 'comment', 'next-comment', 'testers', 'progress-history', 'verdict', 'verdict-save', 'nice', 'values-one', 'fields-one', 'fields', 'fold', 'search-clear', 'show-all', 'share-slice', 'add-scenario', 'desc-more']);
 function readOnlyTap(a, t) {
   if (readOnlyReads.has(a)) return false;
   if (a === 'edit') { hideAllSheets(); openSliceMenu(t.dataset.slice); }   // read-only: only sharing
@@ -425,6 +428,7 @@ function handleClick(e) {
   else if (a === 'chapter-up' || a === 'chapter-down') { const refused = stepChapter(t.dataset.chapter, a === 'chapter-up' ? -1 : 1); if (refused) showToast(refused); render(); }
   else if (a === 'part-menu') openPartMenu(t.dataset.part);
   else if (a === 'new-chapter') openChapterPicker(null);
+  else if (a === 'show-all') { query = ''; const box = document.getElementById('olSearch'); if (box) box.value = ''; showStage('all'); render(); }
   else if (a === 'search-clear') { query = ''; const box = document.getElementById('olSearch'); if (box) box.value = ''; renderOutline(); }
   else if (a === 'add-open') { adding = t.dataset.chapter; addKind = t.dataset.kind || addKind; openAddSheet(); }
   else if (a === 'add-kind') { addKind = t.dataset.kind; openAddSheet(); }

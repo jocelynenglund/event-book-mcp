@@ -24,7 +24,7 @@ import {
   renameScenario,
   setMustHave
 } from './command.js';
-import { scenarioEditorChoices } from './scenarioEditorChoices.read.js';
+import { scenarioEditorChoices, givenWhenThen } from './scenarioEditorChoices.read.js';
 import { scenarioGivenPool } from './scenarioGivenPool.read.js';
 import { scenarioQueryChoices } from './scenarioQueryChoices.read.js';
 import { scenarioGivenRows } from './scenarioGivenRows.read.js';
@@ -105,7 +105,7 @@ export function openAddScenarioSheet(sliceId, sliceType) {
 
   document.getElementById('addScenarioTitle').textContent = 'Add a scenario';
   document.getElementById('scenarioNameInput').value = '';
-  document.getElementById('scenarioTypeHint').textContent = sliceType === 'SC' ? 'Given / When / Then' : 'Given / Then';
+  document.getElementById('scenarioTypeHint').textContent = givenWhenThen(sliceType) ? 'Given / When / Then' : 'Given / Then';
 
   showSheet('addScenarioSheet');
   setTimeout(() => document.getElementById('scenarioNameInput').focus(), 300);
@@ -194,7 +194,7 @@ export function openEditScenarioSheet(scenario, slice) {
 
   // WHEN - command select with property inputs (SC only)
   const whenSection = document.getElementById('whenSection');
-  if (choices.type === 'SC') {
+  if (givenWhenThen(choices.type)) {
     whenSection.style.display = 'block';
     whenSection.innerHTML = whenCommandChoice(choices.when);
   } else {
@@ -209,7 +209,7 @@ export function openEditScenarioSheet(scenario, slice) {
 
   // THEN - different for SC vs SV
   const thenOptions = document.getElementById('thenOptions');
-  if (choices.type === 'SC') {
+  if (givenWhenThen(choices.type)) {
     thenOptions.innerHTML = thenOutcomeChoice(choices.then);
   } else {
     // SV - read model with property inputs; a list read model: its example rows, one by one
@@ -334,7 +334,7 @@ export function saveScenario() {
   if (!editingScenarioId && !editingScenario?.draft) return;
 
   // Then nothing needs its reason: say so before anything is saved
-  if (editingSliceType === 'SC' && document.querySelector('input[name="thenType"]:checked')?.value === 'nothing'
+  if (givenWhenThen(editingSliceType) && document.querySelector('input[name="thenType"]:checked')?.value === 'nothing'
       && !document.getElementById('nothingReasonInput')?.value?.trim()) {
     showToast('nothing needs a reason: one line saying why nothing happens');
     return;
@@ -352,7 +352,7 @@ export function saveScenario() {
   setGiven(editingScenarioId, givenEntries.map(g => ({ elementId: g.elementId, values: g.values })));
 
   // Save When (SC only)
-  if (editingSliceType === 'SC') {
+  if (givenWhenThen(editingSliceType)) {
     const commandSelect = document.getElementById('whenCommandSelect');
     if (commandSelect?.value) {
       const values = getPropertyValues('when', commandSelect.value);
@@ -361,13 +361,13 @@ export function saveScenario() {
   }
 
   // Save the query (SV only): a draft with none has nothing to say; an existing one is cleared by saving none
-  if (editingSliceType !== 'SC') {
+  if (!givenWhenThen(editingSliceType)) {
     const text = document.getElementById('queryTextInput')?.value.trim() || '';
     if (text !== (editingScenario?.when?.query || '')) setQuery(editingScenarioId, text);
   }
 
   // Save Then
-  if (editingSliceType === 'SC') {
+  if (givenWhenThen(editingSliceType)) {
     const thenType = document.querySelector('input[name="thenType"]:checked')?.value;
     if (thenType === 'event') {
       const eventSelect = document.getElementById('thenEventSelect');

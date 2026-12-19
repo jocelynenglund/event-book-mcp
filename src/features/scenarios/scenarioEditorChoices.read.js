@@ -1,11 +1,16 @@
 // SCENARIOS - Scenario Editor Choices (SV): what the editor's When and Then offer for a scenario of a slice, and how each is
 // filled in so far. A change slice (SC): When picks one of the slice's commands (the only command is the When unless another
 // was chosen already) with its values; Then is an event (any in the book) with its values, or a rejection with its reason.
+// An automation (AU) slice reads like a change slice: the command it sends is the When.
 // A view slice (SV): Then picks one of the slice's read models with its values, or its example rows when it is a list.
 // null when the slice is gone.
 import { byName } from '../../core/constants.js';
 import { scenarioElementFields } from './scenarioElementFields.read.js';
 import { scenarioGivenPool } from './scenarioGivenPool.read.js';
+
+// A scenario that reads Given / When / Then: a change slice's (SC) and an automation's (AU: the command it sends is the When, an event
+// it leads to, or nothing, the Then). The rest are views (SV).
+export const givenWhenThen = type => type === 'SC' || type === 'AU';
 
 export function scenarioEditorChoices(book, sliceId, scenario) {
   const slice = book.slices[sliceId];
@@ -15,14 +20,14 @@ export function scenarioEditorChoices(book, sliceId, scenario) {
   const then = scenario.then;
   const inputsOf = (id, prefix, values) => (id ? scenarioElementFields(book, id, prefix, values) : null);
 
-  if (scenario.type === 'SC') {
+  if (givenWhenThen(scenario.type)) {
     const commands = named('command');
     const events = scenarioGivenPool(book, sliceId).map(e => ({ id: e.id, name: e.name }));
     const selectedCommand = commands.find(c => c.id === scenario.when?.commandId)
       || (!scenario.when?.commandId && commands.length === 1 ? commands[0] : null);
     const isEvent = then?.type === 'event';
     return {
-      sliceId, type: 'SC',
+      sliceId, type: scenario.type,
       when: { commands, selectedId: selectedCommand?.id || '', inputs: inputsOf(selectedCommand?.id, 'when', scenario.when?.values) },
       then: {
         kind: then?.type === 'rejection' || then?.type === 'nothing' ? then.type : 'event', events, selectedId: then?.eventId || '',

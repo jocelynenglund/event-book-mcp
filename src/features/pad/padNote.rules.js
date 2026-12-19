@@ -7,7 +7,7 @@
 // ===========================================
 
 import { KIND_OF } from './sketch.js';
-import { propertyTypes } from '../../core/constants.js';
+import { propertyTypes, splitArrayName } from '../../core/constants.js';
 import { storageMarker } from '../storedElsewhere/storedElsewhere.rules.js'; // feature: stored-elsewhere
 
 const BULLET = /^\s*(?:[-•*·–—]+\s*)+/;
@@ -40,8 +40,10 @@ function fieldOf(raw) {
     return { line, name: camelCase(colon[1]), as: colon[1].trim(), note: null, value: right.replace(/^(["'“])(.*)(["'”])$/, '$2') };
   }
   const m = line.match(/^(.*?)\s*\(([^()]*)\)\s*$/);
-  const name = camelCase(m ? m[1] : line);
-  return name ? { line, name, note: m && m[2].trim() ? m[2].trim() : null } : null;
+  // "products[]" is a list called products (the same reading add_steps and the field text give it): its type is array
+  const { name: bare, array } = splitArrayName(m ? m[1] : line);
+  const name = camelCase(bare);
+  return name ? { line, name, note: m && m[2].trim() ? m[2].trim() : null, ...(array ? { type: 'array' } : {}) } : null;
 }
 
 // A note's whole text on one line, as a comment or a description line says it: "Is the window right? — ask ops"

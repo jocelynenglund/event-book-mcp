@@ -7,7 +7,7 @@
 // SV: Book Screens — what a kind of book shows.
 // SV: Reading View — the piece as prose in order; Parked left out; an open gap is a quiet [question] line
 //     (an empty point nobody asked about is left out and counted).
-// SV: Draft Markdown — the same, as Markdown, for the writing vault and wp-publish.py; gaps stay out.
+// SV: Draft Markdown — the same, as Markdown, for a writing workflow; gaps stay out.
 // SV: Open Suggestions — the edits suggested and not yet accepted or skipped, numbered per book.
 // SV: Waiting For Her — the open comments and suggestions in reading order, for the Read / Outline pill.
 // ===========================================

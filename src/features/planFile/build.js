@@ -374,6 +374,29 @@ function checkStepFieldMappings(step, known) {
   return null;
 }
 
+// The steps of one add_steps call against the book as it is now (plus what the steps before them make): the first thing wrong, as
+// "Step N: …", or null. Nothing is added to the book here.
+export function checkSteps(steps, st = state()) {
+  const known = new Map();
+  Object.values(st.elements).forEach(e => {
+    const k = e.name.trim().toLowerCase();
+    if (!known.has(k)) known.set(k, new Set());
+    (e.properties || []).forEach(p => known.get(k).add(fieldKey(p.name)));
+  });
+  known.events = new Set(Object.values(st.elements).filter(e => e.type === 'event').map(e => e.name.trim().toLowerCase()));
+  for (const [i, step] of steps.entries()) {
+    const kind = String(step?.kind || '').toLowerCase();
+    const at = `Step ${i + 1}`;
+    if (!['do', 'see', 'auto'].includes(kind)) return `${at}: kind "${step?.kind ?? ''}" is not do, see or auto`;
+    if (kind === 'do' && !step.command) return `${at}: a do step needs a command`;
+    if (kind === 'see' && !step.readModel) return `${at}: a see step needs a readModel`;
+    if (kind === 'auto' && (!step.processor || !(step.command || eventNames(step.events || step.event || step.result).length))) return `${at}: an auto step needs a processor and a command (or the events it translates into)`;
+    const mapping = checkStepFieldMappings(step, known);
+    if (mapping) return `${at}: ${mapping}`;
+  }
+  return null;
+}
+
 // Is this plan file buildable? The first thing wrong, as one line naming the chapter and step; null when fine.
 export function checkPlan(plan) {
   if (!isObj(plan) || plan.format !== PLAN_FORMAT) return `Not an Event Book plan: "format" must be "${PLAN_FORMAT}"`;

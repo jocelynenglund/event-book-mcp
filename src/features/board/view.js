@@ -6,6 +6,8 @@
 
 import { updateSaveChip, updateCheckoutBanner } from '../sync/view.js';
 import { statusChips } from '../filter/status.js';
+import { filteredOutNotice } from '../filter/filteredOutNotice.read.js';
+import { filteredOutNoticeLine } from '../filter/filter.parts.js';
 import { projectState } from '../../core/projections.js';
 import { boardLayout, withFlows, firstAppearances } from './boardLayout.read.js';
 import { boardLaneStickies, cardTags, otherFlow } from './boardLaneStickies.read.js';
@@ -379,7 +381,11 @@ export function renderBoard() {
   endPart();
 
   // New slices and chapters come from the floating + button; an empty board points at it
-  if (layout.emptyHint !== null) {
+  const hidden = filteredOutNotice(state);   // a filter that hides every slice of a book that has some says so, with Show all
+  if (hidden.visible) {
+    html += `<div class="bd-new" style="grid-column: ${col}; grid-row: 3 / span 3">${filteredOutNoticeLine(hidden)}</div>`;
+    widths.push('var(--col-w)');
+  } else if (layout.emptyHint !== null) {
     html += `<div class="bd-new" style="grid-column: ${col}; grid-row: 3 / span 3"><span class="bd-new-hint">${layout.emptyHint}</span></div>`;
     widths.push('var(--col-w)');
   } else if (layout.firstRun) {

@@ -6,6 +6,17 @@ const CSS = `
 .bd-card[data-screen-folded] { align-content: start; }
 .bd-card[data-screen-folded]::after { content: '▾'; position: absolute; right: 10px; bottom: 5px; font-size: 11px; line-height: 1; opacity: .5; }
 .bd-card[data-screen-folded].fsc-open::after { display: none; }
+/* The face is the sticky's one button; its ⋮ and 🔗 are buttons beside it, at the corner where the little screen icon was */
+.bd-card[data-screen-folded]::before { display: none; }
+.fsc-face {
+  display: grid; gap: 1px; width: 100%; margin: 0; padding: 0 40px 0 0; border: 0; background: none; color: inherit; font: inherit;
+  text-align: left; cursor: pointer; min-height: 32px; align-content: start;
+}
+.fsc-face:focus-visible, .fsc-tools button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 6px; }
+.fsc-tools { position: absolute; top: 4px; right: 4px; display: flex; align-items: center; gap: 2px; }
+.fsc-tools button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font-family: var(--font-body); }
+.fsc-tools .bd-card-more { width: 30px; height: 30px; }
+.fsc-tools .bd-card-places { padding: 1px 6px; background: rgba(0, 0, 0, 0.5); color: #fff; }
 /* Open: the card's body floats over the board (fixed, so nothing underneath moves). The sticky stops tilting: a transform would make it the
    box the floating card is placed in */
 .bd-card[data-screen-folded].fsc-open, .bd-card[data-screen-folded].fsc-open:active { transform: none; transition: none; z-index: 60; }

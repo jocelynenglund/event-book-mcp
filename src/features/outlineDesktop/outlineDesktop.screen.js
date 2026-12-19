@@ -57,7 +57,8 @@ import { outlineChapterFirst } from '../outline/outlineChapterFirst.read.js';
 import { outlineSearchField } from '../outline/outlineSearchField.read.js';
 import { outlineToolbarOptions } from '../outline/outlineToolbarOptions.read.js';
 import { stageFilterNote } from '../filter/stageFilterNote.read.js';
-import { stageFilterChip } from '../filter/filter.parts.js';
+import { stageFilterChip, filteredOutNoticeLine } from '../filter/filter.parts.js';
+import { filteredOutNotice } from '../filter/filteredOutNotice.read.js';
 import { statusChips } from '../filter/status.js';
 import { isChapterFolded, toggleChapterFolded, isChapterBookmarked } from '../board/view.js';
 import { openFixListSheet } from '../fieldSources/sheet.js';
@@ -135,7 +136,8 @@ function chapterSection(state, layout, chapter, ui) {
 function documentHtml(state, layout, ui) {
   const first = outlineChapterFirst(state, layout, { editable: ui.editable });
   const sections = first.chapterFirst ? outlineChapterStart(first) : layout.chapters.map(ch => chapterSection(state, layout, ch, ui)).join('\n');
-  const empty = layout.chapters.length ? '' : layout.searching ? `<div class="ol-empty">Nothing matches that search</div>` : layout.filtering ? '<div class="ol-empty">Nothing at that stage</div>' : '';
+  const hidden = filteredOutNotice(state, { query: ui.query });
+  const empty = layout.chapters.length ? '' : hidden.visible ? filteredOutNoticeLine(hidden) : layout.searching ? `<div class="ol-empty">Nothing matches that search</div>` : layout.filtering ? '<div class="ol-empty">Nothing at that stage</div>' : '';
   let groupToggle = '';   // a switch a feature adds to the toolbar
   groupToggle = groupByContextToggle(groupByContextOption(state, { on: groupedByContext() })); // feature: chapter-context
   const bar = outlineToolbar({ ...outlineToolbarOptions(state, layout, { arrangeable: ui.arrangeable }), fields: false, select: false, openComments: 0, showFields: false, selecting: false, groupToggle });

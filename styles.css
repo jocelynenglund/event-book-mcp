@@ -3123,6 +3123,11 @@ span.ol-vd-sum { cursor: default; }
 .oq-switch:not(.on) { color: var(--text-muted); border-style: dashed; }
 .st-note { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0; padding: 2px 4px 2px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text-muted); font-size: 12px; }
 .st-note b { color: var(--text); font-weight: 600; }
+.fo-note { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 10px 4px; padding: 6px 12px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface); color: var(--text-muted); font-size: 14px; line-height: 1.4; max-width: 100%; }
+.fo-note b { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.bd-new .fo-note { flex-direction: column; text-align: center; margin: 0; }
+.bd-new .fo-dot { display: none; }
+.fo-all { min-height: 32px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg, #fff); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .st-note-x { min-width: 28px; min-height: 28px; border: none; border-radius: 14px; background: none; color: var(--text-muted); font: inherit; cursor: pointer; }
 
 /* A review that lets you add scenarios: ＋ Scenario on the board even though the book is read-only */

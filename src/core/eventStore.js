@@ -602,7 +602,11 @@ export function appendEvent(type, data) {
   if (!talk && editGuard && !editGuard(currentModelId)) { editBlocked?.(currentModelId); return null; }
   // Frozen: only the event that starts the next draft (and what changes no model: an app's usage, the
   // book's description, preface and tags) goes onto a published book's history. Its name stays: build books are found by it
-  if (!talk && !ON_PUBLISHED.has(type) && !(type === EventTypes.PlanReopened && retiredOf(eventStream)?.byOwnersWord) && isFrozen(eventStream)) { frozenBlocked(); return null; } // feature: reject-plan
+  if (!talk && !ON_PUBLISHED.has(type) && !(type === EventTypes.PlanReopened && retiredOf(eventStream)?.byOwnersWord) && isFrozen(eventStream)) { // feature: reject-plan
+    // The agent's tools report why (a silent no-op reads as "Updated"): a retired plan says how to get it back, a build book that it is read only
+    refusals.push(retiredOf(eventStream) ? 'This plan is retired: reopen_plan first' : / · built$/.test([...eventStream].reverse().find(e => e.type === 'ModelNamed')?.data?.name || '') ? 'A build book is read only' : 'Published: start the next draft to change it'); // feature: reject-plan
+    frozenBlocked(); return null;
+  }
   // A rejected plan is read only (comments still go on it): only reopening it, and what changes no model, goes onto it
   if (!talk && !ON_PUBLISHED.has(type) && type !== EventTypes.PlanReopened && rejectedOf(eventStream)) { refusals.push('Rejected plans are read only: reopen it to change it'); rejectedBlocked(); return null; } // feature: reject-plan
   if (!talk && eventGuard) {
