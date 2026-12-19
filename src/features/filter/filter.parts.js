@@ -14,3 +14,12 @@ export function stageChips(view) {
   return `<span class="st-filter" data-component="Stage chips" data-key="stages" role="group" aria-label="Show slices">${view.chips.map(c => `
     <button class="st-chip ${c.on ? 'on' : ''}" data-status-filter="${c.key}" aria-pressed="${c.on}">${c.label}${c.count == null ? '' : ` <span class="st-n">${c.count}</span>`}</button>`).join('')}</span>`;
 }
+
+// Filtered out notice: "Nothing built yet · Show all" (a stage alone, in its own words) or "Nothing here matches “zebra” · Show all", in place of the slices a filter hides. Show all is the stage chip's own tap
+// when only a stage is on, the Outline's when a search is on too
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export function filteredOutNoticeLine(view) {
+  if (!view?.visible) return '';
+  const act = view.clear === 'all' ? 'data-outline-action="show-all"' : `data-status-filter="${esc(view.stageKey)}"`;
+  return `<div class="fo-note" data-component="Filtered out notice" data-key="filtered-out" role="status"><span>${view.says ? esc(view.says) : `Nothing here matches <b>${esc(view.label)}</b>`}</span><span class="fo-dot"> · </span><button class="fo-all" ${act}>Show all</button></div>`;
+}

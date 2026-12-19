@@ -86,7 +86,7 @@ export const commentName = (as = null, env = process.env) => {
   const name = (introduced.name || String(env.EVENTPAD_AGENT_NAME || '').trim()).slice(0, 40).trim();
   return (name ? `ItsyBOT · ${name}` : 'ItsyBOT').slice(0, COMMENT_NICKNAME_MAX).trim();
 };
-// The device an agent connects as (its loans read "On loan to ItsyBOT · Harry")
+// The device an agent connects as (its loans read "On loan to ItsyBOT · Planner")
 export const deviceName = (as = null, env = process.env) => agentName(as, env);
 
 // Every write and loan call says who makes it: the session's label and its id (feature: checkout-log). A body the server doesn't

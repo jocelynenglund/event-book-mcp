@@ -45,7 +45,7 @@ export function startRefusal(state, { holder = null } = {}) {
 }
 
 const otherApp = (p, app) => p.app && app && String(p.app).toLowerCase() !== String(app).toLowerCase();
-const POST_FIRST = 'post the new build first (systemctl --user start eventpad-models.service), then finish again';
+const POST_FIRST = 'post the new build first (let the build-book job run), then finish again';
 const short = c => String(c || '').slice(0, 7);
 
 // The library's newest build can predate the work (the posting job hadn't run yet): attaching it

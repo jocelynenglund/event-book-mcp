@@ -286,10 +286,19 @@ const refused = new Set();      // modelIds the server answered 409 to: their un
 const lastRun = new Map();      // modelId → when its last sync started
 const trailing = new Map();     // modelId → the one sync waiting for the gap to pass
 const afterRunning = new Map(); // modelId → the one asked-for sync waiting for the running one to end
+const afterRunningAuto = new Map(); // modelId → the one automatic sync waiting for the running one to end (calls meanwhile share it)
 export function syncModel(modelId, { force = false } = {}) {
   if (!account() || !isKept(modelId)) return Promise.resolve();
   if (running.has(modelId)) {
-    if (!force) return running.get(modelId);
+    if (!force) {
+      // An automatic sync asked for while one is out: the one out read the book before, so a change made since is not in it.
+      // It is never dropped: one more (shared by everyone who asked meanwhile) follows, under the usual gap.
+      if (!afterRunningAuto.has(modelId)) {
+        const again = running.get(modelId).catch(() => {}).then(() => { afterRunningAuto.delete(modelId); return syncModel(modelId); });
+        afterRunningAuto.set(modelId, again);
+      }
+      return afterRunningAuto.get(modelId);
+    }
     // A person asked ("send now", check in): a sync already out read the book before this moment, so a change made since
     // is not in it. Share one more run that starts when it ends, instead of answering with a sync that may have missed it.
     if (!afterRunning.has(modelId)) {
@@ -560,11 +569,32 @@ async function takeBackReturned() {
   }
 }
 
+// Unsent changes this device may send for a book it holds: what checking in on the way out must not strand
+const unsentHere = id => {
+  const k = kept()[id];
+  const synced = k && syncedSet(id, k);
+  if (!synced) return null;   // not loaded: unknown
+  return readModelEvents(id).filter(e => !synced.has(e.id));
+};
+
+// Closing the tab or sending it to the background for good: what is unsent goes up in one keepalive request (the browser
+// finishes it after the page is gone; the next start sends again whatever it didn't confirm, the server knows events by id),
+// and a book is checked in only when nothing waits: a change still unsent (a timer pending, a sync out, events not sent,
+// or a book too big for a keepalive request) leaves it checked out, as is safe.
 function checkInOnClose() {
-  if (!account() || timer) return;   // changes still waiting to go up: leave it checked out
   const a = account();
+  if (!a) return;
   heldHere().forEach(id => {
     try {
+      const unsent = unsentHere(id);
+      const waiting = timer || running.has(id) || unsent === null || unsent.length > 0;
+      if (waiting) {
+        if (unsent?.length && !refused.has(id)) {
+          const body = JSON.stringify({ after: kept()[id].position, events: unsent });
+          if (body.length < 60_000) fetch(`${apiBase}${path(id)}/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${a.token}` }, body });
+        }
+        return;
+      }
       fetch(`${apiBase}${path(id)}/checkin`, { method: 'POST', keepalive: true, headers: { Authorization: `Bearer ${a.token}` } });
     } catch (e) { /* it'll be checked in by the away timer next time */ }
   });

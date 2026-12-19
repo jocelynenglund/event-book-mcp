@@ -25,7 +25,7 @@ tall screen made the whole screens row tall and pushed the commands, views and e
 | `foldedScreens.state.js` | the device preference |
 | `foldedScreenBar.read.js` | view **Folded Screen Bar**, drawn by the component **Folded screen bar** (title, Open, ✕) |
 | `foldedScreensSetting.read.js` | view **Folded Screens Setting**, component **Folded screens setting** (the Settings chips) |
-| `foldedScreens.parts.js` / `.styles.js` | the components and the CSS |
+| `foldedScreens.parts.js` / `.styles.js` | the components, the folded sticky's shell (a div whose face is its one button, so no control nests in a button) and the CSS |
 | `foldedScreens.hover.js` | hover, tap, Escape, positioning |
 | `foldedScreens.setting.js` | the setting's tap |
 

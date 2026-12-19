@@ -87,17 +87,33 @@ export function boardCard(card, ui = {}) {
   // While a field is traced (card.trace: the step numbers, or false off the path): a number badge, the rest dimmed
   const step = Array.isArray(card.trace) ? `<span class="tr-badge" title="Step ${card.trace.join(', ')} of the trace">${card.trace.join(',')}</span>` : '';
   const traced = card.trace === null || card.trace === undefined ? '' : ` data-trace="${card.trace ? 'on' : 'off'}"`;
-  return `
-    <button class="bd-card" ${mark} style="--tilt: ${noteTilt(card.tiltKey)}deg" data-type="${card.type}"${card.attrs}${traced}${card.otherFlow ? ' data-other-flow="true"' : ''}${card.trigger ? ' data-trigger="true"' : ''}${card.todo ? ' data-todo="true"' : ''}${card.list ? ' data-list="true"' : ''} data-action="element-read" data-el="${card.elementId}" data-slice="${card.sliceId}">
-      ${step}<span class="bd-card-kind">${card.trigger ? '⚡ Trigger · ' : ''}${card.todo ? '☑ To-do list' : escapeHtml(card.label)}${card.outcome ? ` · ↳ ${escapeHtml(card.outcome)}` : ''}</span>
-      <span class="bd-card-title"><span class="bd-card-more" role="button" aria-label="Edit ${escapeHtml(card.name)}" data-action="element" data-el="${card.elementId}" data-slice="${card.sliceId}">⋮</span><span class="bd-card-name">${escapeHtml(card.name)}</span>${card.places ? `<span class="bd-card-places" role="button" data-action="places" data-el="${card.elementId}" data-slice="${card.sliceId}" aria-label="In ${card.places} slices: show where" title="In ${card.places} slices">🔗 ${card.places}</span>` : ''}</span>
-      ${card.to ? `<span class="bd-card-to">→ ${escapeHtml(card.to)}</span>` : ''}
-      <span class="bd-card-body">
+  const classes = `data-type="${card.type}"${card.attrs}${traced}${card.otherFlow ? ' data-other-flow="true"' : ''}${card.trigger ? ' data-trigger="true"' : ''}${card.todo ? ' data-todo="true"' : ''}${card.list ? ' data-list="true"' : ''}`;
+  const parts = {
+    mark, attrs: classes, tilt: noteTilt(card.tiltKey), el: card.elementId, slice: card.sliceId, name: card.name,
+    kind: `${card.trigger ? '⚡ Trigger · ' : ''}${card.todo ? '☑ To-do list' : escapeHtml(card.label)}${card.outcome ? ` · ↳ ${escapeHtml(card.outcome)}` : ''}`,
+    step,
+    more: `<span class="bd-card-more" role="button" aria-label="Edit ${escapeHtml(card.name)}" data-action="element" data-el="${card.elementId}" data-slice="${card.sliceId}">⋮</span>`,
+    places: card.places ? `<span class="bd-card-places" role="button" data-action="places" data-el="${card.elementId}" data-slice="${card.sliceId}" aria-label="In ${card.places} slices: show where" title="In ${card.places} slices">🔗 ${card.places}</span>` : '',
+    to: card.to ? `<span class="bd-card-to">→ ${escapeHtml(card.to)}</span>` : '',
+    body: `<span class="bd-card-body">
       ${card.screen ? screenWire(card.screen) : ''}
       ${(card.extras || []).map(x => cardExtras[x.kind](x.view)).join('')}
       ${props}
       ${updates}
-      </span>
+      </span>`
+  };
+  // A card may bring its own shell (a feature's way of drawing the sticky); the plain one is a single button
+  return (card.shell || plainCardShell)(parts);
+}
+
+// The sticky as one button: kind, title (with its ⋮ and 🔗) and body inside it
+function plainCardShell(c) {
+  return `
+    <button class="bd-card" ${c.mark} style="--tilt: ${c.tilt}deg" ${c.attrs} data-action="element-read" data-el="${c.el}" data-slice="${c.slice}">
+      ${c.step}<span class="bd-card-kind">${c.kind}</span>
+      <span class="bd-card-title">${c.more}<span class="bd-card-name">${escapeHtml(c.name)}</span>${c.places}</span>
+      ${c.to}
+      ${c.body}
     </button>`;
 }
 

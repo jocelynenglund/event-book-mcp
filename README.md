@@ -77,7 +77,7 @@ with ☰ → Import or `import_file`. The format is explained, with a complete e
 ## Found a problem or have an idea?
 
 Tell us from Event Book itself: ☰ → 💬 Send feedback at
-[eventbook.itsybit.se](https://eventbook.itsybit.se). It goes privately to Jocelyn. If you leave
+[eventbook.itsybit.se](https://eventbook.itsybit.se). It goes privately to the maintainer. If you leave
 its toggle on, it adds your last steps: what you tapped, never what you wrote. A problem with
 these tools is welcome there too: they share one source with the app, so a fix lands in both.
 

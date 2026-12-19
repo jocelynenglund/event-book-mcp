@@ -11,6 +11,7 @@ import { foldedScreenBar as drawBar } from './foldedScreens.parts.js';
 const HOVER_MS = 300, WIDTH = 300, MARGIN = 8;
 const canHover = () => !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
+const face = card => card.querySelector(':scope > [data-fsc-face]');
 let open = null, pinned = false, timer = null;
 
 function place(card) {
@@ -41,7 +42,7 @@ function show(card, pin) {
   }
   open = card; pinned = pinned || !!pin;
   card.classList.add('fsc-open');
-  card.setAttribute('aria-expanded', 'true');
+  face(card)?.setAttribute('aria-expanded', 'true');
   place(card);
 }
 
@@ -49,13 +50,13 @@ function hide() {
   clearTimeout(timer);
   if (open) {
     open.classList.remove('fsc-open');
-    open.setAttribute('aria-expanded', 'false');
+    face(open)?.setAttribute('aria-expanded', 'false');
   }
   open = null; pinned = false;
 }
 
-// A tap on the sticky itself (not on its ⋮, 🔗 or anything with a job of its own, nor the card's Open) pins or folds
-const isOwnTap = (card, target) => target.closest('[data-action], [data-fsc-close]') === card;
+// A tap on the sticky's face (its kind and title, or the title in the open card's bar: not its ⋮, 🔗 or anything with a job of its own, nor the card's Open) pins or folds
+const isOwnTap = (card, target) => (target.closest('[data-fsc-face]') || target.closest('.fsc-title'))?.closest('.bd-card') === card;
 
 export function initFoldedScreens(board) {
   document.addEventListener('click', e => {
@@ -63,7 +64,7 @@ export function initFoldedScreens(board) {
     const t = e.target instanceof Element ? e.target : null;
     if (!t) return;
     const card = t.closest('.bd-card[data-screen-folded]');
-    if (t.closest('[data-fsc-close]') && card) { e.preventDefault(); e.stopPropagation(); hide(); card.focus?.(); return; }
+    if (t.closest('[data-fsc-close]') && card) { e.preventDefault(); e.stopPropagation(); hide(); face(card)?.focus(); return; }
     if (t.closest('.fsc-read')) { hide(); return; }   // Open: the sticky's sheet comes up (the Board's own tap); the card folds behind it
     if (open && card !== open) hide();
     if (!card || !board.contains(card) || !isOwnTap(card, t)) return;
@@ -72,7 +73,7 @@ export function initFoldedScreens(board) {
   }, true);
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && open) { const card = open; hide(); card.focus?.(); }
+    if (e.key === 'Escape' && open) { const card = open, f = face(open); hide(); f?.focus(); }
   });
 
   board.addEventListener('pointerover', e => {
