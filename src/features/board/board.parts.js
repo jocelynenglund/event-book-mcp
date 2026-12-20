@@ -17,6 +17,7 @@ import { screenPageChips } from '../pages/pages.parts.js'; // feature: pages
 import { screenComponentsStrip } from '../componentSnapshots/componentSnapshots.parts.js'; // feature: component-snapshots
 import { screenPictureOnCardPart } from '../screenPictures/screenPictures.parts.js'; // feature: screen-pictures
 import { stickyDescriptionMark } from '../stickyDescriptions/stickyDescriptions.parts.js'; // feature: sticky-descriptions
+import { flowScrubButton } from '../flowScrubber/flowScrub.parts.js'; // feature: flow-scrubber
 import { alternateOfChip, endingsLabel } from '../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
 import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
 import { boardFactGapMarksPart } from '../factGaps/factGaps.parts.js'; // feature: fact-gaps
@@ -29,6 +30,7 @@ const cardExtras = {
   screenComponents: screenComponentsStrip, // feature: component-snapshots
   screenPicture: screenPictureOnCardPart, // feature: screen-pictures
   stickyDescription: stickyDescriptionMark, // feature: sticky-descriptions
+  flowScrub: flowScrubButton, // feature: flow-scrubber
 };
 
 // What other features add to a slice's header (col.extras: [{ kind, view }], from boardSliceHeaderFields.read.js), each drawn from its own view
