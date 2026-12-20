@@ -11,7 +11,7 @@ import { sourcesOf, itemField, isList } from '../fieldMapping/mappings.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
 import { filled } from '../scenarios/scenarioLines.read.js';
 
-const same = (a, b) => fieldKey(a) === fieldKey(b);
+export const same = (a, b) => fieldKey(a) === fieldKey(b);
 const valueOf = (values, name) => { const k = Object.keys(values || {}).find(key => same(key, name)); return k === undefined ? undefined : values[k]; };
 const filledValues = values => Object.fromEntries(Object.entries(values || {}).filter(([, v]) => filled(v)));
 const carries = (el, name) => (el?.properties || []).some(p => same(p.name, name));
@@ -64,14 +64,16 @@ function fold(book, rm, props, entries, step) {
 }
 
 // What a scenario scrubs: its Given events that are still on the board, and the read model they feed. null: no view scenario, or no read model
+// A read model's fields the events can feed (its query fields are not)
+export const propsOf = rm => (rm.properties || []).filter(p => p.name && !isQueryField(rm, p.name));
+
 export function scrubbed(book, scn) {
   if (!scn || scn.type !== 'SV') return null;
   const slice = book.slices[scn.sliceId];
   const rm = book.elements[scn.then?.readModelId] || (slice?.elements || []).map(id => book.elements[id]).find(e => e?.type === 'readModel');
   if (!rm) return null;
   const entries = (scn.given || []).filter(g => book.elements[g.elementId]).map(g => ({ event: book.elements[g.elementId], values: g.values || {} }));
-  const props = (rm.properties || []).filter(p => p.name && !isQueryField(rm, p.name));
-  return { rm, entries, props };
+  return { rm, entries, props: propsOf(rm) };
 }
 
 // The read model after `step` events: { shown: [{field, text}], notYet: [{field, text}], differs: [{field, then, events, text}] }
@@ -88,9 +90,17 @@ export function readModelAt(book, scn, { rm, entries, props }, step) {
       return row;
     }).filter(r => Object.keys(r).length);
     const fed = new Set(entries.slice(0, step).flatMap(({ event, values }) => props.filter(p => givenBy(book, rm, p, event, values)).map(p => p.name)));
-    const text = valueText(rows), expected = valueText(then.rows.map(filledValues));
+    // Each row in the read model's own field order (then any other fields), so a Then that writes a row's fields in
+    // another order than the event still matches, and every row reads the same way
+    const inOrder = row => {
+      const keys = Object.keys(row);
+      const ordered = props.map(p => keys.find(k => same(k, p.name))).filter(k => k !== undefined);
+      return Object.fromEntries([...ordered, ...keys.filter(k => !ordered.includes(k)).sort()].map(k => [k, row[k]]));
+    };
+    const ours = rows.map(inOrder), theirs = then.rows.map(r => inOrder(filledValues(r)));
+    const text = valueText(ours), expected = valueText(theirs);
     return {
-      shown: rows.length ? [{ field: 'rows', text }] : [],
+      shown: ours.map((row, i) => ({ field: `row ${i + 1}`, text: valueText(row) })),
       notYet: props.filter(p => !fed.has(p.name)).map(p => ({ field: label(p), text: last ? `${label(p)} (no event gives it)` : label(p) })),
       differs: last && rows.length !== undefined && text !== expected ? [{ field: 'rows', then: expected, events: text, text: `rows: the Then says ${expected}, the events give ${text}` }] : []
     };

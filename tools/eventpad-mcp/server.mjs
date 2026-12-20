@@ -140,6 +140,7 @@ const workLinksMcp = await import(new URL('features/workItemLinks/workItemLinks.
 const fgMod = await import(new URL('features/factGaps/factGaps.mcp.js', src)); // feature: fact-gaps
 const ccMcp = await import(new URL('features/chapterContext/chapterContext.mcp.js', src)); // feature: chapter-context
 const scrubMcp = await import(new URL('features/scenarioScrubber/scenarioScrubber.mcp.js', src)); // feature: scenario-scrubber
+const flowScrubMcp = await import(new URL('features/flowScrubber/flowScrubber.mcp.js', src)); // feature: flow-scrubber
 const clRules = await import(new URL('features/chapterLinks/chapterLinks.rules.js', src)); // feature: chapter-links
 const ccCommand = await import(new URL('features/chapterContext/chapterContext.command.js', src)); // feature: chapter-context
 const { modelMdTools } = await import(new URL('features/modelMd/modelMd.mcp.js', src)); // feature: model-md
@@ -1818,6 +1819,7 @@ const tools = [
   ...workLinksMcp.workItemLinkTools({ state, findSlice, nameOf, S }), // feature: work-item-links
   ...ccMcp.chapterContextTools({ state, S }), // feature: chapter-context
   ...scrubMcp.scenarioScrubberTools({ state, findSlice }), // feature: scenario-scrubber
+  ...flowScrubMcp.flowScrubberTools({ state }), // feature: flow-scrubber
   ...picturesMcp.screenPictureTools({ state, findSlice, pickByKind, S, KIND, titleOf: (s, st) => pr.sliceTitle(s, st) }), // feature: screen-pictures
   flowsMcp.alternateFlowsTool(), // feature: alternate-flows
   logMcp.checkoutLogTool({ S, // feature: checkout-log
@@ -2108,7 +2110,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.51.0' },
+      serverInfo: { name: 'eventpad', version: '0.52.0' },
       instructions: 'Start: call introduce {model} first (the person sees who is working). Then outline to read the model, add_steps / add_scenarios to build it, keep_model to hand it over (send the ?book= link it gives). share_link makes a copy for people outside the library. Full rules for any tool: introduce {model, topic: "<tool>"}.' });
   }
   if (method === 'ping') return reply(id, {});
