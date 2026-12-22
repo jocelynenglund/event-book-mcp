@@ -50,7 +50,7 @@ export function render(state) {
     if (t?.type === 'rejection') then = { rejected: t.reason || 'rejected' };
     else if (t?.type === 'nothing') then = { nothing: t.reason || 'accepted, changes nothing' };
     else if (t?.type === 'event') then = compact({ event: el(t.eventId)?.name || 'Removed', values: values(t.values) });
-    else if (t?.type === 'readModel') then = compact({ view: el(t.readModelId)?.name || subject, values: t.rows ? undefined : values(t.values), rows: t.rows ? t.rows.map(r => ({ ...r })) : undefined });
+    else if (t?.type === 'readModel') then = { ...compact({ view: el(t.readModelId)?.name || subject, values: t.rows ? undefined : values(t.values) }), ...(Array.isArray(t.rows) ? { rows: t.rows.map(r => ({ ...r })) } : {}) };   // rows: [] stays: it says the view shows nothing
     let when;
     if (!moment && scn.when?.commandId) when = compact({ command: el(scn.when.commandId)?.name, values: values(scn.when.values) });
     else if (!moment && scn.when?.query) when = { query: scn.when.query };

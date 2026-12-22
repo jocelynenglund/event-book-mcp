@@ -442,6 +442,22 @@ function backOff() {
 }
 export const syncBackoff = () => backoffUntil > Date.now() ? backoffUntil - Date.now() : 0;
 
+// Who holds the kept books, from a library listing already asked for (the bookshelves ask for it to find the books not on this
+// device): a holder that moved is learned without another request, and the shelves and the open book show it.
+export function learnHolders(rows) {
+  if (!account() || !Array.isArray(rows)) return false;
+  const byServerId = new Map(rows.map(r => [r.modelId, r]));
+  let moved = false;
+  Object.entries(kept()).forEach(([id, k]) => {
+    const row = byServerId.get(k.serverId || id);
+    if (!row || holderKey(k.holder) === holderKey(row.holder)) return;
+    setHolder(id, row.holder || null);
+    moved = true;
+  });
+  if (moved) notify();
+  return moved;
+}
+
 export function syncAll({ force = false } = {}) {
   // Never re-enters itself: a call while one runs shares it, and one more than once per gap is skipped (a person's Sync is not)
   if (allRunning) return allRunning;
@@ -603,11 +619,12 @@ function checkInOnClose() {
 // A book open here while another device holds it (the agent writing, say): it was only fetched at start-up
 // and when the tab came back, so it showed the copy from then. Now it is fetched when opened, and while it
 // stays open (visible tab, shelves closed) every 30 s: only the events after its position come down, and
-// nothing at all is asked while this device holds it or the book isn't kept.
+// a look every 3 minutes while this device holds it, nothing when the book isn't kept.
 const POLL_MS = () => { try { return Number(localStorage.getItem('eventpad_poll_ms')) || 30_000; } catch (e) { return 30_000; } };
 let lastPoll = 0;
 let pollOverride = () => null;   // feature: live-books
 export function setPollOverride(fn) { pollOverride = fn || (() => null); }   // feature: live-books
+const HELD_HERE_MS = () => { try { return Number(localStorage.getItem('eventpad_held_ms')) || 3 * 60_000; } catch (e) { return 3 * 60_000; } };
 const PROBE_MS = () => { try { return Number(localStorage.getItem('eventpad_probe_ms')) || 60_000; } catch (e) { return 60_000; } };
 // Held by nobody here, the open book is asked about every 60 s (eventpad_probe_ms): someone may have checked it out since it was
 // opened, and a holder is otherwise learned only on a library-wide sync. One sync of this book (the holder and the events after
@@ -616,9 +633,11 @@ function pollOpenBook() {
   const id = getCurrentModelId();
   if (!account() || !isKept(id) || document.visibilityState !== 'visible' || document.body.classList.contains('library-mode')) return;
   const holder = holderOf(id);
-  if (holder?.you) return;
+  // Held here: a look every HELD_HERE_MS, so a book another device took over meanwhile stops showing as ours before the next
+  // change fails. Held elsewhere or by nobody: as before.
+  const gap = holder?.you ? HELD_HERE_MS() : holder ? POLL_MS() : PROBE_MS();
+  if (Date.now() - lastPoll < gap) return;
   if (pollOverride() && Date.now() - lastPoll < pollOverride()) return;   // feature: live-books: slowed while a live connection tells of changes
-  if (Date.now() - lastPoll < (holder ? POLL_MS() : PROBE_MS())) return;
   if (syncBackoff() > 0 || isBuildShelf(id)) return;   // waiting out a 429; a build is never checked out
   lastPoll = Date.now();
   syncModel(id).catch(e => { if (overloaded(e)) backOff(); });

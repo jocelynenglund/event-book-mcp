@@ -2,8 +2,8 @@
 // Kept in the feature's folder, not in styles.css, so removing the folder removes the look too. Added to the page once, when the sheet module loads.
 
 const CSS = `
-.flowsc-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: 4px 0 0; padding: 0 6px; border-radius: 14px; background: rgba(255,255,255,.55); font-size: 15px; line-height: 1; cursor: pointer; }
-.flowsc-btn:hover, .flowsc-btn:focus-visible { background: #fff; outline: 2px solid var(--text); outline-offset: 1px; }
+.flowsc-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: 4px 0 0; padding: 0 6px; border-radius: 14px; background: #fbf8f1; color: #26221c; border: 1px solid rgba(38,34,28,.25); font-size: 15px; line-height: 1; cursor: pointer; }
+.flowsc-btn:hover, .flowsc-btn:focus-visible { background: #fbf8f1; outline: 2px solid #26221c; outline-offset: 1px; }
 @media (pointer: coarse) { .flowsc-btn { min-width: 44px; min-height: 44px; } }
 .flowsc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
 .flowsc-chip { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); color: var(--text); font: 700 13px var(--font-body); cursor: pointer; }
@@ -27,7 +27,7 @@ const CSS = `
 .flowsc-event { padding: 6px 8px; border-radius: 8px; border-left: 4px solid var(--border); font: 400 13px var(--font-body); overflow-wrap: anywhere; }
 .flowsc-n { display: inline-block; min-width: 1.4em; color: var(--text-muted); font-weight: 700; }
 .flowsc-slice { display: block; font-weight: 700; }
-.flowsc-event.setup { border-left-style: dashed; color: var(--text-muted); }
+.flowsc-event.before { border-left-style: dashed; }
 .flowsc-event.done { color: var(--text); border-left-color: var(--event); }
 .flowsc-event.now { background: var(--note-event); color: var(--note-event-text); border-left-color: var(--event); }
 .flowsc-event.later { color: var(--text-muted); opacity: .6; }
@@ -38,6 +38,9 @@ const CSS = `
 .flowsc-field dd { margin: 0; }
 .flowsc-field.waiting { color: var(--text-muted); font-style: italic; opacity: .75; }
 .flowsc-field.waiting dt::after { content: ''; }
+.flowsc-check { margin: 6px 0 0; font: 700 13px var(--font-body); }
+.flowsc-check.ok { color: #1f5a2c; }
+.flowsc-check.off { color: #9a3412; }
 .flowsc-note, .flowsc-left { margin: 6px 0 0; font: 400 12px var(--font-body); color: var(--text-muted); }
 .flowsc-disagree { margin: 6px 0 0; padding: 0; list-style: none; font: 700 13px var(--font-body); color: var(--status-error); }
 `;

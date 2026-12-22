@@ -2095,8 +2095,18 @@ async function callTool(id, params) {
     editing = !!tool.edits;
     const before = tool.edits ? numberingBefore() : null;
     // A plan started from a build keeps its shipped slices as shipped: an edit the store refused is an error, not a silent no-op
-    const run = async () => { es.takeRefusals(); const out = await tool.run(args); const refused = es.takeRefusals(); if (refused.length) throw new Error(refused[0]); return out; };
+    // (also when the tool then trips over what it could not make: the refusal is the reason, not the crash)
+    const run = async () => {
+      es.takeRefusals();
+      let out, failed = null;
+      try { out = await tool.run(args); } catch (e) { failed = e; }
+      const refused = es.takeRefusals();
+      if (refused.length) throw new Error(refused[0]);
+      if (failed) throw failed;
+      return out;
+    };
     let text = String(await (tool.edits ? writeBack(run, { talk: !!tool.talk }) : tool.run(args)));
+    if (tool.name === 'open_model' && es.retiredReason()) text += `\n${es.retiredReason()}.`;
     if (before) text += numberingNote(before);
     persist();
     return reply(id, { content: [{ type: 'text', text: clean(note ? `${text}\n${note}` : text) }] });
@@ -2110,7 +2120,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.52.0' },
+      serverInfo: { name: 'eventpad', version: '0.53.0' },
       instructions: 'Start: call introduce {model} first (the person sees who is working). Then outline to read the model, add_steps / add_scenarios to build it, keep_model to hand it over (send the ?book= link it gives). share_link makes a copy for people outside the library. Full rules for any tool: introduce {model, topic: "<tool>"}.' });
   }
   if (method === 'ping') return reply(id, {});
