@@ -1,6 +1,6 @@
 // SCENARIO SCRUBBER - Flow Scrub Reply (SV): what the scrub_flow tool answers: a read model along a flow, step by step as text, then whether the
 // examples agree and what is left out. -> { lines } or { refused }. The read model and the flow are found by name, without regard to case.
-import { MAIN, alongFlow, readModelAlong, flowsPassing, viewSliceOf } from './flowScrub.rules.js';
+import { MAIN, alongFlow, readModelAlong, flowsPassing, viewSliceOf, checksAt } from './flowScrub.rules.js';
 import { disagreements } from './flowScrub.rules.js';
 
 export function flowScrubReply(book, readModelName, flowName = null) {
@@ -16,13 +16,14 @@ export function flowScrubReply(book, readModelName, flowName = null) {
   const n = a.events.length;
   const lines = [`${rm.name} along ${a.flow.name}: ${n} event${n === 1 ? '' : 's'}.`];
   const line = (i, text, at) => lines.push(`${i}. ${text}${at.shown.length ? ` → ${at.shown.map(f => `${f.field}: ${f.text}`).join(', ')}` : ''}`);
-  const first = readModelAlong(book, a, 0);
-  if (a.setup.length) lines.push(`0. (setup) ${a.setup.map(e => e.text).join('; ')}${first.shown.length ? ` → ${first.shown.map(f => `${f.field}: ${f.text}`).join(', ')}` : ''}`);
-  else lines.push('0. (nothing yet)');
-  a.events.forEach((e, i) => line(i + 1, e.text, readModelAlong(book, a, i + 1)));
+  lines.push('0. (nothing yet)');
+  a.events.forEach((e, i) => {
+    line(i + 1, e.setup ? `(before the flow) ${e.text}` : e.text, readModelAlong(book, a, i + 1));
+    checksAt(book, a, i + 1).forEach(c => lines.push(`   ${c.text}`));
+  });
   const end = readModelAlong(book, a, n);
   if (end.never.length) lines.push(`No event in this flow gives: ${end.never.join(', ')}.`);
-  const dis = disagreements(a.events);
+  const dis = disagreements(a.story);
   lines.push(dis.length ? `The examples disagree: ${dis.join('; ')}.` : 'The examples agree.');
   lines.push(a.leftOut.length ? `Left out: ${a.leftOut.join('; ')}.` : 'Nothing left out.');
   return { lines };

@@ -65,7 +65,8 @@ function testLines(slice, state) {
     if (then?.type === 'event') lines.push(`  emit  ${withValues(state.elements[then.eventId], then.values)}`);
     if (then?.type === 'readModel') {
       const rm = state.elements[then.readModelId];
-      if (then.rows?.length) then.rows.forEach(r => lines.push(`  expect ${withValues(rm, r)}`));
+      if (Array.isArray(then.rows) && !then.rows.length) lines.push(`  expect ${ident(rm?.name || 'Removed')} shows nothing`);   // rows: [] is an answer
+      else if (then.rows?.length) then.rows.forEach(r => lines.push(`  expect ${withValues(rm, r)}`));
       else lines.push(`  expect ${withValues(rm, then.values)}`);
     }
     return lines;

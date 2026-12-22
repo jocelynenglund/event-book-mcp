@@ -4,7 +4,7 @@
 
 import { takeLinkTarget, landOnLink, bookOnThisDevice } from '../chapterLinks/chapterLinks.wire.js'; // feature: chapter-links
 import { account, kept, isKept, shelfStatus, startSignIn, verifySignIn, signOut, listDevices, revokeDevice, createInvite,
-  serverLibrary, keepOnServer, download, onSyncChange, onPulled, syncAll, serverIds,
+  serverLibrary, learnHolders, keepOnServer, download, onSyncChange, onPulled, syncAll, serverIds,
   holderOf, agentDeviceName, checkOut, checkIn, takeOver, onEditBlocked, isBuildShelf, syncModel, saveFacts } from './client.js';
 import { getCurrentModelId, isPreviewing, isFrozenCurrent, canEditCurrent, canArrangeCurrent, openModel } from '../../core/eventStore.js';
 import { openBoardSheet } from '../board/sheets/shared.js';
@@ -257,7 +257,9 @@ async function fillServerOnly() {
     // On this device already: kept here, by their server id. A private book that happens to
     // have the same id (an old import) isn't it: downloading gives the shelf a book of its own
     const here = new Set(serverIds());
-    const missing = (await serverLibrary()).filter(m => !here.has(m.modelId)).sort(byName);
+    const rows = await serverLibrary();
+    learnHolders(rows);   // the same answer says who holds the books that are here
+    const missing = rows.filter(m => !here.has(m.modelId)).sort(byName);
     missingRows = missing;
     // A tag that no book wears any more can't be picked: leave it out
     const wearing = new Set(missing.flatMap(m => m.tags || []));

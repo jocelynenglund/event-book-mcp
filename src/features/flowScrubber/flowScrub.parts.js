@@ -19,7 +19,7 @@ export const flowScrubButton = v => `<span class="flowsc-btn" role="button" tabi
 export const flowChips = v => `<div class="flowsc-chips" role="group" aria-label="Flows that pass ${escapeHtml(v.readModel)}" data-component="Flow chips" data-key="${escapeHtml(v.readModelId)}">${v.flows.map(f =>
   `<button class="flowsc-chip${f.chosen ? ' on' : ''}" data-board-action="flowscrub-flow" data-flow="${escapeHtml(f.key)}" aria-pressed="${f.chosen}">${escapeHtml(f.name)}</button>`).join('')}</div>`;
 
-// The read model at this step: the bar (‹ › and the slider) and what the events so far give it
+// The read model at this step: the bar (‹ › and the slider), what the events so far give it, and the view scenarios that stop here (✓ / ⚠)
 export const flowScrubber = v => `<div class="flowsc-scrubber" data-component="Flow scrubber" data-key="${escapeHtml(v.readModelId)}" data-steps="${v.steps}">
     <div class="flowsc-bar">
       <button class="sheet-btn secondary flowsc-prev" data-board-action="flowscrub-step" data-delta="-1" aria-label="Previous step"${v.step <= 0 ? ' disabled' : ''}>‹</button>
@@ -30,6 +30,7 @@ export const flowScrubber = v => `<div class="flowsc-scrubber" data-component="F
     <div class="flowsc-rm" aria-live="polite">
       <div class="flowsc-rm-name">${escapeHtml(v.readModel)}</div>
       <dl class="flowsc-fields">${v.shown.map(f => `<div class="flowsc-field"><dt>${escapeHtml(f.field)}</dt><dd>${escapeHtml(f.text)}</dd></div>`).join('')}${v.notYet.map(f => `<div class="flowsc-field waiting"><dt>${escapeHtml(f.field)}</dt><dd></dd></div>`).join('')}</dl>
+      ${(v.checks || []).map(c => `<p class="flowsc-check${c.ok ? ' ok' : ' off'}">${escapeHtml(c.text)}</p>`).join('')}
       ${v.note ? `<p class="flowsc-note">${escapeHtml(v.note)}</p>` : ''}
     </div>
   </div>`;
@@ -37,7 +38,7 @@ export const flowScrubber = v => `<div class="flowsc-scrubber" data-component="F
 // The flow's events, the one at this step marked; where the examples disagree; the slices with nothing to tell
 export const flowStoryList = v => `<div class="flowsc-story" data-component="Flow story" data-key="${escapeHtml(v.flow)}">
     <div class="flowsc-story-name">${escapeHtml(v.flow)}</div>
-    <ol class="flowsc-events" aria-label="Events in ${escapeHtml(v.flow)}">${v.rows.map(r => `<li class="flowsc-event ${r.mark}"${r.mark === 'now' ? ' aria-current="step"' : ''}><span class="flowsc-n">${r.step || '·'}</span> <span class="flowsc-slice">${escapeHtml(r.slice)}</span> <span class="flowsc-ev">${escapeHtml(r.event)}</span></li>`).join('')}</ol>
+    <ol class="flowsc-events" aria-label="Events in ${escapeHtml(v.flow)}">${v.rows.map(r => `<li class="flowsc-event ${r.mark}${r.before ? ' before' : ''}"${r.mark === 'now' ? ' aria-current="step"' : ''}><span class="flowsc-n">${r.step}</span> <span class="flowsc-slice">${escapeHtml(r.slice)}</span> <span class="flowsc-ev">${escapeHtml(r.event)}</span></li>`).join('')}</ol>
     ${v.disagree.length ? `<ul class="flowsc-disagree">${v.disagree.map(d => `<li>⚠ ${escapeHtml(d)}</li>`).join('')}</ul>` : ''}
     ${v.leftOut.length ? `<p class="flowsc-left">Not given a story: ${v.leftOut.map(escapeHtml).join(', ')}</p>` : ''}
   </div>`;

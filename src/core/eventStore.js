@@ -559,6 +559,14 @@ function rejectedBlocked() { // feature: reject-plan
   import('../ui/toast.js').then(t => t.showToast('Rejected plans are read only: reopen it to change it')).catch(() => {}); // feature: reject-plan
 } // feature: reject-plan
 
+// Why a retired plan takes no change, or null. Only one retired on the owner's word can be reopened; retired against its build is final
+export function retiredReason() {
+  const retired = retiredOf(eventStream);
+  if (!retired) return null;
+  return retired.byOwnersWord ? 'This plan is retired: reopen_plan first' // feature: reject-plan
+    : 'This plan is retired and read only for good: plan the change in a new book (new_model)';
+}
+
 function frozenBlocked() {
   const message = retiredOf(eventStream) ? 'Retired plans are read only' : 'Published: start the next draft to change it';
   import('../ui/toast.js').then(t => t.showToast(message)).catch(() => {});
@@ -604,7 +612,7 @@ export function appendEvent(type, data) {
   // book's description, preface and tags) goes onto a published book's history. Its name stays: build books are found by it
   if (!talk && !ON_PUBLISHED.has(type) && !(type === EventTypes.PlanReopened && retiredOf(eventStream)?.byOwnersWord) && isFrozen(eventStream)) { // feature: reject-plan
     // The agent's tools report why (a silent no-op reads as "Updated"): a retired plan says how to get it back, a build book that it is read only
-    refusals.push(retiredOf(eventStream) ? 'This plan is retired: reopen_plan first' : / · built$/.test([...eventStream].reverse().find(e => e.type === 'ModelNamed')?.data?.name || '') ? 'A build book is read only' : 'Published: start the next draft to change it'); // feature: reject-plan
+    refusals.push(retiredReason() || (/ · built$/.test([...eventStream].reverse().find(e => e.type === 'ModelNamed')?.data?.name || '') ? 'A build book is read only' : 'Published: start the next draft to change it'));
     frozenBlocked(); return null;
   }
   // A rejected plan is read only (comments still go on it): only reopening it, and what changes no model, goes onto it
