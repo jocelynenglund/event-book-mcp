@@ -18,7 +18,6 @@ import { screenPageChipsExtra } from '../pages/screenPageChips.read.js'; // feat
 import { screenComponentsExtra } from '../componentSnapshots/screenComponents.read.js'; // feature: component-snapshots
 import { screenPictureOnCard } from '../screenPictures/screenPictureOnCard.read.js'; // feature: screen-pictures
 import { stickyDescriptionOnCard } from '../stickyDescriptions/stickyDescriptionOnCard.read.js'; // feature: sticky-descriptions
-import { flowScrubOfferExtra } from '../flowScrubber/flowScrubOffer.read.js'; // feature: flow-scrubber
 
 // What other features add to a sticky: (state, element) → { kind, view } or null (the Board card draws each, by its kind: board.parts.js)
 const cardExtraViews = [
@@ -26,7 +25,6 @@ const cardExtraViews = [
   screenComponentsExtra, // feature: component-snapshots
   screenPictureOnCard, // feature: screen-pictures
   stickyDescriptionOnCard, // feature: sticky-descriptions
-  flowScrubOfferExtra, // feature: flow-scrubber
 ];
 import { foldScreenCard } from '../foldedScreens/foldedScreens.card.js'; // feature: folded-screens
 import { spanLane } from '../gearSpans/gearSpans.lane.js'; // feature: gear-spans

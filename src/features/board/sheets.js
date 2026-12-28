@@ -28,8 +28,6 @@ import { onSheetAction as sliceConnectionsAction } from '../sliceConnections/she
 import { onSheetAction as storedElsewhereAction } from '../storedElsewhere/sheet.js'; // feature: stored-elsewhere
 import { onSheetAction as modelMdAction } from '../modelMd/sheet.js'; // feature: model-md
 import { onSheetAction as screenPicturesAction } from '../screenPictures/sheet.js'; // feature: screen-pictures
-import { onSheetAction as scenarioScrubberAction } from '../scenarioScrubber/scenarioScrubber.sheet.js'; // feature: scenario-scrubber
-import { onSheetAction as flowScrubberAction, openFlowScrubSheet } from '../flowScrubber/flowScrub.sheet.js'; // feature: flow-scrubber
 import { openFindSheet, onSheetAction as findAction, onSheetInput as findInput } from './sheets/find.js';
 import { openReferencePicker } from '../references/sheet.js';
 import { onFieldTap, onCountTap, onSheetAction as fieldGapAction } from '../fieldSources/sheet.js';
@@ -100,7 +98,6 @@ function handleBoardClick(e) {
     openElementReadSheet(el, slice);
   }
   else if (action === 'places') openPlacesSheet(el, slice);
-  else if (action === 'flowscrub') openFlowScrubSheet(el, slice); // feature: flow-scrubber
   else if (action === 'element') openElementMenu(el, slice);
   else if (action === 'field-gap') onFieldTap(el, slice, t.dataset.field);
   else if (action === 'fix-list') onCountTap(t);
@@ -130,7 +127,6 @@ function readOnlyTap(action, t) {
   if (readOnlyReads.has(action)) return false;
   if (action === 'element' || action === 'element-read') openElementReadSheet(el, slice);
   else if (action === 'places') openPlacesSheet(el, slice);
-  else if (action === 'flowscrub') openFlowScrubSheet(el, slice); // feature: flow-scrubber
   else if (action === 'slice-menu') openSliceMenu(slice);   // only sharing
   else if (action === 'events') openEventsSheet(slice, { readOnly: true });
   else if (action === 'givens') openEventsSheet(slice, { readOnly: true, givens: true });
@@ -162,8 +158,6 @@ const sheetActions = [readSheetAction, newSliceAction, chapterAction, arrangeAct
   storedElsewhereAction, // feature: stored-elsewhere
   modelMdAction, // feature: model-md
   screenPicturesAction, // feature: screen-pictures
-  scenarioScrubberAction, // feature: scenario-scrubber
-  flowScrubberAction, // feature: flow-scrubber
 ];
 
 function handleSheetClick(e) {
@@ -203,8 +197,6 @@ export function initBoard() {
   document.getElementById('board').addEventListener('keydown', e => {
     const t = e.target.closest?.('[data-action="field"], [data-action="field-trace"]');
     if (t && e.key === 'Enter' && e.target === t) { e.preventDefault(); t.click(); }
-    const scrub = e.target.closest?.('[data-action="flowscrub"]'); // feature: flow-scrubber
-    if (scrub && (e.key === 'Enter' || e.key === ' ') && e.target === scrub) { e.preventDefault(); scrub.click(); } // feature: flow-scrubber
   });
   document.getElementById('boardStats')?.addEventListener('click', e => {
     if (e.target.closest('[data-find-open]')) { openFindSheet(); return; }
