@@ -27,13 +27,13 @@ const CSS = `
   border-radius: var(--note-radius); box-shadow: 0 12px 34px rgba(0, 0, 0, .3);
 }
 .fsc-bar { display: none; }
-.fsc-open .fsc-bar { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; margin: 0 -12px 4px; padding: 8px 10px 6px 12px; background: inherit; z-index: 1; }
+.fsc-open .fsc-bar { display: flex; align-items: center; gap: 4px; position: sticky; top: 0; margin: 0 -12px 4px; padding: 8px 10px 6px 12px; background: inherit; z-index: 1; }
 .fsc-title { flex: 1; min-width: 0; font: 700 15px/1.15 var(--font-display); overflow-wrap: anywhere; }
 .fsc-read, .fsc-close {
-  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -8px -4px -8px 0;
-  padding: 0 8px; border-radius: 8px; font: 700 12px var(--font-body); cursor: pointer; text-decoration: underline;
+  flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -8px 0;
+  padding: 0 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: 700 12px var(--font-body); cursor: pointer; text-decoration: underline;
 }
-.fsc-close { min-width: 44px; text-decoration: none; font-size: 15px; margin-left: -8px; }
+.fsc-close { min-width: 44px; text-decoration: none; font-size: 15px; margin-right: -6px; }
 .fsc-read:hover, .fsc-close:hover, .fsc-read:focus-visible, .fsc-close:focus-visible { background: rgba(0, 0, 0, .1); }
 /* Printed: in full */
 @media print { .bd-card[data-screen-folded] > .bd-card-body { display: contents; } .bd-card[data-screen-folded]::after { display: none; } }

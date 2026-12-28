@@ -6,7 +6,6 @@ import { idsHidden, scenarioHasIds } from '../../scenarios/ids.js';
 import { scenarioLines } from '../../scenarios/scenarioLines.read.js';
 import { commentsOn } from '../../comments/read.js';
 import { scenarioOwnEndingExtra } from '../../cloneSlice/scenarioOwnEnding.read.js'; // feature: clone-slice
-import { scenarioScrubOfferExtra } from '../../scenarioScrubber/scenarioScrubOffer.read.js'; // feature: scenario-scrubber
 
 // What other features add to a scenario in the drawer: (book, scenarioId) → { kind, view } or null (the drawer draws each, by its kind: scenarios.parts.js)
 const scenarioExtraViews = [
@@ -14,7 +13,6 @@ const scenarioExtraViews = [
 ];
 // The same for what only looks (offered when the drawer is read only too)
 const scenarioLookingExtraViews = [
-  scenarioScrubOfferExtra, // feature: scenario-scrubber
 ];
 
 export function sliceScenariosDrawer(book, sliceId, { readOnly = false } = {}) {
