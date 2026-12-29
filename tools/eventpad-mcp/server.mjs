@@ -201,7 +201,7 @@ const lib = await import('./library.mjs');
 const { padTools } = await import('./pad.mjs');
 const upd = await import('./update.mjs');
 const { createShares } = await import('./shares.mjs');   // feature: share-links
-// The version the server reports is the one literal in serverInfo below (scripts/pack-mcp.mjs and update_mcp read it from the file too)
+// The version the server reports is the one literal in serverInfo below (scripts/pack-mcp.mjs and update_eventbook read it from the file too)
 const SERVER_VERSION = fs.readFileSync(new URL(import.meta.url), 'utf8').match(/serverInfo: \{ name: 'eventpad', version: '([^']+)'/)?.[1] || '0.0.0';
 // The checkout this server runs from (EVENTPAD_MCP_CHECKOUT is for tests)
 const checkoutDir = process.env.EVENTPAD_MCP_CHECKOUT || path.dirname(new URL(import.meta.url).pathname);
@@ -2037,7 +2037,7 @@ const tools = [
     inputSchema: { type: 'object', properties: { email: S, code: S, invite: S, as: S } }, run: connectLibrary },
   { name: 'disconnect_library', description: 'Sign this machine out of the library (the device is removed on the server and its token from ~/.secrets/eventpad.env).',
     inputSchema: { type: 'object', properties: {} }, run: disconnectLibrary },
-  { name: 'update_mcp', description: 'Update this MCP server: git fetch + fast-forward pull of the checkout it runs from. Refused (with the reason) when it is not a git checkout, has uncommitted changes or is not on its default branch. Reports old → new version and the new commits; then reconnect with /mcp → eventpad (a running server cannot reload itself).',
+  { name: 'update_eventbook', description: 'Update Event Book\'s agent tools (this MCP server): git fetch + fast-forward pull of the checkout it runs from. Refused (with the reason) when it is not a git checkout, has uncommitted changes or is not on its default branch. Reports old → new version and the new commits; then reconnect with /mcp → eventpad (a running server cannot reload itself).',
     inputSchema: { type: 'object', properties: {} }, run: () => upd.updateMcp({ dir: checkoutDir, version: SERVER_VERSION }) },
   { name: 'introduce', description: 'Call this first in a session: say which model you are, and the session\'s name as the person knows it (name: e.g. Planner, Reviewer; optional), so the person sees who is working: loans, the press, edits and "Who worked on this book" show "ItsyBOT · <name>" with the model beneath.',
     inputSchema: { type: 'object', properties: { model: S, name: S, topic: S }, required: ['model'] },
@@ -2067,12 +2067,15 @@ const reply = (id, result) => send({ jsonrpc: '2.0', id, result });
 // The tools that need no open book: they open or make one, take the book they work on by name, or are not about a book
 const needsNoBook = new Set(['list_models', 'open_model', 'new_model', 'import_file', 'import_draft', 'outline_article', 'press_queue', 'start_building',
   'retire_plan', 'publish_public', 'unpublish_public', 'donate_public', 'public_library', 'decide_donation',
-  'checkout_log', 'connect_library', 'disconnect_library', 'list_shares', 'remove_share', 'update_mcp', 'introduce']);
+  'checkout_log', 'connect_library', 'disconnect_library', 'list_shares', 'remove_share', 'update_eventbook', 'introduce']);
 needsNoBook.add('reject_plan').add('reopen_plan'); // feature: reject-plan
 needsNoBook.add('supersede_build'); // feature: supersede
 let callQueue = Promise.resolve();
+// A tool's old name still works (not listed): people and notes that say it aren't told "Unknown tool"
+const RENAMED = { update_mcp: 'update_eventbook' };
 async function callTool(id, params) {
-  const tool = tools.find(t => t.name === params?.name);
+  const asked = RENAMED[params?.name] || params?.name;
+  const tool = tools.find(t => t.name === asked);
   if (!tool) return send({ jsonrpc: '2.0', id, error: { code: -32602, message: `Unknown tool ${params?.name}` } });
   // The device token never goes out, in a reply or an error
   const clean = text => lib.scrub(text, token(), ...tokensSeen);
@@ -2086,7 +2089,7 @@ async function callTool(id, params) {
   }
   clearTimeout(idleTimer);   // busy: not idle while a tool runs
   // The first reply of a session says when the checkout is behind origin (once, quietly)
-  const note = tool.name === 'update_mcp' ? '' : await upd.updateNote({ dir: checkoutDir, version: SERVER_VERSION });
+  const note = tool.name === 'update_eventbook' ? '' : await upd.updateNote({ dir: checkoutDir, version: SERVER_VERSION });
   try {
     editing = !!tool.edits;
     const before = tool.edits ? numberingBefore() : null;
@@ -2116,7 +2119,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.54.0' },
+      serverInfo: { name: 'eventpad', version: '0.55.0' },
       instructions: 'Start: call introduce {model} first (the person sees who is working). Then outline to read the model, add_steps / add_scenarios to build it, keep_model to hand it over (send the ?book= link it gives). share_link makes a copy for people outside the library. Full rules for any tool: introduce {model, topic: "<tool>"}.' });
   }
   if (method === 'ping') return reply(id, {});

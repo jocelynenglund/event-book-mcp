@@ -71,7 +71,7 @@ export const SHORT = {
   export_file: 'Save the open model as a file. format "eventbook" (default, history:true to keep it), "model" (clean model JSON; import_file reads it back) or "emd" (an Event Model Diagram, .emd.md).',   // feature: emd
   connect_library: 'Connect to the library as a device on the account: {email} (and {invite} the first time) sends a code; then {code}. The token is kept in a secrets file, never shown.',
   disconnect_library: 'Sign this machine out of the library.',
-  update_mcp: 'Update this MCP server by fast-forward pull of its checkout; reports old → new version. Then reconnect with /mcp.',
+  update_eventbook: 'Update Event Book\'s agent tools (this MCP server) by fast-forward pull of its checkout; reports old → new version. Then reconnect with /mcp.',
   introduce: 'Call this first in a session: model is which model you are, name the session\'s name (optional). Loans, the press and edits are then signed "ItsyBOT · <name> · <model>". topic: a tool\'s name (or "all") returns its full notes and rules.',
   pad_outline: 'Read the open book\'s Pad as text: frames, notes by kind, linked copies, what pad_make_chapter would bring. positions:true adds x,y.',
   pad_add_notes: 'Add notes to the Pad in one batch. Each: kind (command, event, view, hotspot, note, scenario, screen, automation, arrow) or colour, text (first line the name, then "- field" lines; scenario: "★ name", Given … / When … / Then …; screen: "{ Read model }", "[ Input ]", "( Button )"; automation: "reads <view>", "→ <command>"), frame (made if new; a top-level frame is the default). Sketch first, then pad_make_chapter.',
