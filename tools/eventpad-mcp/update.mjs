@@ -1,4 +1,4 @@
-// update_mcp: bring the MCP server's own git checkout up to date (works from the eventpad repo and from the packed
+// update_eventbook: bring the MCP server's own git checkout up to date (works from the eventpad repo and from the packed
 // public event-book-mcp clone alike), and the one-line "Update available" note on a session's first reply.
 // git runs with argument arrays, never a shell string, and never prompts (offline or without a login it just fails).
 import { execFile } from 'node:child_process';
@@ -37,7 +37,7 @@ export async function updateMcp({ dir, version }) {
   const before = await git(root, ['rev-parse', 'HEAD'], 5000);
   try { await git(root, ['pull', '--ff-only', '--quiet', 'origin', main]); } catch (e) { throw new Error(`Not updated: ${e.message} (a fast-forward was not possible)`); }
   const after = await git(root, ['rev-parse', 'HEAD'], 5000);
-  // The version in the reply used to be the running process's: the code on disk can be newer (pulled by hand, or by an earlier update_mcp)
+  // The version in the reply used to be the running process's: the code on disk can be newer (pulled by hand, or by an earlier update_eventbook)
   const onDisk = versionIn(root), stale = onDisk && onDisk !== version ? `The code is at ${onDisk}; this running server is still ${version}: reconnect with /mcp → eventpad.` : null;
   if (before === after) return stale || `Already up to date (${version}, ${after.slice(0, 7)}).`;
   const subjects = (await git(root, ['log', '--format=%s', '-15', `${before}..${after}`], 10000)).split('\n').filter(Boolean);
@@ -66,6 +66,6 @@ export async function updateNote({ dir, version }) {
     let newer = null;
     try { newer = (await git(root, ['show', `refs/remotes/origin/${main}:${SERVER}`], 3000)).match(/serverInfo: \{ name: 'eventpad', version: '([^']+)'/)?.[1] || null; } catch (e) { /* just "newer" */ }
     // Written for the agent: the person only sees it when the agent says it
-    return `Tell the person: Event Book's agent tools are ${plural(behind, 'commit', 'commits')} behind (v${version} → ${newer && newer !== version ? `v${newer}` : 'newer'}). Say update_mcp to update, then reconnect with /mcp.`;
+    return `Tell the person: Event Book's agent tools are ${plural(behind, 'commit', 'commits')} behind (v${version} → ${newer && newer !== version ? `v${newer}` : 'newer'}). Say "update eventbook" to update, then reconnect with /mcp.`;
   } catch (e) { return ''; }
 }
