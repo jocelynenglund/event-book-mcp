@@ -145,7 +145,6 @@ export function outlineGoalsClick(e) {
   }
   else if (a === 'cancel-make-slice') { suggestClear(); hideAllSheets(); }
   else if (a === 'save-make-slice') saveMakeSlice(t.closest('[data-component="Make slice sheet"]'));
-  else if (a === 'toggle-ladder') { const s = goalsUi.ladderOpen; s.has(t.dataset.chapter) ? s.delete(t.dataset.chapter) : s.add(t.dataset.chapter); render(); }
 }
 
 // Enter saves what is being typed: a draft event's name, a criterion's words (Shift+Enter is a new line), a chapter's description

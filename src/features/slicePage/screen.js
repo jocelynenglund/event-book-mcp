@@ -8,7 +8,8 @@
 // me and nick (this device, for the conversation).
 // ===========================================
 
-import { getOrderedSlices, getScenariosForSlice, sliceTitle, sliceFlow, sliceRef } from '../../core/projections.js';
+import { getOrderedSlices, sliceTitle, sliceFlow, sliceRef, getScenariosShown } from '../../core/projections.js'; // feature: field-examples
+import { draftCheck } from '../fieldExamples/draftCheck.read.js'; // feature: field-examples
 import { elementLabel } from '../../core/constants.js';
 import { fieldLabel } from '../viewQueries/queryFields.js';
 import { filled } from '../scenarios/view.js';
@@ -100,7 +101,7 @@ function scenarioOf(scn, state, hideIds) {
   let source = null;
   if (scn.source?.file) source = { label: sourceLabel(scn.source), url: sourceUrl(state, scn.source.file, scn.source.line) };
   const query = scn.when?.query || null;
-  return { id: scn.id, name: scn.name, mustHave: !!scn.mustHave, pending: scn.pending || null, source, given, query, when, then };
+  return { id: scn.id, name: scn.name, mustHave: !!scn.mustHave, pending: scn.pending || null, source, given, query, when, then, ...(scn.draft ? { draft: draftCheck(state, scn.id) } : {}) }; // feature: field-examples
 }
 
 function stickyOf(el, sliceId, usageState, gaps, mappings) {
@@ -147,7 +148,7 @@ export function slicePageScreen(state, sliceId, opts = {}) {
   const title = sliceTitle(slice, state);
   const actor = sliceActor(slice, state);
   // Must haves (acceptance criteria) first, then the nice to haves
-  const scns = [...getScenariosForSlice(sliceId, state)].sort((a, b) => !!b.mustHave - !!a.mustHave);
+  const scns = [...getScenariosShown(sliceId, state)].sort((a, b) => !!b.mustHave - !!a.mustHave); // feature: field-examples
   const stickies = inFlowOrder(slice, state);
   const gaps = stickyFieldGaps(state, sliceId), mappings = stickyFieldMappings(state, sliceId);
   const head = {

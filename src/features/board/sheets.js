@@ -11,7 +11,6 @@ import { openElementMenu } from '../elementMenu/sheet.js';
 import { openPropertySheet } from '../properties/sheet.js';
 import { startTrace } from '../fieldTrace/traceState.js';
 import { moveSlice, setUpdateRole } from './command.js';
-import { openReplay } from '../replay/replay.js';
 import { toggleChapterFolded, setAllChaptersFolded, isChapterFolded, toggleGwtLane, showFlow } from './view.js';
 import { scrollToSlice } from './sheets/shared.js';
 import { openNewSliceSheet, onSheetAction as newSliceAction } from './sheets/newSlice.js';
@@ -200,7 +199,6 @@ export function initBoard() {
   });
   document.getElementById('boardStats')?.addEventListener('click', e => {
     if (e.target.closest('[data-find-open]')) { openFindSheet(); return; }
-    if (e.target.closest('[data-replay]')) { openReplay(); return; }
     if (e.target.closest('[data-comments-open]')) { openCommentsList(revealComment); return; }
     const t = e.target.closest('[data-fold-all]');
     if (!t) return;

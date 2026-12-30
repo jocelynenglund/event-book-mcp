@@ -11,6 +11,7 @@
 import { appendEvent, EventTypes } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
 import { findSticky } from '../../core/stickyNames.js';
+import { setExamples } from '../properties/command.js';
 import { parsePropertyText } from '../../core/constants.js';
 import { setQueryFields } from '../viewQueries/command.js';
 import { isQueryField } from '../viewQueries/queryFields.js';
@@ -41,9 +42,10 @@ export function addOutlineProperties(sliceId, text) {
   if (!state.slices[sliceId] || !text?.trim()) return 0;
   let added = 0;
   sliceCarriers(sliceId, state).forEach(el => {
-    const { parsed } = parsePropertyText(text, 'string', el.properties.map(p => p.name));
-    parsed.forEach(({ name, type, items }, i) => appendEvent(EventTypes.PropertyAdded, {
-      elementId: el.id, propertyId: newPropertyId(i), name, propertyType: type, ...(items ? { items } : {})
+    const { parsed, known } = parsePropertyText(text, 'string', el.properties.map(p => p.name));
+    setExamples(el.id, known, { element: el });
+    parsed.forEach(({ name, type, items, example }, i) => appendEvent(EventTypes.PropertyAdded, {
+      elementId: el.id, propertyId: newPropertyId(i), name, propertyType: type, ...(items ? { items } : {}), ...(example ? { example } : {})
     }));
     added += parsed.length;
     setQueryFields(el.id, parsePropertyText(text, 'string', []).parsed);
@@ -61,8 +63,8 @@ export function addElementProperties(sliceId, type, byEvent) {
   byEvent.forEach(({ name, fields }, n) => {
     const el = (state.slices[sliceId]?.elements || []).map(id => state.elements[id]).find(e => e?.type === type && e.name.trim().toLowerCase() === name.trim().toLowerCase());
     if (!el || !fields.length) return;
-    parsePropertyText(fields.join(', '), 'string', el.properties.map(p => p.name)).parsed.forEach(({ name: field, type, items }, i) => appendEvent(EventTypes.PropertyAdded, {
-      elementId: el.id, propertyId: newPropertyId(n * 100 + i), name: field, propertyType: type, ...(items ? { items } : {})
+    parsePropertyText(fields.join(', '), 'string', el.properties.map(p => p.name)).parsed.forEach(({ name: field, type, items, example }, i) => appendEvent(EventTypes.PropertyAdded, {
+      elementId: el.id, propertyId: newPropertyId(n * 100 + i), name: field, propertyType: type, ...(items ? { items } : {}), ...(example ? { example } : {})
     }));
   });
 }
@@ -104,10 +106,11 @@ export function setElementProperties(elementId, text) {
       changed++;
     }
   });
+  changed += setExamples(el.id, [...wanted.values()].filter(w => w.example), { element: projectState().elements[elementId] });
   const have = new Set(el.properties.map(p => p.name.toLowerCase()));
   [...wanted.values()].filter(w => !have.has(w.name.toLowerCase())).forEach((w, i) => {
     appendEvent(EventTypes.PropertyAdded, {
-      elementId: el.id, propertyId: newPropertyId(i), name: w.name, propertyType: w.type || 'string', ...(w.items ? { items: w.items } : {})
+      elementId: el.id, propertyId: newPropertyId(i), name: w.name, propertyType: w.type || w.exampleType || 'string', ...(w.items ? { items: w.items } : {}), ...(w.example ? { example: w.example } : {})
     });
     changed++;
   });

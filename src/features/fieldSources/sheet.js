@@ -9,6 +9,7 @@
 // here are the sheets' state and their taps.
 // ===========================================
 
+import { withExampleDrafts } from '../fieldExamples/fieldExamples.command.js'; // feature: field-examples
 import { openBoardSheet, onEnter } from '../board/sheets/shared.js';
 import { hideAllSheets } from '../../ui/sheets.js';
 import { showToast } from '../../ui/toast.js';
@@ -70,7 +71,7 @@ function setBySystem(elementId, field) {
 
 // One fix, one undo-able step
 function applyOne(fix) {
-  const why = applyFix(fix);
+  const why = withExampleDrafts(() => applyFix(fix)); // feature: field-examples
   if (why) { showToast(why); return; }
   render();
   backOrClose();

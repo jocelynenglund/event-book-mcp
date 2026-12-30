@@ -5,7 +5,8 @@
 // comments, and whether it can step up or down. slice: one of the Outline Layout's rows; first/last: its place.
 // ===========================================
 
-import { getScenariosForSlice, sliceTitle, sliceRef, refinedState } from '../../core/projections.js';
+import { sliceTitle, sliceRef, refinedState, getScenariosShown } from '../../core/projections.js'; // feature: field-examples
+import { draftCheck } from '../fieldExamples/draftCheck.read.js'; // feature: field-examples
 import { hasValues } from '../scenarios/view.js';
 import { paragraphsOf } from '../article/command.js';
 import { verifyingEdition } from '../verify/command.js';
@@ -86,15 +87,16 @@ export function fieldsOf(slice, state, trace) {
 // A slice's scenarios, each with its open comments and verdict, and the stickies they name
 function scenariosOf(slice, state, edition, threads) {
   const elements = {};
-  const scenarios = getScenariosForSlice(slice.id, state).map(scn => {
+  const scenarios = getScenariosShown(slice.id, state).map(scn => { // feature: field-examples
     [...(scn.given || []).map(g => g.elementId), scn.when?.commandId, scn.then?.eventId, scn.then?.readModelId]
       .filter(Boolean).forEach(id => { if (state.elements[id]) elements[id] = state.elements[id]; });
     return {
       agent: copyForAgentLine(state, { sliceId: slice.id, scenarioId: scn.id }), // feature: copy-for-agent
       id: scn.id, name: scn.name, mustHave: !!scn.mustHave, scn, hasValues: hasValues(scn),
+      ...(scn.draft ? { draft: draftCheck(state, scn.id) } : {}), // feature: field-examples
       comments: threads.filter(t => t.scenarioId === scn.id && !t.resolved),
       // While verifying: the overall verdict on the left, this device's own on the buttons, the testers behind a tap
-      verdict: edition == null ? null : scenarioVerdict(state, edition, scn.id),
+      verdict: edition == null || scn.draft ? null : scenarioVerdict(state, edition, scn.id),
       own: edition == null ? null : scenarioOwnVerdict(state, edition, slice.id, scn.id, nickname()),
       testers: edition == null ? null : scenarioTesters(state, edition, scn.id)
     };

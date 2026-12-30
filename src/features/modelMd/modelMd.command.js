@@ -12,6 +12,7 @@ import * as c from '../board/command.js';
 import * as ol from '../outline/command.js';
 import { setQueryFields } from '../viewQueries/command.js';
 import { parsePropertyText } from '../../core/constants.js';
+import { setExamples } from '../properties/command.js';
 import { addStep, addScenario, chapterId, checkScenario, elementByName } from '../planFile/build.js';
 import { setScreenFieldsFromText } from '../screenSelect/screenSelect.command.js'; // feature: screen-select
 import { putDescriptions } from '../stickyDescriptions/stickyDescriptions.command.js'; // feature: sticky-descriptions
@@ -35,8 +36,10 @@ function putFields(list) {
     if (!el) return;
     const text = fields.join(', ');
     if (type === 'screen') { setScreenFieldsFromText(el.id, text); return; }   // feature: screen-select
-    parsePropertyText(text, 'string', el.properties.map(p => p.name)).parsed.forEach(({ name: field, type: propertyType, items }) =>
-      es.appendEvent(es.EventTypes.PropertyAdded, { elementId: el.id, propertyId: c.newId('prop'), name: field, propertyType, ...(items ? { items } : {}) }));
+    const { parsed, known } = parsePropertyText(text, 'string', el.properties.map(p => p.name));
+    setExamples(el.id, known, { element: el, onlyMissing: true });
+    parsed.forEach(({ name: field, type: propertyType, items, example }) =>
+      es.appendEvent(es.EventTypes.PropertyAdded, { elementId: el.id, propertyId: c.newId('prop'), name: field, propertyType, ...(items ? { items } : {}), ...(example ? { example } : {}) }));
     setQueryFields(el.id, parsePropertyText(text, 'string', []).parsed);
   });
 }

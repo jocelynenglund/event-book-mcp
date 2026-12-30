@@ -310,7 +310,8 @@ export function openModelNameSheet({ isNew = false, returnTo = null } = {}) {
     <textarea class="sheet-input bd-model-desc" id="bdModelPreface" rows="3" placeholder="Why is this book being written? The first page the first time it is opened.">${escapeHtml(v.preface)}</textarea>
     <div class="bd-sheet-label">Tags</div>
     <input type="text" class="sheet-input" id="bdModelTags" value="${escapeHtml(v.tags.join(', '))}" placeholder="a few, separated by commas: devlog, wishbook, article" autocapitalize="none" autocomplete="off">
-    <button class="sheet-btn" data-board-action="name-model">Save</button>`, 'bdModelName');
+    <button class="sheet-btn" data-board-action="name-model">Save</button>
+    ${!isNew && !v.name ? '<button class="sheet-btn secondary" data-board-action="book-menu">More about this book…</button>' : ''}`, 'bdModelName');
   onEnter('bdModelName', submitModelName);
   for (const box of ['bdModelDesc', 'bdModelPreface'].map(id => document.getElementById(id)).filter(Boolean)) {
     fitToText(box); box.addEventListener('input', () => fitToText(box));
@@ -350,6 +351,7 @@ export function onSheetAction(a, t) {
     document.querySelectorAll('.bd-start').forEach(b => b.classList.toggle('active', b === t));
     t.dataset.start === 'outline' ? showOutline() : t.dataset.start === 'pad' ? showPad() : showBoard();
   }
+  else if (a === 'book-menu') { hideAllSheets(); document.getElementById('titleMore')?.click(); }   // an untitled book's ⋮: its name button opens this sheet instead
   else if (a === 'rename-slice') submitRenameSlice();
   else if (a === 'waive-ask') openWaiveSheet(menuSliceId);
   else if (a === 'automate-ask') openAutomateSheet(menuSliceId);

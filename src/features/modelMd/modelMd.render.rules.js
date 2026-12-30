@@ -6,6 +6,7 @@
 // Not written: a slice's stable #id, a field's `?` or how it is made, a Reply or At line (the book has no place for them).
 // ===========================================
 
+import { fieldSuffix, propertyTypes } from '../../core/constants.js';
 import { getBoardGroups, getScenariosForSlice, sliceTitle } from '../../core/projections.js';
 import { processorReads, processorTriggers } from '../board/processorReads.js';
 import { isScreenField } from '../screenSelect/screenSelect.label.js'; // feature: screen-select
@@ -16,6 +17,13 @@ import { mdContextSuffix } from '../chapterContext/chapterContext.rules.js'; // 
 
 const TYPE_WORD = { number: 'number', date: 'date', decimal: 'money', guid: 'id', boolean: 'bool', array: 'list', image: 'image' };
 const DEFAULT_NOTHING = 'accepted, changes nothing';
+
+// A field's example as model.md says it: "= Large", '= "110"' (text that looks like a number), ": money = 12.50" (a type the value doesn't say).
+// ("size: Large" would be read as how the field comes about, so an example goes after "=".)
+function exampleWritten(p) {
+  const suffix = fieldSuffix(p).slice(2), typed = suffix.match(/^([a-z]+) = (.*)$/s);
+  return typed && propertyTypes.includes(typed[1]) ? `: ${TYPE_WORD[typed[1]] || typed[1]} = ${typed[2]}` : ` = ${suffix}`;
+}
 
 // A name as a sticky line carries it: no brackets, commas or colons (they would end it)
 const clean = s => String(s ?? '').replace(/[()\[\],:\n]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Unnamed';
@@ -33,7 +41,7 @@ const valuesText = values => Object.entries(values || {}).filter(([, v]) => v !=
 export function render(state, { notation = 'v1.1' } = {}) {
   const v11 = notation !== 'v1';
   const el = id => state.elements[id];
-  const field = (p, e) => isScreenField(p) || (p.type === 'image' && e?.type === 'screen') ? screenFieldText(p) : `${clean(p.name)}${v11 && TYPE_WORD[p.type] ? `: ${TYPE_WORD[p.type]}` : ''}`;   // feature: screen-select (a screen's pick-one, hidden and required fields)
+  const field = (p, e) => isScreenField(p) || (p.type === 'image' && e?.type === 'screen') ? screenFieldText(p) : `${clean(p.name)}${v11 && p.example ? exampleWritten(p) : v11 && TYPE_WORD[p.type] ? `: ${TYPE_WORD[p.type]}` : ''}`;   // feature: screen-select (a screen's pick-one, hidden and required fields)
   let after = () => '';   // what follows a sticky's line (a feature may add lines under it)
   after = e => mdDescriptionText(e, v11); // feature: sticky-descriptions
   const sticky = (mark, e, extra = '') => {

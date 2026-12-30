@@ -10,14 +10,15 @@ import { getScenariosForSlice, refinedLabel } from '../../core/projections.js';
 import { sliceActor } from '../board/command.js';
 import { gapCount, tidyCount } from '../fieldSources/rules.js';
 
-// The chapter's count line: how far its slices are (a plan), or what it holds (a build book)
+// The chapter's count line: how far its slices are, refined and built (a plan), or what it holds (a build book)
 function metaOf(inChapter, state, built) {
   if (built) {
     const scenarios = inChapter.reduce((n, s) => n + getScenariosForSlice(s.id, state).length, 0);
     return { built: true, slices: inChapter.length, scenarios };
   }
   const refined = inChapter.filter(s => s.refined).length;
-  return { built: false, slices: inChapter.length, refined, label: refinedLabel(refined, inChapter.length), all: refined === inChapter.length };
+  const made = inChapter.filter(s => s.built).length;
+  return { built: false, slices: inChapter.length, refined, label: refinedLabel(refined, inChapter.length) + (made ? ` · ${made} built` : ''), all: refined === inChapter.length };
 }
 
 export function outlineChapterHeading(state, chapter, { built = false, searching = false } = {}) {

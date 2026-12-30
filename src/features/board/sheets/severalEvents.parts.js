@@ -10,7 +10,7 @@ export function severalEventsFormBody(form) {
     <div data-component="Several events form" data-key="${form.sliceId}">
       <div class="sheet-title">${escapeHtml(form.heading)} <span class="bd-sheet-sub">in ${escapeHtml(form.sliceName)}</span></div>
       <div class="bd-cell-hint">One event per line, like OrderPlaced(orderId, total). Fields are optional.</div>
-      <textarea class="sheet-input bd-several-text" id="bdSeveralText" rows="6" autocomplete="off" spellcheck="false" placeholder="PnrFound(pnr, name)&#10;PnrCancelled(pnr, reason)&#10;TripChanged(pnr, items[])" data-draft="several"></textarea>
+      <textarea class="sheet-input bd-several-text" id="bdSeveralText" rows="6" autocomplete="off" spellcheck="false" placeholder="PnrFound(pnr: AB12CD, name)&#10;PnrCancelled(pnr, reason)&#10;TripChanged(pnr, items[])" data-draft="several"></textarea>
       <div class="sheet-draft-kept" hidden>Draft kept</div>
       <div id="bdSeveralPreview"></div>
     </div>`;

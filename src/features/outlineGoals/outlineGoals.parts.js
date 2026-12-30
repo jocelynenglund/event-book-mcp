@@ -4,8 +4,6 @@
 // ui is this device's local state (what is being edited) and whether the book can be changed here (editable, default true).
 // ===========================================
 
-import { RUNGS } from './rules.js';
-
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const can = ui => ui.editable !== false;
@@ -115,22 +113,6 @@ export function chapterDraftChips(view, ui = view.ui ?? {}) {
   return `<div class="og-drafts" data-component="Chapter draft events" data-key="${id}">${view.drafts.map(chip).join('')}${add}</div>`;
 }
 
-const RUNG_NAME = { described: 'Described', criteria: 'Criteria', events: 'Events', slices: 'Slices', scenarios: 'Scenarios', refined: 'Refined', built: 'Built ✓' };
-
-// Where the chapter has got to in words ("Events · next: slices"), a thin seven-step bar beneath; tap to list all seven steps (ui.open). view: Chapter Ladder
-export function chapterLadderRungs(view, ui = view.ui ?? {}) {
-  const at = RUNGS.indexOf(view.reached);
-  const next = RUNGS[at + 1];
-  const now = view.reached === 'none' ? 'Not started' : RUNG_NAME[view.reached];
-  const rest = view.reached === 'built' ? '' : ` · next: ${view.reached === 'none' ? 'describe it' : next}`;
-  const key = esc(view.chapterId);
-  return `<div class="og-ladder" data-component="Chapter ladder" data-key="${key}">
-    <button class="og-ladder-line" data-goals-action="toggle-ladder" data-chapter="${key}" aria-expanded="${!!ui.open}" aria-label="Chapter progress: ${at + 1 > 0 ? at + 1 : 0} of ${RUNGS.length} steps. ${esc(now + rest)}"><b>${now}</b>${rest}</button>
-    <span class="og-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${RUNGS.length}" aria-valuenow="${at + 1}" aria-label="${at + 1} of ${RUNGS.length} steps">${RUNGS.map((r, i) => `<span class="og-rung${i <= at ? ' on' : ''}"></span>`).join('')}</span>
-    ${ui.open ? `<ul class="og-steps">${RUNGS.map((r, i) => `<li class="og-step${i <= at ? ' on' : ''}"><span aria-hidden="true">${i <= at ? '✓' : '○'}</span> ${RUNG_NAME[r].replace(' ✓', '')}</li>`).join('')}</ul>` : ''}
-  </div>`;
-}
-
 // Which command makes the draft event happen, and its fields (a comma list); the command's name is suggested from the book. view: Make Slice Sheet
 export function makeSliceForm(view) {
   return `<div class="og-sheet" data-component="Make slice sheet" data-key="${esc(view.chapterId)}" data-chapter="${esc(view.chapterId)}" data-event="${esc(view.event)}">
@@ -139,7 +121,7 @@ export function makeSliceForm(view) {
     <input id="ogMakeCommand" class="sheet-input" type="text" value="${esc(view.command)}" placeholder="e.g. Submit profile" autocomplete="off" autocapitalize="sentences">
     <div class="pad-suggest-slot og-suggest og-suggest-sheet" id="ogMakeSuggest" hidden></div>
     <label class="bd-sheet-label" for="ogMakeFields">Its fields</label>
-    <input id="ogMakeFields" class="sheet-input" type="text" value="${esc(view.fields)}" placeholder="e.g. profileId, interests, topics" autocomplete="off">
+    <input id="ogMakeFields" class="sheet-input" type="text" value="${esc(view.fields)}" placeholder="e.g. profileId: p1, topic: Sailing" autocomplete="off">
     <p class="og-hint">The slice goes at the end of ${esc(view.chapterName)}. The fields go on the command and on the event.</p>
     <button class="sheet-btn" data-goals-action="save-make-slice">Make the slice</button>
     <button class="sheet-btn secondary" data-goals-action="cancel-make-slice">Cancel</button>

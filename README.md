@@ -47,6 +47,10 @@ the live view"*.
 | `connect_library`, `keep_model`, editing a ☁ book, `press_queue`, `start_building`, `finish_building`, `retire_plan`, `reject_plan`, `reopen_plan` (for ☁ plans; `map` pairs a renamed slice with its built name, `evidence` records why an unmatched slice is built, for the owner's "Retire anyway") | An Event Book account (invite only for now) | <!-- feature: reject-plan -->
 | `generate_specs {repo, language: "js"}`: a failing Given/When/Then spec and a stub for each refined slice, in your repo; the plan remembers each slice's spec file, so the built code pairs with it exactly, whatever the names | `npm install --save-dev itsybit-gwt` there ([itsybit-gwt](https://www.npmjs.com/package/itsybit-gwt), MIT), then `node --test` |
 
+## Examples in fields
+
+Write fields as `orderId: o1, size: Large` (`name: value` is an example, `name:type` a type). When a command or a view has examples and its slice has no scenarios, a happy case is drafted from them. It is marked as a draft until you choose "Looks right" (an agent: `edit_slice {confirmDraft: true}`).
+
 ## Plan without this server
 
 Any LLM can write a plan Event Book imports: point it at

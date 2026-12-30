@@ -65,6 +65,7 @@ export async function joinReview(token, nickname, info) {
 
 // What a review link lets its reviewer change
 const scenarioTypes = new Set(['ScenarioAdded', 'ScenarioDeleted', 'ScenarioRenamed', 'ScenarioMustHaveSet', 'GivenSet', 'WhenSet',
+  'ScenarioDraftConfirmed', // feature: field-examples
   'ThenEventSet', 'ThenRejectionSet', 'ThenReadModelSet', 'SliceRefinedCleared', 'SliceBuiltCleared', 'SliceReadyCleared']);
 export function reviewAllows(r, type) {
   if (!r || r.ended) return false;

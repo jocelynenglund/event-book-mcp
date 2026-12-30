@@ -5,7 +5,7 @@
 // filter leaves out the chapters with nothing to show). current: the chapter the document is at (a device's own scroll).
 // ===========================================
 
-import { getScenariosForSlice, refinedLabel } from '../../core/projections.js';
+import { getScenariosForSlice, refinedLabel, getDraftScenarios } from '../../core/projections.js'; // feature: field-examples
 import { gapCount } from '../fieldSources/rules.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -22,7 +22,7 @@ export function outlineChapterRail(state, layout, { current = null } = {}) {
         refined, total,
         text: total ? refinedLabel(refined, total) : 'no slices',
         percent: total ? Math.round(100 * refined / total) : 0,
-        gaps, note: gaps ? plural(gaps, 'open question', 'open questions') : total && !scenarios ? 'no scenarios' : '',
+        gaps, note: gaps ? plural(gaps, 'open question', 'open questions') : total && !scenarios ? (ch.inChapter.some(s => getDraftScenarios(s.id, state).length) ? 'check the drafts' /* feature: field-examples */ : 'no scenarios') : '',
         on: (ch.id || '') === (current || '')
       };
     })

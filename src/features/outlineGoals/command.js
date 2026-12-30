@@ -5,6 +5,7 @@
 // Each returns why it was refused, or null (done, or nothing to change). A chapter is named by its id or its name.
 // ===========================================
 
+import { withExampleDrafts } from '../fieldExamples/fieldExamples.command.js'; // feature: field-examples
 import { appendEvent, EventTypes } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
 import { goalsOf, chapterIdOf, sameName, sameSet } from './rules.js';
@@ -107,7 +108,7 @@ export function makeDraftASlice({ chapterId, event, command, fields = '', state 
   if (!id) return `No chapter called ${clean(chapterId)}`;
   if (!clean(event)) return 'Name the event';
   if (!clean(command)) return 'Name the command that makes it happen';
-  try { addStep({ kind: 'do', name: clean(command), command: clean(command), events: [clean(event)], fields: clean(fields) || undefined }, id); }
+  try { withExampleDrafts(() => addStep({ kind: 'do', name: clean(command), command: clean(command), events: [clean(event)], fields: clean(fields) || undefined }, id)); } // feature: field-examples
   catch (e) { return e.message; }
   return null;
 }

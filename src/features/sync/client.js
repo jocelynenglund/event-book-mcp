@@ -32,7 +32,7 @@ export function setSyncApi(base) { apiBase = base; }   // tests
 export const syncApiBase = () => apiBase;
 
 const ACCOUNT_KEY = 'eventpad_account';      // { token, email, accountId, admin }
-const KEPT_KEY = 'eventpad_kept';            // modelId → { serverId, position, syncedN (count; the ids are in syncedIds.js), holder }
+const KEPT_KEY = 'eventpad_kept';            // modelId → { serverId, position, syncedN (count; the ids are in syncedIds.js), holder, undos (batch ids undone here the server hasn't confirmed) }
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
 // -> whether it was stored. A refusal (storage full) is said out loud, never swallowed: callers that sync turn it into 'error: storage full'
 const write = (k, v) => {
@@ -319,6 +319,7 @@ export function syncModel(modelId, { force = false } = {}) {
     status[modelId] = 'syncing'; notify();
     try {
       if (!syncedReady()) await loadSynced();   // once loaded, no yield: what follows reads the book as this turn found it
+      if (kept()[modelId]?.undos?.length) await sendUndos(modelId);   // before anything comes down: an undone batch must not return
       await healLost(modelId);
       const k = kept()[modelId];
       const synced = syncedSet(modelId, k);
@@ -399,7 +400,7 @@ export function saveFacts(id) {
   if (account() && k) {
     const synced = syncedSet(id, k);   // null until loaded: nothing is said of what waits
     const mine = (!k.holder || k.holder.you) && !refused.has(id);
-    if (synced) unsent = readModelEvents(id).filter(e => !synced.has(e.id) && (mine || commentEventTypes.has(e.type))).length;
+    if (synced) unsent = readModelEvents(id).filter(e => !synced.has(e.id) && (mine || commentEventTypes.has(e.type))).length + (k.undos?.length || 0);
   }
   return { signedIn: !!account(), reviewer: isReviewerAccount(), kept: !!k, build: isBuildShelf(id),
     status: status[id] || null, unsent, parked: refused.has(id), backoffMs: syncBackoff() };
@@ -473,7 +474,7 @@ function needsSync(id, row) {
   const k = kept()[id];
   if (!k) return false;
   if (!row) return !(k.position > 0) && !syncedCount(id, k);   // kept here, not on the server yet: it goes up (one the server let go of was unlinked already)
-  if (row.count !== k.position) return true;
+  if (row.count !== k.position || k.undos?.length) return true;
   const synced = syncedSet(id, k) || new Set();
   const local = readModelEvents(id);
   const mine = (!k.holder || k.holder.you) && !refused.has(id);
@@ -556,13 +557,36 @@ export async function undoBatch(modelId, batch, poppedIds) {
   const k = kept()[modelId];
   const had = k && syncedSet(modelId, k);
   if (!account() || !had || !batch || !poppedIds.some(id => had.has(id))) return;
+  // Remembered until the server has it: offline or refused for now, the next sync of this book sends it
+  const now = kept();
+  now[modelId] = { ...now[modelId], undos: [...new Set([...(now[modelId].undos || []), batch])] };
+  write(KEPT_KEY, now);
   // Gone here on purpose: no longer counted as synced, so healLost doesn't bring them back
-  try { await recordSynced(modelId, [...had].filter(id => !poppedIds.includes(id))); } catch (e) { status[modelId] = `error: ${e.message}`; notify(); }
-  try { await call('POST', `${path(modelId)}/undo`, { batchId: batch }); } catch (e) { status[modelId] = `error: ${e.message}`; notify(); }
+  try { await recordSynced(modelId, [...(syncedSet(modelId, kept()[modelId]) || had)].filter(id => !poppedIds.includes(id))); } catch (e) { status[modelId] = `error: ${e.message}`; notify(); }
+  try { await sendUndos(modelId); } catch (e) { status[modelId] = `error: ${e.message}`; notify(); }
+}
+
+// One sender a book: several undone at once (a restore) or a sync meanwhile join the one under way, so each goes once
+const undoSenders = new Map();
+function sendUndos(modelId) {
+  if (!undoSenders.has(modelId)) undoSenders.set(modelId, sendWaitingUndos(modelId).finally(() => undoSenders.delete(modelId)));
+  return undoSenders.get(modelId);
+}
+// The undos the server hasn't confirmed (it records a batch once, so sending one again is harmless). Throws to try again
+// later; one the server rejects outright (not kept there any more) is dropped
+async function sendWaitingUndos(modelId) {
+  for (let batch; (batch = kept()[modelId]?.undos?.[0]);) {   // read afresh each time: one added meanwhile goes too
+    try { await call('POST', `${path(modelId)}/undo`, { batchId: batch }); }
+    catch (e) { if (!(e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429)) throw e; }
+    const now = kept();
+    if (!now[modelId]) return;
+    now[modelId] = { ...now[modelId], undos: (now[modelId].undos || []).filter(b => b !== batch) };
+    write(KEPT_KEY, now);
+  }
 }
 
 // After a change: sync the open shelf a few seconds later; and when the tab comes back
-let timer = null;
+const timers = new Map();   // modelId → its send waiting: one per book, so a change in one never delays another's
 // A browser doesn't keep a book checked out for ever: in the background for a while (another
 // device can then take it), it's sent and checked in; back again, if nobody took it meanwhile,
 // it's checked out here again without a word. Closing the tab with nothing unsent checks it in too.
@@ -603,7 +627,7 @@ function checkInOnClose() {
   heldHere().forEach(id => {
     try {
       const unsent = unsentHere(id);
-      const waiting = timer || running.has(id) || unsent === null || unsent.length > 0;
+      const waiting = timers.has(id) || running.has(id) || unsent === null || unsent.length > 0 || kept()[id].undos?.length > 0;
       if (waiting) {
         if (unsent?.length && !refused.has(id)) {
           const body = JSON.stringify({ after: kept()[id].position, events: unsent });
@@ -682,8 +706,8 @@ export function initSync() {
   onAppend(event => {
     const id = getCurrentModelId();
     if (!isKept(id) || !account() || (!canEdit(id) && !commentEventTypes.has(event?.type) && event?.type !== EventTypes.BuildBookSuperseded)) return; // feature: supersede
-    clearTimeout(timer);
-    timer = setTimeout(() => { timer = null; syncModel(id).catch(() => {}); }, 3000);
+    clearTimeout(timers.get(id));
+    timers.set(id, setTimeout(() => { timers.delete(id); syncModel(id).catch(() => {}); }, 3000));
   });
   document.addEventListener('visibilitychange', () => {
     clearTimeout(awayTimer);

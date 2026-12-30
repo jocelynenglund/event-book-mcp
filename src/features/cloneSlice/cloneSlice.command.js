@@ -23,7 +23,7 @@ function addEnding(sliceId, from, name, state) {
   if (known) return addToSlice(sliceId, 'event', { elementId: known.id });
   const endingId = addToSlice(sliceId, 'event', { name: name.trim() });
   const command = ofType(from, state, 'command').map(id => state.elements[id])[0];
-  (command?.properties || []).forEach(p => addProperty(endingId, p.name, p.type, p.items?.length ? p.items : null));
+  (command?.properties || []).forEach(p => addProperty(endingId, p.name, p.type, p.items?.length ? p.items : null, p.example));
   return endingId;
 }
 

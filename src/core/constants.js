@@ -66,6 +66,7 @@ export const EventTypes = {
   SliceMarkedBuilt: 'SliceMarkedBuilt',       // done: confirmed against a model built from the tests { sliceId, commit }
   SliceBuiltCleared: 'SliceBuiltCleared',
   ScenariosWaived: 'ScenariosWaived',         // nothing to test here: it can be refined with no scenarios, and no spec is expected { sliceId, reason, waivedBy }
+  ScenarioDraftConfirmed: 'ScenarioDraftConfirmed', // feature: field-examples ("Looks right" on a drafted scenario) { scenarioId }
   ScenarioWaiverLifted: 'ScenarioWaiverLifted', // it needs scenarios after all (by hand, or one was added) { sliceId, liftedBy, why }
   StructureApproved: 'StructureApproved',     // round one: the chapters and slices are right, as laid out { approvedBy, chapters, slices }
   ParagraphWritten: 'ParagraphWritten',       // round two for an article: a point's actual text { paragraphId, sliceId, text, by }
@@ -272,11 +273,72 @@ export function splitItemFields(text) {
 
 export const propertyTypes = ['string', 'number', 'decimal', 'boolean', 'date', 'guid', 'array', 'object', 'image'];
 
-// Split on commas, but not inside {…} (an array's item fields)
+// The other words people type for a type ("amount:int", "paid:bool"), any case. Someone who means the word quotes it ('kind: "text"')
+const TYPE_ALIASES = { int: 'number', integer: 'number', float: 'number', double: 'number', long: 'number', text: 'string', str: 'string', bool: 'boolean', datetime: 'date', timestamp: 'date', uuid: 'guid', list: 'array' };
+
+// The type a word says ("Int" → number), or null when it is no type word
+export function typeWord(word) {
+  const w = String(word ?? '').toLowerCase();
+  return propertyTypes.includes(w) ? w : Object.hasOwn(TYPE_ALIASES, w) ? TYPE_ALIASES[w] : null;
+}
+
+// ---------- A field's example ("size: Large") ----------
+
+const NUMBER_EXAMPLE = /^-?(0|[1-9]\d*)(\.\d+)?$/;
+const DATE_EXAMPLE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+
+// The type an example says: 110 and 12.50 a number, true/false a boolean, 2027-05-01 (with a time or not) a date, else text ("007" is text)
+export function exampleType(example) {
+  const v = String(example ?? '').trim();
+  return NUMBER_EXAMPLE.test(v) ? 'number' : /^(true|false)$/i.test(v) ? 'boolean' : DATE_EXAMPLE.test(v) ? 'date' : 'string';
+}
+
+// "Stockholm, Sweden" in quotes is the words inside them (and stays text)
+function unquote(text) {
+  const t = text.trim();
+  const straight = t.match(/^"((?:[^"\\]|\\.)*)"$/s);
+  if (straight) return { example: straight[1].replace(/\\(["\\])/g, '$1'), quoted: true };
+  const curly = t.match(/^“([^“”]*)”$/s);
+  return curly ? { example: curly[1], quoted: true } : { example: t, quoted: false };
+}
+
+// "size: Large" → { head: 'size', example: 'Large' }; "size:number" → { head: 'size', type: 'number' }; "price:decimal = 12.50" says both;
+// "size" → { head: 'size' }. A word after the colon that is exactly a type is a type; anything else is an example (it may hold colons)
+export function splitExample(entry) {
+  const text = String(entry ?? '').trim();
+  const m = text.match(/^([^:]*?)\s*:(.*)$/s);
+  if (!m || !m[1].trim()) return { head: text };
+  const head = m[1].trim(), rest = m[2].trim();
+  if (!rest) return { head };
+  if (typeWord(rest)) return { head, type: typeWord(rest) };
+  const typed = rest.match(/^([a-z]+)\s*=\s*(.*)$/is);
+  if (typed && typeWord(typed[1])) return { head, type: typeWord(typed[1]), ...unquote(typed[2]) };
+  return { head, ...unquote(rest) };
+}
+
+// What goes after a field's name so it reads back the same: ": number", ": Large", ': "110"' (text that looks like a number), ": decimal = 12.50"
+export function fieldSuffix(p) {
+  const type = p.type || 'string';
+  if (p.example === undefined || p.example === '' || type === 'array') return type === 'string' ? '' : `: ${type}`;
+  const example = String(p.example);
+  const unsafe = /[,;\n(){}\[\]"“”\\]|←|<-|^\s|\s$/.test(example) || !!typeWord(example) || /^[a-z]+\s*=/i.test(example);
+  const bare = !unsafe && !(type === 'string' && exampleType(example) !== 'string');
+  const written = bare ? example : `"${example.replace(/["\\]/g, '\\$&')}"`;
+  return type === (bare ? exampleType(example) : 'string') ? `: ${written}` : `: ${type} = ${written}`;
+}
+
+// Split on commas, but not inside {…} (an array's item fields) or a quoted example ('city: "Stockholm, Sweden"')
 export function splitEntries(text) {
   const out = [];
-  let depth = 0, cur = '';
-  for (const ch of text) {
+  let depth = 0, cur = '', quote = null;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      cur += ch;
+      if (ch === '\\') cur += text[++i] ?? ''; else if (ch === quote) quote = null;
+      continue;
+    }
+    if ((ch === '"' || ch === '“') && /[:=]\s*$/.test(cur) && text.indexOf(ch === '“' ? '”' : '"', i + 1) > i) { quote = ch === '“' ? '”' : '"'; cur += ch; continue; }
     if (ch === '{') depth++;
     if (ch === '}') depth = Math.max(0, depth - 1);
     if (!depth && /[,;\n]/.test(ch)) { out.push(cur); cur = ''; } else cur += ch;
@@ -285,11 +347,13 @@ export function splitEntries(text) {
   return out.map(s => s.trim()).filter(Boolean);
 }
 
-// "orderId, drink, size:number, lines[]{sku, qty}" → [{name, type, items?}]. The
-// type is optional (defaultType); names in `have` (any case) are skipped.
+// "orderId: o1, size:number, lines[]{sku, qty}" → [{name, type, items?, example?}]. The
+// type is optional (an example says it, else defaultType); names in `have` (any case) are skipped.
+// `known` (only when there is one): the skipped names that came with an example, for the field there already is.
+// With defaultType null (keep the type there is) an example's type is `exampleType`, for a field that is new.
 export function parsePropertyText(text, defaultType = 'string', have = []) {
   const seen = new Set(have.map(n => n.toLowerCase()));
-  const parsed = [];
+  const parsed = [], known = [];
   let skipped = 0;
   splitEntries(text).forEach(typed => {
     // "?name": a query parameter (a read model's field the caller asks with)
@@ -297,20 +361,23 @@ export function parsePropertyText(text, defaultType = 'string', have = []) {
     // "^name": a command's field that comes from an earlier event (it is an open question until something maps it)
     const earlier = !query && /^\s*\^/.test(typed);
     const full = query ? typed.replace(/^\s*\?\s*/, '') : earlier ? typed.replace(/^\s*\^\s*/, '') : typed;
-    // "stuff[]{stuffId, name}": an array whose items have these fields
-    const { text: entry, items } = splitItemFields(full);
-    const m = entry.match(/^(.*?)\s*:\s*([a-z]+)$/i);
-    let type = m && propertyTypes.includes(m[2].toLowerCase()) ? m[2].toLowerCase() : null;
+    // "stuff[]{stuffId, name}": an array whose items have these fields (braces in an example are the example's)
+    const { text: entry, items } = /^[^:{]+:\s*["“{]/.test(full) ? { text: full.trim(), items: null } : splitItemFields(full);
+    const said = splitExample(entry);
+    let type = said.type || null;
     // "items[]" is an array called items
-    const split = splitArrayName(type ? m[1] : entry);
+    const split = splitArrayName(said.head);
     const name = split.name;
     if (split.array || items) type = 'array';
     if (!name) return;
-    if (seen.has(name.toLowerCase())) { skipped++; return; }
+    const example = type === 'array' || !said.example ? undefined : said.example;   // a list has no example
+    const inferred = example === undefined || type ? null : said.quoted ? 'string' : exampleType(example);
+    if (seen.has(name.toLowerCase())) { skipped++; if (example !== undefined) known.push({ name, example }); return; }
     seen.add(name.toLowerCase());
-    parsed.push({ name, type: type || defaultType, ...(items ? { items } : {}), ...(query ? { query: true } : {}), ...(earlier ? { earlier: true } : {}) });
+    parsed.push({ name, type: type || (defaultType === 'string' && inferred) || defaultType, ...(items ? { items } : {}), ...(query ? { query: true } : {}), ...(earlier ? { earlier: true } : {}),
+      ...(example !== undefined ? { example } : {}), ...(inferred && defaultType === null ? { exampleType: inferred } : {}) });
   });
-  return { parsed, skipped };
+  return { parsed, skipped, ...(known.length ? { known } : {}) };
 }
 
 // "items[]" typed as a name means an array called items

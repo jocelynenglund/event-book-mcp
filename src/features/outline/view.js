@@ -59,6 +59,7 @@ import { moveSlice, placeSlices, setSliceChapter, createChapter, createSlice, ad
   createAutomation, setTrigger, linkReads, setTodo, newId, markSliceRefined, clearSliceRefined } from '../board/command.js';
 import { appendEvent, EventTypes } from '../../core/eventStore.js';
 import { addOutlineProperties, reoutlineSlice } from './command.js';
+import { withExampleDrafts } from '../fieldExamples/fieldExamples.command.js'; // feature: field-examples
 import { toastWithUndo } from '../undo/command.js';
 import { openChapterMenu, openChapterPicker, openSliceMenu } from '../board/sheets.js';
 import { openBoardSheet } from '../board/sheets/shared.js';
@@ -177,7 +178,7 @@ function saveStep() {
     form.fields.forEach(f => { if (fieldValue(f.id)) addToSlice(sliceId, f.type, as(f.type, fieldValue(f.id))); });
   }
   // Properties go on the step's command and event (an automation's trigger keeps its own)
-  addOutlineProperties(sliceId, fieldValue('olAddProps'));
+  withExampleDrafts(() => addOutlineProperties(sliceId, fieldValue('olAddProps'))); // feature: field-examples
   const description = fieldValue('olAddDesc');
   if (description) describeSlice(sliceId, description);
   const title = fieldValue(form.fields.find(f => f.required).id);
@@ -237,11 +238,11 @@ function saveEdit() {
   const missing = inputs.find(i => i.dataset.required && !i.value.trim());
   if (missing) { missing.focus(); showToast('That one needs a name'); return; }
   const was = form.dataset.title;
-  reoutlineSlice(sliceId, {
+  withExampleDrafts(() => reoutlineSlice(sliceId, { // feature: field-examples
     fields: inputs.map(i => ({ type: i.dataset.type, elementId: i.dataset.el || null, value: i.value })),
     props: { before: form.dataset.propsBefore, after: document.getElementById('olEdProps').value },
     description: document.getElementById('olEdDesc').value
-  });
+  })); // feature: field-examples
   hideAllSheets();
   render();
   toastWithUndo(`Updated ${rowNow(sliceId)?.title ?? was}`);
@@ -441,7 +442,7 @@ function handleClick(e) {
 // Along the bottom, as on the board: Collapse all (every chapter and every slice's scenarios)
 // or Expand all, then the counts
 function bottomBar(state, layout) {
-  const title = outlineBookName(state);
+  const title = outlineBookName(state, { editable: !isReadOnly() });
   if (!layout.sliceCount) return `<div class="bd-stats ol-stats">${outlineBookTitle(title)}</div>`;
   const stat = (n, one, many) => `<span class="bd-stat">${n} ${n === 1 ? one : many}</span>`;
   const { slices, chapters, scenarios } = layout.totals;

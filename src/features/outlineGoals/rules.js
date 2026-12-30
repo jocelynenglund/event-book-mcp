@@ -1,4 +1,3 @@
-import { liveScenarios } from '../../core/projections.js';
 // ===========================================
 // OUTLINE GOALS - Rules the commands and the views share (feature: outline-goals)
 // Pure: they read the projected state (state.outlineGoals is this feature's corner of it).
@@ -9,9 +8,6 @@ export const goalsOf = state => state.outlineGoals || EMPTY;
 
 export const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 export const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
-
-// The ladder of a chapter, lowest rung first
-export const RUNGS = ['described', 'criteria', 'events', 'slices', 'scenarios', 'refined', 'built'];
 
 // A chapter named by its id or, failing that, by its name (any case): its id, or null
 export function chapterIdOf(state, ref) {
@@ -44,20 +40,4 @@ const heldEvents = (state, chapterId) => slicesOf(state, chapterId)
 export function openDrafts(state, chapterId) {
   const held = heldEvents(state, chapterId);
   return (goalsOf(state).drafts[chapterId] || []).filter(name => !held.some(h => sameName(h, name)));
-}
-
-// The furthest rung a chapter has reached (each rung asks only about itself), or 'none'
-export function reachedRung(state, chapterId) {
-  const slices = slicesOf(state, chapterId);
-  const ids = new Set(slices.map(s => s.id));
-  const reached = {
-    described: !!String(goalsOf(state).descriptions[chapterId] || '').trim(),
-    criteria: activeCriteria(state).some(c => c.chapters.includes(chapterId)),
-    events: (goalsOf(state).drafts[chapterId] || []).length > 0 || heldEvents(state, chapterId).length > 0,
-    slices: slices.length > 0,
-    scenarios: liveScenarios(state).some(s => ids.has(s.sliceId)),
-    refined: slices.length > 0 && slices.every(s => s.refined),
-    built: slices.length > 0 && slices.every(s => s.built)
-  };
-  return [...RUNGS].reverse().find(r => reached[r]) || 'none';
 }

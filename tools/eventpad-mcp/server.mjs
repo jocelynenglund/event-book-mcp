@@ -195,6 +195,8 @@ const { isQueryField } = await import(new URL('features/viewQueries/queryFields.
 const { isEarlierField } = await import(new URL('features/earlierFields/earlierFields.js', src));
 // Steps and scenarios are built by the same code ☰ → Import uses for an Event Book plan file
 const { addStep, addFields, addScenario, checkScenario, chapterId: chapterIdIn, checkPlan, buildPlan, checkStepMarks, checkSteps, eventSpecs, addEvents } = await import(new URL('features/planFile/build.js', src));
+const { withExampleDrafts, confirmDraft } = await import(new URL('features/fieldExamples/fieldExamples.command.js', src)); // feature: field-examples
+const { fieldSuffix } = await import(new URL('core/constants.js', src));
 es.loadEventStream();
 
 const lib = await import('./library.mjs');
@@ -314,10 +316,14 @@ function numberingNote(base) {
   return `\nNumbering changed (S-numbers shift when a slice is inserted, moved or deleted; the ref never does):\n${shown.map(x => shiftLine(x, st)).join('\n')}${moved.length > shown.length ? `\n… and ${moved.length - shown.length} more: re-read the outline` : ''}`;
 }
 
+// A happy case just drafted from examples: say so, and what to do with it // feature: field-examples
+const draftNote = (ids, st = state()) => (ids.length ? `\nDrafted a happy case (not confirmed) on ${ids.map(id => nameOf(st.slices[id], st)).join(', ')}: edit_slice {slice, confirmDraft: true} keeps it, delete_scenario drops it.` : ''); // feature: field-examples
+
 // "Scenarios now (2):" and one line each (★ must have, ✓ nice to have): what a slice has after a change to it
 function scenariosNow(slice, st = state()) {
   const scns = [...pr.getScenariosForSlice(slice.id, st)].sort((a, b) => !!b.mustHave - !!a.mustHave);
-  return scns.length ? `\nScenarios now (${scns.length}):\n${scns.map(x => `  ${x.mustHave ? '★' : '✓'} ${x.name}`).join('\n')}` : '\nScenarios now: none';
+  const drafts = pr.getDraftScenarios(slice.id, st).map(x => `\n  ◌ ${x.name} (draft, not confirmed)`).join(''); // feature: field-examples
+  return (scns.length ? `\nScenarios now (${scns.length}):\n${scns.map(x => `  ${x.mustHave ? '★' : '✓'} ${x.name}`).join('\n')}` : '\nScenarios now: none') + drafts;
 }
 
 // The sticky called this (any kind) that carries this field: slice narrows it down; throws one line when there isn't exactly one
@@ -356,7 +362,7 @@ const chapterId = name => chapterIdIn(name);
 // What an event is beyond a plain event (stored elsewhere is noted by the outline notes): another system's, or one of ours published to other systems
 const eventMark = el => noteOf(el) + (el.external ? ' (external)' : '')
   + (el.published && !el.external ? ` (integration${el.to?.length ? ' → ' + el.to.join(', ') : ''})` : '');
-const props = el => (el.properties?.length ? ` (${el.properties.map(p => (isQueryField(el, p.name) ? '?' : isEarlierField(el, p.name) ? '^' : '') + p.name + (p.type && p.type !== 'string' ? ':' + p.type : '') + (mappingOf(state(), el, p.name) ? ` ← ${mappingOf(state(), el, p.name).sources.map(x => x.text + (x.whole && !/^each /.test(x.text) ? ' (whole)' : '')).join(', ')}` : '')).join(', ')})` : '');
+const props = el => (el.properties?.length ? ` (${el.properties.map(p => (isQueryField(el, p.name) ? '?' : isEarlierField(el, p.name) ? '^' : '') + p.name + (p.example ? fieldSuffix(p) : p.type && p.type !== 'string' ? ':' + p.type : '') + (mappingOf(state(), el, p.name) ? ` ← ${mappingOf(state(), el, p.name).sources.map(x => x.text + (x.whole && !/^each /.test(x.text) ? ' (whole)' : '')).join(', ')}` : '')).join(', ')})` : '');
 
 // A literature book's outline: paragraphs in order, each with its sentences numbered (where scenarios would be)
 function literatureOutline(st, { chapter } = {}) {
@@ -426,7 +432,7 @@ function outline({ chapter, scenarios = false } = {}) {
       ];
       const scns = [...pr.getScenariosForSlice(s.id, st)].sort((a, b) => !!b.mustHave - !!a.mustHave);
       const must = scns.filter(x => x.mustHave).length;
-      lines.push(`${refs.get(s.id)} [${kind}] ${pr.sliceTitle(s, st)}: ${parts.join(' → ') || '(empty)'}${automationReads(st, s).map(r => ` · ${r.label} ${r.name}`).join('')}${scns.length ? ` · ${scns.length} scenario${scns.length > 1 ? 's' : ''}${must ? ` (${must} must)` : ''}` : ''}${sliceNoteOf(st, s)}${!s.refined ? '' : s.built ? ' · ☑ done' : ` · ☐ ready${st.specs?.[s.id] ? ' · 🧪 specs written' : ''}`}${progressText(st, s.id)} · ${shorts.get(s.id)}`);
+      lines.push(`${refs.get(s.id)} [${kind}] ${pr.sliceTitle(s, st)}: ${parts.join(' → ') || '(empty)'}${automationReads(st, s).map(r => ` · ${r.label} ${r.name}`).join('')}${scns.length ? ` · ${scns.length} scenario${scns.length > 1 ? 's' : ''}${must ? ` (${must} must)` : ''}` : ''}${sliceNoteOf(st, s)}${pr.getDraftScenarios(s.id, st).length ? ' · draft scenario to check' : '' /* feature: field-examples */}${!s.refined ? '' : s.built ? ' · ☑ done' : ` · ☐ ready${st.specs?.[s.id] ? ' · 🧪 specs written' : ''}`}${progressText(st, s.id)} · ${shorts.get(s.id)}`);
       shown.push(s.id);
       if (s.description) lines.push(`   ${s.description}`);
       lines.push(...sdMcp.outlineDescriptionLines(els)); // feature: sticky-descriptions
@@ -438,7 +444,8 @@ function outline({ chapter, scenarios = false } = {}) {
       const talk = scnId => said.filter(c => (c.scenarioId || null) === scnId).forEach(c => lines.push(...threadLines(c, '     ', `${c.nickname}${c.part ? ` on the ${c.part}` : ''}: ${c.text}`)));
       talk(null);
       if (scenarios) scns.forEach(x => { lines.push(`   ${x.mustHave ? '★' : '✓'} ${x.name}: ${gwtText(x, st)}`); talk(x.id); });
-      else if (said.some(c => c.scenarioId)) lines.push(`     💬 ${said.filter(c => c.scenarioId).length} open on its scenarios (outline {scenarios:true} shows them)`);
+      if (scenarios) pr.getDraftScenarios(s.id, st).forEach(x => { lines.push(`   ◌ Draft, not confirmed: ${x.name}: ${gwtText(x, st)}`); talk(x.id); }); // feature: field-examples
+      if (!scenarios && said.some(c => c.scenarioId)) lines.push(`     💬 ${said.filter(c => c.scenarioId).length} open on its scenarios (outline {scenarios:true} shows them)`);
     });
   });
   if (!chapter) forgetNumbers();
@@ -1428,7 +1435,7 @@ const tools = [
   { name: 'outline', description: 'The open model as a short outline: chapters (with "N of M refined"; a book in the library also gets a `link:` line under each chapter, the chapter\'s own link, which opens the book right at it: send it when you point the person at a chapter), slices (S-numbers to refer to them, and each slice\'s stable ref #xxxxx at the end of its line: S-numbers shift when a slice is inserted, moved or deleted, the ref never does, and every tool that takes a slice takes the ref, the S-number or the title; an S-number the book has moved since your last outline is refused with the new numbering; "☐ ready" once refined, ready to build; "☑ done" once confirmed built from the tests), stickies with fields, scenario counts. Under a slice, "Information completeness:" lists its fields with no source (the information completeness check: a hint while planning, never a block). scenarios:true lists each Given/When/Then (★ must have, ✓ nice to have).',
     inputSchema: { type: 'object', properties: { chapter: S, scenarios: { type: 'boolean' } } }, run: outline },
   { name: 'add_steps', edits: true,
-    description: 'Add steps to a chapter (made if new), in order. The reply names each new slice (S-number and #ref) and ends with "Numbering changed:" listing every slice it shifted (S7 → S8 <title> (#ref)): use the ref from then on. Each step: kind "do" (screen?, command, event|events), "see" (events, readModel, list?, screen?) or "auto" (when?: the trigger event, external?, using? readModel, todo?, processor, command, event|events|result: what it records, one of the three; "event" is the result, not the trigger). An event is a name or {name, storage?, table?, external?, published?, to?}: storage {kind, name?} says the event is not saved as events but kept elsewhere: kind is free text ("table", "config", "document", "legacy table"…), name the table or file (e.g. {kind: "config", name: "pricing.json"}); every kind is drawn the same brown way and is a source of fields; table: "<name>" is the older way to say a legacy table; external says another system records it (inbound), published: true marks one of OUR events as an integration event, published to other systems (outbound, a contract: its fields are what they rely on; an external event cannot also be published) and to: ["Billing", "CRM"] names who consumes it; on a do or see step with one event, storage / table / published / to beside it are shorthand (external: true also for several). list: true on a see step makes the read model a list of rows. Marks are set once on a reused sticky. Optional per step: name, fields (e.g. "orderId, size, items[]"; go on its command/event or read model; "orderRef ← Order placed.orderId" (or <-) is the field orderRef, which comes from the field orderId of the sticky Order placed, already in the book: it is mapped, so it has a source; a read-model field written ?name is a query parameter: the caller asks the view with it, so it needs no event source; a command field written ^name comes from an earlier event: with no screen the caller supplies a command\'s fields and nothing asks, but a ^field is an open question until you map it ("^sauce ← Sauce made.sauce")), screenFields (on a step with a screen: the screen\'s own fields, e.g. "guests []{Guest List}, size (){Sizes}, <requestId>, email*, note?": X []{View} picks many from the view called View, X (){View} picks one, <x> is hidden (carried into the command, never shown), x* is required and x? optional; a view that isn\'t in the book is a gap), description, scenarios: [...] (Given/When/Then scenarios added to that slice in the same call, the shape add_scenarios takes). Any other key on a step is an error that lists the accepted ones: nothing is dropped silently, and nothing is added when one is wrong. Stickies with the same name are reused.',
+    description: 'Add steps to a chapter (made if new), in order. The reply names each new slice (S-number and #ref) and ends with "Numbering changed:" listing every slice it shifted (S7 → S8 <title> (#ref)): use the ref from then on. Each step: kind "do" (screen?, command, event|events), "see" (events, readModel, list?, screen?) or "auto" (when?: the trigger event, external?, using? readModel, todo?, processor, command, event|events|result: what it records, one of the three; "event" is the result, not the trigger). An event is a name or {name, storage?, table?, external?, published?, to?}: storage {kind, name?} says the event is not saved as events but kept elsewhere: kind is free text ("table", "config", "document", "legacy table"…), name the table or file (e.g. {kind: "config", name: "pricing.json"}); every kind is drawn the same brown way and is a source of fields; table: "<name>" is the older way to say a legacy table; external says another system records it (inbound), published: true marks one of OUR events as an integration event, published to other systems (outbound, a contract: its fields are what they rely on; an external event cannot also be published) and to: ["Billing", "CRM"] names who consumes it; on a do or see step with one event, storage / table / published / to beside it are shorthand (external: true also for several). list: true on a see step makes the read model a list of rows. Marks are set once on a reused sticky. Optional per step: name, fields (e.g. "orderId: o1, size: Large, qty:number, items[]": "name: value" is an example, "name:type" a type, a value with a comma goes in quotes; when a command (or view) and its events have examples and the slice has no scenarios, a happy case is drafted from them, not confirmed (edit_slice {confirmDraft: true}), and none when the step passes scenarios; they go on its command/event or read model; "orderRef ← Order placed.orderId" (or <-) is the field orderRef, which comes from the field orderId of the sticky Order placed, already in the book: it is mapped, so it has a source; a read-model field written ?name is a query parameter: the caller asks the view with it, so it needs no event source; a command field written ^name comes from an earlier event: with no screen the caller supplies a command\'s fields and nothing asks, but a ^field is an open question until you map it ("^sauce ← Sauce made.sauce")), screenFields (on a step with a screen: the screen\'s own fields, e.g. "guests []{Guest List}, size (){Sizes}, <requestId>, email*, note?": X []{View} picks many from the view called View, X (){View} picks one, <x> is hidden (carried into the command, never shown), x* is required and x? optional; a view that isn\'t in the book is a gap), description, scenarios: [...] (Given/When/Then scenarios added to that slice in the same call, the shape add_scenarios takes). Any other key on a step is an error that lists the accepted ones: nothing is dropped silently, and nothing is added when one is wrong. Stickies with the same name are reused.',
     inputSchema: { type: 'object', properties: { chapter: S, context: { ...S, description: 'Optional: the context (system or module) to put the chapter in' }, steps: { type: 'array', items: { type: 'object' } } }, required: ['steps'] },
     run: ({ chapter, steps, ...rest }) => {
       notLiterature('steps');
@@ -1446,13 +1453,14 @@ const tools = [
       // Whatever the checks cannot foresee: a step refused partway takes the earlier ones back out (the events are put back as they were)
       const modelId = es.getCurrentModelId(), was = es.getEventStream().slice();
       let made = 0, ids;
+      const drafted = []; // feature: field-examples
       try {
         const chId = chapterId(chapter);
         if (rest.context) ccCommand.putChapterContext(chId, String(rest.context), false); // feature: chapter-context
-        ids = steps.map(s => { const id = addStep(s, chId); (s.scenarios || []).forEach(x => { addScenario(state().slices[id], x); made++; }); return id; });
+        ids = withExampleDrafts(() => steps.map(s => { const id = addStep(s, chId); (s.scenarios || []).forEach(x => { addScenario(state().slices[id], x); made++; }); return id; }), drafted); // feature: field-examples
       } catch (e) { es.replaceModelEvents(modelId, was); throw new Error(`${e.message}. Nothing was added.`.replace(/\.\. Nothing/, '. Nothing')); }
       const st = state();
-      return `Added ${ids.length} step${ids.length === 1 ? '' : 's'}${made ? ` and ${made} scenario${made === 1 ? '' : 's'}` : ''}: ${ids.map(id => nameOf(st.slices[id], st)).join(', ')}${gapNote(st, ids)}`;
+      return `Added ${ids.length} step${ids.length === 1 ? '' : 's'}${made ? ` and ${made} scenario${made === 1 ? '' : 's'}` : ''}: ${ids.map(id => nameOf(st.slices[id], st)).join(', ')}${gapNote(st, ids)}${draftNote(drafted, st) /* feature: field-examples */}`;
     } },
   { name: 'add_scenarios', edits: true,
     description: 'Add Given/When/Then scenarios to a slice (#ref, S-number or title; or path: a JSON file under the home folder, [{slice, scenarios}] or {"<slice ref>": [scenarios]}, all checked before any is added, the reply counts per slice; the reply names it and lists its scenarios now). Each: name, given [{event, values}], when {values, command?} (a Do slice; defaults to its command) or when {query} (a See slice: what the caller asks the view with, one line of free text, e.g. "name starts with a" or "name = a*"; shown as a Q step), then {event, values} | {rejected: reason: the command is refused with a reason the caller sees} | {nothing: why: accepted but changes nothing, e.g. the same call twice or an automation with nothing to do; the reason is required, one line; not with event/rejected/readModel} | {readModel?, values | rows} (a See slice: rows is a list of {field: value}, or text with a row per line, "- name: anna, place: 1"; [] means it shows nothing), mustHave (true: an acceptance criterion; otherwise a nice to have).',
@@ -1484,8 +1492,8 @@ const tools = [
       scenarios.forEach(x => addScenario(s, x));
       return `Added ${scenarios.length} scenario${scenarios.length === 1 ? '' : 's'} to ${nameOf(s)}.${gapNote(state(), [s.id])}${scenariosNow(s)}`;
     } },
-  { name: 'edit_slice', edits: true, description: 'Takes the slice by #ref, S-number or title; the reply names it (S8 <title> (#ref)) and lists its scenarios now. Rename, describe, add fields to, move to a chapter, mark refined (refined:true, needs scenarios or a waiver; any other edit clears it, and done with it), waive its scenarios (waived:true, optional waivedReason: nothing to test, so it can be refined without any and no spec is expected; only for a slice with no scenarios; waived:false lifts it), run a command slice from an automation (automation: {when: the event that starts it (on a slice that already is an automation it sets or replaces its ⚡ on trigger and nothing else changes), processor (needed to make a slice of a person an automation), view: an existing view slice with no other half as its first half, else a new one just before it}; it keeps its command, event, fields and scenarios), give it back to a person (person:true) or delete a slice (delete: true, by its #ref or exact title: an S-number is refused, numbers shift; the reply says what was deleted). Once a reply has printed a numbering change, an S-number is refused for any edit until the next full outline: use the ref or title. stopReading: "<view>" makes an automation slice stop reading a view (its title or S-number, or the read model\'s name). reads: "<view>" makes the slice\'s processor read an existing view (its title or S-number, or the read model\'s name; the one the "an automation reads a view" gap points at; fix_gaps also offers "Read <view>" for each view that draws the trigger event in), and says when its trigger event now reaches it through the view. stopTrigger: "<event>" takes away the link that makes an automation slice\'s processor start on that event (the outline shows it as "⚡ on <event>"); the event stays. remove: ["<sticky name>", …] takes those stickies (events, a screen, an extra read model) off this slice in one step, the same as removing a sticky from a slice on the board; they stay in the book and on other slices (remove_sticky deletes one nobody uses). Refused, nothing changed, for a name not on the slice (the reply lists what is) and for the slice\'s only command or only read model. add: ["<event name>" | {name, storage?, external?, published?, to?}, …] puts events on this slice (reusing an existing event of that name, else a new one), the same as adding an event sticky on the board: on a change or automation slice they go after the command, on a view slice they are the events it reads; refused, nothing changed, for an unknown shape; the reply lists the slice\'s stickies now (use it to give an existing slice an event instead of deleting and re-adding it).',
-    inputSchema: { type: 'object', properties: { slice: S, name: S, description: S, fields: S, chapter: S, refined: { type: 'boolean' }, waived: { type: 'boolean' }, waivedReason: S, ready: { type: 'boolean', description: 'Older name for refined' }, delete: { type: 'boolean' },
+  { name: 'edit_slice', edits: true, description: 'Takes the slice by #ref, S-number or title; the reply names it (S8 <title> (#ref)) and lists its scenarios now. Rename, describe, add fields to, move to a chapter, mark refined (refined:true, needs scenarios or a waiver; any other edit clears it, and done with it), confirm the scenario drafted from field examples (confirmDraft: true), waive its scenarios (waived:true, optional waivedReason: nothing to test, so it can be refined without any and no spec is expected; only for a slice with no scenarios; waived:false lifts it), run a command slice from an automation (automation: {when: the event that starts it (on a slice that already is an automation it sets or replaces its ⚡ on trigger and nothing else changes), processor (needed to make a slice of a person an automation), view: an existing view slice with no other half as its first half, else a new one just before it}; it keeps its command, event, fields and scenarios), give it back to a person (person:true) or delete a slice (delete: true, by its #ref or exact title: an S-number is refused, numbers shift; the reply says what was deleted). Once a reply has printed a numbering change, an S-number is refused for any edit until the next full outline: use the ref or title. stopReading: "<view>" makes an automation slice stop reading a view (its title or S-number, or the read model\'s name). reads: "<view>" makes the slice\'s processor read an existing view (its title or S-number, or the read model\'s name; the one the "an automation reads a view" gap points at; fix_gaps also offers "Read <view>" for each view that draws the trigger event in), and says when its trigger event now reaches it through the view. stopTrigger: "<event>" takes away the link that makes an automation slice\'s processor start on that event (the outline shows it as "⚡ on <event>"); the event stays. remove: ["<sticky name>", …] takes those stickies (events, a screen, an extra read model) off this slice in one step, the same as removing a sticky from a slice on the board; they stay in the book and on other slices (remove_sticky deletes one nobody uses). Refused, nothing changed, for a name not on the slice (the reply lists what is) and for the slice\'s only command or only read model. add: ["<event name>" | {name, storage?, external?, published?, to?}, …] puts events on this slice (reusing an existing event of that name, else a new one), the same as adding an event sticky on the board: on a change or automation slice they go after the command, on a view slice they are the events it reads; refused, nothing changed, for an unknown shape; the reply lists the slice\'s stickies now (use it to give an existing slice an event instead of deleting and re-adding it).',
+    inputSchema: { type: 'object', properties: { slice: S, name: S, description: S, fields: S, chapter: S, refined: { type: 'boolean' }, waived: { type: 'boolean' }, waivedReason: S, confirmDraft: { type: 'boolean' }, ready: { type: 'boolean', description: 'Older name for refined' }, delete: { type: 'boolean' },
       automation: { type: 'object', properties: { when: S, processor: S, view: S }, required: ['when'] }, person: { type: 'boolean' },
       stopReading: { ...S, description: 'An automation slice stops reading a view: its title or S-number (or the read model\'s name)' },
       reads: { ...S, description: 'An automation slice\'s processor reads this existing view: its title or S-number (or the read model\'s name)' },
@@ -1493,7 +1501,7 @@ const tools = [
       alternateOf: { type: ['string', 'null'], description: 'Point this alternate at the slice it is an alternate of (title, S-number or #ref; same chapter), or null to make it a plain slice' }, // feature: clone-slice
       add: { type: 'array', items: { type: ['string', 'object'] }, description: 'Events to put on this slice: a name (an existing event of that name is reused, else a new one) or {name, storage?, external?, published?, to?}; on a change or automation slice they go after the command, on a view slice they are the events it reads. Refused, nothing changed, for an unknown shape' },
       remove: { type: 'array', items: S, description: 'Names of stickies to take off this slice (they stay in the book and on other slices); refused for the slice\'s only command or read model' } }, required: ['slice'] },
-    run: ({ slice, name, description, fields, chapter, refined, ready, waived, waivedReason, delete: del, automation, person, stopReading, stopTrigger, reads, remove, add, alternateOf }) => { // feature: clone-slice
+    run: ({ slice, name, description, fields, chapter, refined, ready, waived, waivedReason, delete: del, automation, person, stopReading, stopTrigger, reads, remove, add, alternateOf, confirmDraft: confirm }) => { // feature: clone-slice
       if (refined === undefined) refined = ready;
       const s = findSlice(slice, state(), { destructive: !!del });
       if (del) { const was = nameOf(s); c.deleteSlice(s.id); return `Deleted ${was}.`; }
@@ -1572,13 +1580,19 @@ const tools = [
         }
         [...new Set(hits)].forEach(el => c.removeFromSlice(s.id, el.id));
       }
-      if (addSpecs) addEvents(s.id, addSpecs);
+      const drafted = []; // feature: field-examples
+      if (addSpecs) withExampleDrafts(() => addEvents(s.id, addSpecs), drafted); // feature: field-examples
       if (person === true) { const why = auto.runSliceByPerson({ sliceId: s.id }); if (why) throw new Error(why); }
       if (name) c.nameSlice(s.id, name);
       if (description !== undefined) c.describeSlice(s.id, description);
-      if (fields) addFields(s.id, fields);
+      if (fields) withExampleDrafts(() => addFields(s.id, fields), drafted); // feature: field-examples
       if (chapter) c.setSliceChapter(s.id, chapterId(chapter));
       if (alternateOf !== undefined) cloneMcp.pointAlternate({ slice: s, alternateOf, findSlice, state }); // feature: clone-slice
+      if (confirm) { // feature: field-examples
+        const drafts = pr.getDraftScenarios(s.id, state()); // feature: field-examples
+        if (!drafts.length) throw new Error(`${pr.sliceTitle(s, state())} has no draft scenario to confirm`); // feature: field-examples
+        drafts.forEach(x => confirmDraft(x.id)); // feature: field-examples
+      } // feature: field-examples
       // Waiving is an edit too (it takes refined back), so before refined below
       const by = lib.agentName(null, process.env);
       if (waived === true) { const refused = c.waiveScenarios({ sliceId: s.id, reason: waivedReason || '', by }); if (refused) throw new Error(`${pr.sliceTitle(s, state())} can't be waived: ${refused}`); }
@@ -1587,7 +1601,7 @@ const tools = [
       if (refined === false) c.clearSliceRefined(s.id);
       if (refined === true) { const refused = c.markSliceRefined(s.id); if (refused) throw new Error(`${pr.sliceTitle(s, state())} can't be marked refined: ${refused}`); }
       const stickiesNow = addSpecs ? `\nStickies now: ${state().slices[s.id].elements.map(id => state().elements[id]).filter(Boolean).map(e => `${e.name} (${e.type})`).join(', ')}` : '';
-      return `Updated ${nameOf(state().slices[s.id])}.${scenariosNow(state().slices[s.id])}${readsNote}${stickiesNow}`;
+      return `Updated ${nameOf(state().slices[s.id])}.${scenariosNow(state().slices[s.id])}${readsNote}${stickiesNow}${draftNote(drafted) /* feature: field-examples */}`;
     } },
   { name: 'fix_gaps', description: 'The information completeness gaps of the open model (a slice, a chapter, or the whole book), each with its why and its one-tap fixes, every fix named by an id for apply_fix: add a field to the sticky it comes from, put a command\'s field on its screen (screenfield|<screen>|<field>), hide it there (screenhidden|<screen>|<field>: the page carries it) or mark it generated by the system (generated|<command>|<field>; the likeliest of the three is listed first), draw an event into a slice, read an existing view (an automation: readview|<processor>|<read model>, instead of waking on its trigger event), set it by the system, remove it, map a field from another sticky\'s field (map|<sticky>|<field>: say which with map|<sticky>|<field>|<from sticky>|<from field>, or use map_field), or tidy field names with notes in them (pages[] (pageId, finishedAt) split on its commas; "name = how"; "name (optional)"), keeping the names and moving the notes onto them, or split a slice that shows alternate outcomes ("A and B look like alternate outcomes": splitendings|<slice>, "Split into endings", the same as split_endings), or merge two stickies of one type and one name ("Two stickies are both called X": merge|<keeper>|<twin>, "Merge them": the keeper takes the place of the twin everywhere, gains its fields, and the twin goes; one undo). The same list the person sees when they tap the count in the app. Slices that are ☑ Refined are listed but apply_fix will not change them.',
     inputSchema: { type: 'object', properties: { slice: S, chapter: S }, required: [] },
@@ -1621,7 +1635,7 @@ const tools = [
       if (chapter !== undefined && kind === undefined) throw new Error('chapter goes with kind');
       if (fix !== undefined) {
         const label = fixl.fixList(state(), { all: true }).groups.flatMap(g => g.rows).flatMap(r => r.fixes).find(f => f.id === fix)?.label || fix;
-        const why = fixc.applyFix(fix, { how, agent: true });
+        const why = withExampleDrafts(() => fixc.applyFix(fix, { how, agent: true })); // feature: field-examples
         if (why) throw new Error(`Not done: ${why}`);
         const st = state();
         return `Done: ${label.replace(/…$/, '')}${how && fix.startsWith('system|') ? ` (${how})` : ''}${gapNote(st, st.sliceOrder) || '\nNo open questions left.'}`;
@@ -1664,7 +1678,7 @@ const tools = [
       }
       const done = {}, skipped = [];
       ids.forEach(id => {   // one turn of the event loop: the edits share a batch, so one undo takes them all back
-        const why = fixc.applyFix(id, { how, agent: true });
+        const why = withExampleDrafts(() => fixc.applyFix(id, { how, agent: true })); // feature: field-examples
         if (why) skipped.push(`${id}: ${why}`);
         else done[open.get(id).kind] = (done[open.get(id).kind] || 0) + 1;
       });
@@ -1680,7 +1694,7 @@ const tools = [
       const st = state();
       const el = stickyNamed(sticky, field, slice, st);
       if (unmap) {
-        const why = fixc.applyFix(`unmap|${el.id}|${field}`, { agent: true });
+        const why = withExampleDrafts(() => fixc.applyFix(`unmap|${el.id}|${field}`, { agent: true })); // feature: field-examples
         if (why) throw new Error(`Not done: ${why}`);
         return `${el.name}.${field} no longer comes from another field${gapNote(state(), state().sliceOrder)}`;
       }
@@ -1694,13 +1708,13 @@ const tools = [
       if (!asField && (!at || events.length)) {
         if (!events.length) throw new Error(`"${from}" is not "Sticky.field" and no event is called that: a whole source is an event`);
         if (events.length > 1) throw new Error(`${events.length} events are called "${wholeName}": rename one`);
-        const why = fixc.applyFix(`${verb}|${el.id}|${field}|${events[0].id}|${items && verb === 'map' ? '@event+items' : '@event'}`, { agent: true });
+        const why = withExampleDrafts(() => fixc.applyFix(`${verb}|${el.id}|${field}|${events[0].id}|${items && verb === 'map' ? '@event+items' : '@event'}`, { agent: true })); // feature: field-examples
         if (why) throw new Error(`Not done: ${why}`);
         const now = state(), m = mappingOf(now, now.elements[el.id], field);
         return `${el.name}.${propOf(now.elements[el.id], field).name} ← ${m ? m.sources.map(x => x.text).join(', ') : 'nothing'}${items ? ' (with the event\'s fields as item fields)' : ''}${gapNote(now, now.sliceOrder)}`;
       }
       const source = stickyNamed(at.sticky, at.field, null, st);
-      const why = fixc.applyFix(`${verb}|${el.id}|${field}|${source.id}|${at.field}`, { agent: true });
+      const why = withExampleDrafts(() => fixc.applyFix(`${verb}|${el.id}|${field}|${source.id}|${at.field}`, { agent: true })); // feature: field-examples
       if (why) throw new Error(`Not done: ${why}`);
       const now = state();
       const mp = mappingOf(now, now.elements[el.id], field);
@@ -1715,7 +1729,7 @@ const tools = [
       if (!trace) throw new Error(`${el.name} is not on the board, so there is no path to follow`);
       return `${trace.field}: ${trace.steps.map(s => `${s.sticky}${s.whole ? ' (whole event)' : `.${s.field}`}${s.renamedFrom ? ` (was ${s.renamedFrom})` : ''}${s.gap ? ' ⚠' : ''}`).join(' ▸ ')}`;
     } },
-  { name: 'set_fields', edits: true, description: 'Give one sticky of a slice (its command, event, read model, screen or automation, by name) exactly these fields: missing ones added, unlisted ones removed, types updated. On a command, ^sauce marks a field as coming from an earlier event (an open question until something maps it; left unmarked, a command with no screen has its fields supplied by the caller and nothing asks); on a read model, ?name marks a query parameter. A screen\'s list may carry its marks too ("guests []{Guest List}", "<requestId>", "email*", "![photoUrl]" for an image URL). The sticky is shared, so every slice it is on changes with it. When two stickies on the slice share the name (a read model and a screen both called "My ledger"), give kind: command, event, view, screen or automation; without it the call is refused and lists the kinds found.',
+  { name: 'set_fields', edits: true, description: 'Give one sticky of a slice (its command, event, read model, screen or automation, by name) exactly these fields: missing ones added, unlisted ones removed, types updated. "size: Large" gives the field an example ("size:number" a type); a name written alone keeps the example it has. On a command, ^sauce marks a field as coming from an earlier event (an open question until something maps it; left unmarked, a command with no screen has its fields supplied by the caller and nothing asks); on a read model, ?name marks a query parameter. A screen\'s list may carry its marks too ("guests []{Guest List}", "<requestId>", "email*", "![photoUrl]" for an image URL). The sticky is shared, so every slice it is on changes with it. When two stickies on the slice share the name (a read model and a screen both called "My ledger"), give kind: command, event, view, screen or automation; without it the call is refused and lists the kinds found.',
     inputSchema: { type: 'object', properties: { slice: S, sticky: S, fields: S, kind: KIND }, required: ['slice', 'sticky', 'fields'] },
     run: ({ slice, sticky, fields, kind }) => {
       const s = findSlice(slice), st = state();
@@ -1723,8 +1737,9 @@ const tools = [
       const el = pickByKind(own, sticky, kind, `${pr.sliceTitle(s, st)} has no command, event, view, screen or automation "${sticky}" (it has: ${own.map(e => `${e.name} (${kindName(e.type)})`).join(', ') || 'none'})`);
       let n;
       if (el.type === 'screen') { n = ssc.replaceScreenFieldsFromText(el.id, fields); if (typeof n === 'string') throw new Error(n); }
-      else n = ol.setElementProperties(el.id, fields);
-      return `${el.name}${props(state().elements[el.id]) || ' (no fields)'}${n ? '' : ' (unchanged)'}`;
+      const drafted = []; // feature: field-examples
+      if (el.type !== 'screen') n = withExampleDrafts(() => ol.setElementProperties(el.id, fields), drafted); // feature: field-examples
+      return `${el.name}${props(state().elements[el.id]) || ' (no fields)'}${n ? '' : ' (unchanged)'}${draftNote(drafted) /* feature: field-examples */}`;
     } },
   { name: 'mark_event', edits: true, description: 'Change an event sticky\'s marks in place (the ⋮ menu of the app): external (true = another system\'s event, false clears it), published (false stops publishing; true or {to: "Finance"} / {to: ["Billing", "CRM"]} makes it an integration event for those systems) and storage (null makes it a plain event again; {kind: "table", name: "dbo.Sales"} says it is kept elsewhere: kind is free text such as table, config, document, "legacy table"). Give any of them, all in one call (one undo step). event is the name (slice narrows it down when two stickies share it; kind: event|command|view|screen|automation picks among stickies of different kinds sharing the name; without it such a name is refused). Refused, changing nothing: a sticky that is not an event (a command has no marks), external together with published (an external event is another system\'s, an integration event is ours; clear one in the same call to switch), a bad storage. Says "(unchanged)" when nothing would change. Shared stickies change on every slice they are on; the outline shows the marks. Never changes a slice that is ☑ Refined.',
     inputSchema: { type: 'object', properties: { event: S, slice: S, kind: KIND, external: { type: 'boolean' }, published: { description: 'false, true, or {to: "who" | ["who", ...]}' }, storage: { description: 'null, or {kind, name?}' } }, required: ['event'] },
@@ -1805,7 +1820,7 @@ const tools = [
     inputSchema: { type: 'object', properties: { slice: S, scenario: S }, required: ['slice', 'scenario'] },
     run: ({ slice, scenario }) => {
       const s = findSlice(slice, state(), { destructive: true }), st = state();
-      const scns = pr.getScenariosForSlice(s.id, st);
+      const scns = pr.getScenariosShown(s.id, st); // feature: field-examples
       const hit = scns.find(x => (x.name || '').trim().toLowerCase() === scenario.trim().toLowerCase());
       if (!hit) throw new Error(`${pr.sliceTitle(s, st)} has no scenario "${scenario}" (it has: ${scns.map(x => x.name).join('; ') || 'none'})`);
       sc.deleteScenario(hit.id, s.id);
@@ -2119,7 +2134,7 @@ async function handle(msg) {
   const { id, method, params } = msg;
   if (method === 'initialize') {
     return reply(id, { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} },
-      serverInfo: { name: 'eventpad', version: '0.55.0' },
+      serverInfo: { name: 'eventpad', version: '0.56.0' },
       instructions: 'Start: call introduce {model} first (the person sees who is working). Then outline to read the model, add_steps / add_scenarios to build it, keep_model to hand it over (send the ?book= link it gives). share_link makes a copy for people outside the library. Full rules for any tool: introduce {model, topic: "<tool>"}.' });
   }
   if (method === 'ping') return reply(id, {});

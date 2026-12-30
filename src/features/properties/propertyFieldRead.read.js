@@ -11,7 +11,7 @@ export function propertyFieldRead(book, elementId, propertyId) {
   const p = el?.properties.find(x => x.id === propertyId);
   if (!p) return null;
   const type = p.type || 'string';
-  return { id: p.id, name: p.name, type, itemsText: (p.items || []).join(', '), generated: !!p.generated,
+  return { id: p.id, name: p.name, type, ...(p.example ? { example: p.example } : {}), itemsText: (p.items || []).join(', '), generated: !!p.generated,
     query: isQueryField(el, p.name), earlier: isEarlierField(el, p.name),   // feature: earlier-fields
     system: el.setBySystem?.[fieldKey(p.name)]?.how || null,
     from: mappingOf(book, el, p.name)?.from || null };

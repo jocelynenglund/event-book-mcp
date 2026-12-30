@@ -17,7 +17,7 @@ Each step asks only about itself; `next` is the first step not done, with a shor
 | 6 Own | the chapter has a context (who owns it), or it holds events and every one is marked external |
 | 7 Specify | it has slices and every command and view slice has a scenario or is waived ("No scenario needed") |
 
-The Outline's ladder (`reached: scenarios …`, the Outline-goals feature) is a different thing (described, criteria, events … refined, built) and stays as it is, MCP included.
+The Outline shows this one step strip per chapter (the second bar the Outline once drew is gone).
 
 ## Where it shows
 

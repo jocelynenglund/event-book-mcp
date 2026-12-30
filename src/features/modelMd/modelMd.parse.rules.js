@@ -12,6 +12,8 @@
 import { attachMdDescription } from '../stickyDescriptions/stickyDescriptions.format.js'; // feature: sticky-descriptions
 import { splitMdContext } from '../chapterContext/chapterContext.rules.js'; // feature: chapter-context
 
+import { typeWord } from '../../core/constants.js';
+
 const MARKS = { '🟦': 'command', '🟧': 'event', '🟨': 'external', '🟫': 'stored', '🟩': 'view', '⏹': 'screen', '⚙': 'processor', '⏰': 'time' };
 const STICKY_LINE = /^(🟦|🟧|🟨|🟫|🟩|⏹|⚙|⏰)\uFE0F?\s*(.*)$/u;
 const TEST_LINE = /^(★\s*)?(Given|When|Then|Reply|At)\s*:\s*(.*)$/i;
@@ -68,6 +70,13 @@ export function args(text) {
 // What a sticky's brackets list: "chore, stars: number, open: added minus claimed, via?" → [{ name, type?, how?, optional? }]
 export function fieldList(text) {
   return splitTop(text).map(entry => {
+    // "size = Large", "price: money = 12.50": an example of the field
+    const ex = entry.match(/^([^:="]+?)\s*(?::\s*([A-Za-z]+)\s*)?=\s*(.*)$/s);
+    const type = ex?.[2] ? TYPES[ex[2].toLowerCase()] || typeWord(ex[2]) : null;
+    if (ex && ex[3].trim() && (!ex[2] || type)) {
+      const optional = /\?$/.test(ex[1].trim()), name = ex[1].trim().replace(/\?$/, '').trim();
+      return name ? { name, ...(optional ? { optional } : {}), ...(type ? { type } : {}), example: value(ex[3]), ...(/^"/.test(ex[3].trim()) ? { quoted: true } : {}) } : null;
+    }
     const at = entry.indexOf(':');
     const head = (at < 0 ? entry : entry.slice(0, at)).trim();
     const tail = at < 0 ? '' : entry.slice(at + 1).trim();
@@ -76,7 +85,8 @@ export function fieldList(text) {
     if (!name) return null;
     const f = { name };
     if (optional) f.optional = true;
-    if (tail) { if (TYPES[tail.toLowerCase()]) f.type = TYPES[tail.toLowerCase()]; else f.how = tail; }
+    const said = TYPES[tail.toLowerCase()] || typeWord(tail);
+    if (tail) { if (said) f.type = said; else f.how = tail; }
     return f;
   }).filter(Boolean);
 }

@@ -13,12 +13,14 @@
 //   Reply / At / free text / extras → the slice's note ("Reply (name): …"), never lost
 // ===========================================
 
+import { fieldSuffix, exampleType } from '../../core/constants.js';
 import { describedInParsed } from '../stickyDescriptions/stickyDescriptions.format.js'; // feature: sticky-descriptions
 
 const DEFAULT_NOTHING = 'accepted, changes nothing';
 export const STORED = 'stored elsewhere';
 
-const fieldText = f => `${f.name}${f.type === 'array' ? '[]' : f.type && f.type !== 'string' ? `:${f.type}` : ''}`;
+const fieldText = f => f.example !== undefined ? `${f.name}${fieldSuffix({ type: f.type || (f.quoted ? 'string' : exampleType(f.example)), example: f.example })}`
+  : `${f.name}${f.type === 'array' ? '[]' : f.type && f.type !== 'string' ? `:${f.type}` : ''}`;
 const withFields = (name, fields, screen = false) => ({ name, fields: (fields || []).map(f => (screen && f.optional ? `${f.name}?` : fieldText(f))) });   // feature: screen-select (a screen's note? is optional)
 const eventSpec = e => ({ name: e.name, ...(e.mark === 'external' ? { external: true } : {}), ...(e.mark === 'stored' ? { storage: { kind: STORED } } : {}) });
 const quote = v => (/[\s,:(){}"]/.test(v) && !/^[\[{]/.test(v) ? `"${v.replace(/"/g, '\\"')}"` : v);

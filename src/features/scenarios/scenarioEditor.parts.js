@@ -44,7 +44,7 @@ export function valueInputRow(field) {
                data-prefix="${field.prefix}"
                data-element-id="${field.elementId}"
                data-prop-name="${escapeHtml(field.name)}"
-               placeholder="${escapeHtml(`${field.name} (${field.type})`)}"
+               placeholder="${escapeHtml(field.suggest || `${field.name} (${field.type})`)}"
                value="${shown}">
       </div>
     `;

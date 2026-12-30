@@ -8,7 +8,7 @@ import { exportModelMd } from './modelMd.command.js';
 export const FORMAT_PAGE = 'adventvibes.itsybit.se/event-model.md';
 
 export const pasteForm = () => ({
-  hint: `A model.md in the plain-text event model notation (${FORMAT_PAGE}): ## chapters with slices, 🟦 🟧 🟩 lines and Given / When / Then tests. It becomes a new book; lines it can't read are kept as notes.`,
+  hint: `A file (an Event Book model, a plan, a test export, a Markdown draft or a model.md), or a model.md pasted below: the plain-text event model notation (${FORMAT_PAGE}), with ## chapters, 🟦 🟧 🟩 lines and Given / When / Then tests.`,
   placeholder: '# My model\n\n## Chores\n\n```\nAddChore\n 🟦 AddChore(chore, stars)\n 🟧 ChoreAdded(chore, stars)\n When: AddChore(chore:dishes, stars:2)\n Then: ChoreAdded(chore:dishes, stars:2)\n```'
 });
 

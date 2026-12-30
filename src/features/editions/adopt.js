@@ -24,7 +24,7 @@ export function adoptBuiltContent(planSliceId, builtState, builtSliceId) {
   const from = builtState.slices[builtSliceId];
   if (!slice || !from) return;
 
-  const scenarios = Object.values(builtState.scenarios).filter(sc => sc.sliceId === builtSliceId);
+  const scenarios = Object.values(builtState.scenarios).filter(sc => sc.sliceId === builtSliceId && !sc.draft); // feature: field-examples
   const ids = new Set(from.elements);
   scenarios.forEach(sc => {
     (sc.given || []).forEach(g => ids.add(g.elementId));
@@ -52,7 +52,7 @@ export function adoptBuiltContent(planSliceId, builtState, builtSliceId) {
     const have = new Set((same?.properties || []).map(p => p.name.toLowerCase()));
     (el.properties || []).filter(p => !have.has(p.name.toLowerCase())).forEach(p => {
       const propertyId = fresh('prop');
-      appendEvent(T.PropertyAdded, { elementId: id, propertyId, name: p.name, propertyType: p.type || 'string', ...(p.items ? { items: p.items } : {}) });
+      appendEvent(T.PropertyAdded, { elementId: id, propertyId, name: p.name, propertyType: p.type || 'string', ...(p.items ? { items: p.items } : {}), ...(p.example ? { example: p.example } : {}) });
       if (p.generated) appendEvent(T.PropertyGeneratedSet, { elementId: id, propertyId, generated: true });
       if (el.setBySystem?.[fieldKey(p.name)]) appendEvent(T.FieldSetBySystem, { elementId: id, field: p.name, how: el.setBySystem[fieldKey(p.name)].how });
       if (isQueryField(el, p.name)) appendEvent(T.FieldMarkedQuery, { elementId: id, field: p.name });
@@ -70,7 +70,7 @@ export function adoptBuiltContent(planSliceId, builtState, builtSliceId) {
   }));
 
   // The planned slice's own scenarios and stickies go; the built slice's come in
-  Object.values(plan.scenarios).filter(sc => sc.sliceId === planSliceId)
+  Object.values(plan.scenarios).filter(sc => sc.sliceId === planSliceId && !sc.draft) /* feature: field-examples */
     .forEach(sc => appendEvent(T.ScenarioDeleted, { scenarioId: sc.id }));
   const keep = new Set(from.elements.map(id => map[id]));
   slice.elements.filter(id => !keep.has(id)).forEach(id => appendEvent(T.SliceElementRemoved, { sliceId: planSliceId, elementId: id }));

@@ -6,6 +6,7 @@
 // A root carries data-component and data-key; the controls inside belong to it.
 // ===========================================
 
+import { draftStrip } from '../fieldExamples/fieldExamples.parts.js'; // feature: field-examples
 import { pendingMark } from '../scenarios/view.js';
 import { waivedMark } from '../scenarioWaiver/view.js';
 import { usageLineHtml, usageChipHtml } from '../usage/view.js';
@@ -140,6 +141,7 @@ export function slicePageScenario(scn) {
       <button class="sp-scn-head" data-slice-page="scenario" data-scenario="${scn.id}">
         <span class="sp-scn-name">${scn.mustHave ? '<span class="must-star" title="Must have">★</span> ' : ''}${escapeHtml(scn.name)}${pendingMark({ pending: scn.pending })}</span><span class="sp-edit">Edit</span>
       </button>
+      ${draftStrip(scn.draft)} <!-- feature: field-examples -->
       ${src}
       ${step('Given', given)}
       ${scn.query ? step('Q', `<div class="sp-query">${escapeHtml(scn.query)}</div>`) : ''}

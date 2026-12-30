@@ -19,6 +19,7 @@ export function propertyRow(row) {
   return `
         <button class="pr-row ${row.active ? 'active' : ''}" data-component="Property row" data-key="${row.id}" data-prop-action="edit" data-prop="${row.id}">
           <span class="pr-name">${escapeHtml(row.label)}${row.generated ? ' <span class="pr-generated" title="Generated: never copied">⚙ generated</span>' : ''}</span>
+          ${row.example ? `<span class="pr-example">${escapeHtml(row.example)}</span>` : ''}
           <span class="pr-type">${escapeHtml(row.type)}</span>
           <span class="pr-edit" aria-hidden="true">✎</span>
         </button>`;
@@ -33,6 +34,10 @@ export function propertyEditor(form) {
       <input type="text" class="sheet-input" id="prEditName" value="${escapeHtml(form.name)}" autocapitalize="off" autocorrect="off" spellcheck="false">
       ${typeSelect('prEditType', form.type)}
     </div>
+    ${form.isArray ? '' : `<div class="pr-items">
+      <label for="prEditExample">Example</label>
+      <input type="text" class="sheet-input" id="prEditExample" value="${escapeHtml(form.example || '')}" placeholder="optional: Large, 110, 2027-05-01" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>`}
     <div class="pr-items" id="prItemsRow" ${form.isArray ? '' : 'hidden'}>
       <label for="prEditItems">Each item has</label>
       <input type="text" class="sheet-input" id="prEditItems" value="${escapeHtml(form.itemsText)}" placeholder="optional: stuffId, name, price" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -76,6 +81,7 @@ export function propertyEditor(form) {
 // The property being read, in a book that can't be changed here: what it is and where it comes from, and ⤳ Trace
 export function propertyFieldReader(v) {
   const facts = [
+    v.example ? `<li>Example: <b>${escapeHtml(v.example)}</b></li>` : '',
     v.itemsText ? `<li>Each item has <b>${escapeHtml(v.itemsText)}</b></li>` : '',
     v.generated ? '<li>Generated: made by the system, never copied</li>' : '',
     v.system ? `<li>Set by the system: ${escapeHtml(v.system)}</li>` : '',
@@ -93,17 +99,17 @@ export function propertyFieldReader(v) {
     </div>`;
 }
 
-// The box that adds several properties at once ("orderId, drink, size:number"); adding = { type }
+// The box that adds several properties at once ("orderId: o1, size: Large, qty:number"); adding = { type }
 export function propertyAdder(adding) {
   return `
     <div data-component="Property adder" data-key="add">
     <div class="bd-sheet-label">Add properties</div>
     <div class="pr-form">
-      <input type="text" class="sheet-input" id="prAddInput" placeholder="orderId, drink, size:number" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <input type="text" class="sheet-input" id="prAddInput" placeholder="orderId: o1, size: Large" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
       ${typeSelect('prAddType', adding.type)}
       <button class="sheet-btn" data-prop-action="add">Add</button>
     </div>
-    <div class="pr-hint">Separate with commas · <code>name:type</code> sets a type · <code>items[]</code> is a list · <code>items[]{id, name}</code> a list of things with fields</div>
+    <div class="pr-hint">Separate with commas · <code>size: Large</code> gives an example · <code>name:type</code> sets a type · <code>items[]</code> is a list · <code>items[]{id, name}</code> a list of things with fields</div>
     </div>`;
 }
 
