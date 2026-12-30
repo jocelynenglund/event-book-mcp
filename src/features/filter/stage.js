@@ -45,7 +45,7 @@ const talkedAbout = slice => !!book && sliceComments(book, slice.id).open > 0;
 const withScenarios = new WeakMap();
 const hasScenario = slice => {
   if (!book) return false;
-  if (!withScenarios.has(book)) withScenarios.set(book, new Set(Object.values(book.scenarios || {}).map(s => s.sliceId)));
+  if (!withScenarios.has(book)) withScenarios.set(book, new Set(Object.values(book.scenarios || {}).filter(s => !s.draft /* feature: field-examples */).map(s => s.sliceId)));
   return withScenarios.get(book).has(slice.id);
 };
 export const isIn = (slice, k) => k === 'talk' ? talkedAbout(slice) : k === 'tick' ? stageOf(slice) === 'refine' && hasScenario(slice) : stageOf(slice) === k;

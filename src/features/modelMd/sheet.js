@@ -1,6 +1,6 @@
 // ===========================================
 // MODEL.MD - The sheets and the taps (feature: model-md)
-// ☰ → Import model.md (a file or pasted text) → the report; ☰ → Export… → model.md; and a .md picked in ☰ → Import…
+// ☰ → Import… (any file it takes, or a model.md pasted) → the report for a model.md; ☰ → Export… → model.md; and a .md picked there
 // that is a model.md. Draws through modelMd.parts.js from the views; the book is read here once, to hand the report its view.
 // ===========================================
 
@@ -36,12 +36,6 @@ export function openModelMdImport() {
   openBoardSheet(pasteSheet(pasteForm()), 'mmText');
 }
 
-export function modelMdPicked(input) {
-  const file = input.files[0];
-  if (!file) return;
-  file.text().then(markdown => runImport({ markdown, fileName: file.name })).catch(() => showToast("Couldn't read that file")).finally(() => { input.value = ''; });
-}
-
 // A .md picked in ☰ → Import…: a model.md becomes a book; anything else is a draft, as before. Always handles the file.
 export function modelMdFile(file, input, importDraft) {
   file.text().then(markdown => {
@@ -65,10 +59,11 @@ export function exportModelMd(notation = 'v1.1') {
 
 // Taps in the board's sheets
 export function onSheetAction(a) {
+  if (a === 'mm-file') { hideAllSheets(); document.getElementById('importFileInput').click(); return true; }   // the same picker as ever: every kind of file, several at once
   if (a !== 'mm-import') return false;
   const markdown = document.getElementById('mmText')?.value || '';
   runImport({ markdown, fileName: '' });
   return true;
 }
 
-export const modelMdActions = { openModelMdImport, modelMdPicked, exportModelMd };
+export const modelMdActions = { openImport: openModelMdImport, openModelMdImport, exportModelMd };

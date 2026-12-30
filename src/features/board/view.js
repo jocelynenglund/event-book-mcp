@@ -176,7 +176,6 @@ function renderStats(screen) {
     chips: statusChips(screen.stageSlices),
     usage: usageButton(getEventStream()),
     focus: focusToggleChip(), // feature: slice-connections
-    replay: getEventStream().length > 1 && !document.body.classList.contains('replaying'),
     snapshot: !!historyOf(getEventStream()).snapshot
   });
 }
@@ -318,7 +317,7 @@ export function renderBoard() {
   board.classList.toggle('has-chapters', layout.hasChapters);
   board.classList.toggle('has-parts', layout.hasParts);
   board.classList.toggle('gwt-open', gwtOpen);
-  renderStats(boardCounts(state, { folded: isChapterFolded }));
+  renderStats(boardCounts(state, { folded: isChapterFolded, editable: canEditCurrent() }));
 
   let html = boardLaneLabels() + boardScenariosToggle(boardScenariosLabel(), { gwtOpen }) + boardCommentsToggle(boardCommentsLabel(state));
 
@@ -391,7 +390,7 @@ export function renderBoard() {
   } else if (layout.firstRun) {
     html += `
       <div class="bd-new" style="grid-column: ${col}; grid-row: 3 / span 3">
-        <span class="bd-new-hint">Tap <b>＋</b> to add your first slice. Start with something a user <b>does</b>: that's a state change.</span>
+        <span class="bd-new-hint">Tap the pen to add your first slice. Start with something a user <b>does</b>: that's a state change.</span>
       </div>`;
     widths.push('var(--col-w)');
   } else {

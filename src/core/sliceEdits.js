@@ -11,6 +11,7 @@ export const sliceEdits = new Set([T.SliceNamed, T.SliceDescribed, T.SliceElemen
 // The slice of the scenario named in the event (as it was before it)
 export const scenarioEdits = new Set([T.ScenarioDeleted, T.ScenarioRenamed, T.ScenarioMustHaveSet, T.ScenarioMoved,
   T.GivenSet, T.WhenSet, T.ThenEventSet, T.ThenRejectionSet, T.ThenNothingSet, T.ThenReadModelSet]);
+scenarioEdits.add(T.ScenarioDraftConfirmed); // feature: field-examples
 // Every slice the sticky named in the event sits in: its fields, its name, its kind
 export const elementEdits = new Set([T.PropertyAdded, 'PropertyUpdated', T.PropertyRemoved, T.PropertyGeneratedSet,
   T.ElementRenamed, T.ElementListSet, T.ElementTodoSet, T.ElementExternalSet, T.ElementPublishedSet]);

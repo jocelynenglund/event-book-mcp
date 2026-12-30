@@ -5,7 +5,7 @@ export function propertyCopyPlan(book, sourceId, targetIds, replace) {
   const source = book.elements[sourceId];
   const targets = [...targetIds].map(id => book.elements[id]).filter(Boolean);
   if (!source || !targets.length) return null;
-  const copyable = source.properties.filter(p => !p.generated).map(p => ({ name: p.name, type: p.type || 'string', items: p.items || null }));
+  const copyable = source.properties.filter(p => !p.generated).map(p => ({ name: p.name, type: p.type || 'string', items: p.items || null, ...(p.example ? { example: p.example } : {}) }));
   return {
     names: targets.map(t => t.name), copyable,
     targets: targets.map(t => ({

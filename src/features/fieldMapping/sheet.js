@@ -12,6 +12,7 @@ import { showToast } from '../../ui/toast.js';
 import { render } from '../../ui/feed.js';
 import { isReadOnly } from '../readOnly/sheet.js';
 import { undo } from '../undo/command.js';
+import { withExampleDrafts } from '../fieldExamples/fieldExamples.command.js'; // feature: field-examples
 import { addFieldSource, mapFromWholeEvent, removeFieldSource } from './command.js';
 import { fieldMapPickerNow } from './fieldMapPicker.read.js';
 import { fieldMapPickerSheet } from './fieldMapping.parts.js';
@@ -58,16 +59,16 @@ function toggle(t) {
   const on = t.getAttribute('aria-pressed') === 'true';
   const target = { elementId: t.dataset.el, field: t.dataset.field };
   const name = t.dataset.text || (t.textContent.trim() === 'whole event' ? 'the whole event' : t.textContent.trim());
-  const why = on ? removeFieldSource({ ...target, from: sourceOf(t) })
+  const why = withExampleDrafts(() => on ? removeFieldSource({ ...target, from: sourceOf(t) }) // feature: field-examples
     // A whole event: the list may take the event's fields as its item fields too (one action, one undo)
     : t.dataset.whole ? mapFromWholeEvent({ elementId: target.elementId, field: target.field, from: t.dataset.fromEl, additive: true, items: !!document.getElementById('fmItems')?.checked })
-    : addFieldSource({ ...target, from: sourceOf(t) });
+    : addFieldSource({ ...target, from: sourceOf(t) }));
   if (why) { showToast(why); return; }
   changed(on ? `${target.field} no longer comes from ${name}` : `${target.field} comes from ${name}`);
 }
 
 function remove(t) {
-  const why = removeFieldSource({ elementId: t.dataset.el, field: t.dataset.field, from: sourceOf(t) });
+  const why = withExampleDrafts(() => removeFieldSource({ elementId: t.dataset.el, field: t.dataset.field, from: sourceOf(t) })); // feature: field-examples
   if (why) { showToast(why); return; }
   changed(`${t.dataset.field} no longer comes from ${t.getAttribute('aria-label').replace(/^Remove /, '')}`);
 }

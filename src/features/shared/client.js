@@ -28,6 +28,7 @@ export const removePerson = (modelId, email) => api('POST', `${peoplePath(modelI
 // ---------- The reviewer ----------
 
 const scenarioTypes = new Set(['ScenarioAdded', 'ScenarioDeleted', 'ScenarioRenamed', 'ScenarioMustHaveSet', 'GivenSet', 'WhenSet',
+  'ScenarioDraftConfirmed', // feature: field-examples
   'ThenEventSet', 'ThenRejectionSet', 'ThenReadModelSet', 'SliceRefinedCleared', 'SliceBuiltCleared', 'SliceReadyCleared']);
 // An editor also names slices, stickies and fields, adds a sticky to a slice and ticks Refined
 // (the server's EventTypes.Editing); not deleting, moving, chapters, the book's name or editions

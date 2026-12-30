@@ -5,6 +5,7 @@
 // no field sources, no tags, and no key that has nothing to say (absent or empty keys are left out). Docs: docs/model-json.md.
 // ===========================================
 
+import { fieldSuffix } from '../../core/constants.js';
 import { getBoardGroups, getScenariosForSlice, sliceTitle } from '../../core/projections.js';
 import { processorReads, processorTriggers } from '../board/processorReads.js';
 import { isScreenField } from '../screenSelect/screenSelect.label.js'; // feature: screen-select
@@ -19,10 +20,10 @@ export const MODEL_JSON_VERSION = 1;
 // A field as one short string: "name", "name: type", "?name" (a view's query), "name[]{a, b}" (a list), and a screen's
 // "<hidden>", "name*" (required), "name?" (optional), "name []{View}" / "name (){View}" (pick many / one from a view)
 export function fieldText(e, p) {
-  if (isScreenField(p) || (p.type === 'image' && e?.type === 'screen')) return screenFieldText(p);   // feature: screen-select
+  if (isScreenField(p) || (p.type === 'image' && e?.type === 'screen')) return screenFieldText(p) + (p.example ? fieldSuffix({ example: p.example }) : '');   // feature: screen-select
   const q = isQueryField(e, p.name) ? '?' : '';
   if (p.type === 'array') return `${q}${p.name}[]${p.items?.length ? `{${p.items.join(', ')}}` : ''}`;
-  return `${q}${p.name}${p.type && p.type !== 'string' ? `: ${p.type}` : ''}`;
+  return `${q}${p.name}${fieldSuffix(p)}`;
 }
 
 // Leave out what has nothing to say

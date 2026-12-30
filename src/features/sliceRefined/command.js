@@ -14,6 +14,7 @@
 
 import { appendEvent, setAppendRule, setEventGuard, EventTypes } from '../../core/eventStore.js';
 import { projectState, getScenariosForSlice } from '../../core/projections.js';
+import { getDraftScenarios } from '../../core/projections.js'; // feature: field-examples
 import { isSliceEdit, editedSlices } from '../../core/sliceEdits.js';
 import { shippedRefusal } from '../buildVersions/rules.js';
 import { isLiterature, sentencesOf } from '../literature/rules.js';
@@ -31,6 +32,7 @@ export function markSliceRefined(sliceId) {
     return null;
   }
   // Its content: scenarios (an app), or paragraphs (an article's point); or none needed (waived)
+  if (!slice.waived && !getScenariosForSlice(sliceId, state).length && getDraftScenarios(sliceId, state).length) return 'Check the drafted scenario first: tap Looks right, or write your own'; // feature: field-examples
   if (!slice.waived && !getScenariosForSlice(sliceId, state).length && !Object.values(state.paragraphs || {}).some(p => p.sliceId === sliceId)) return 'Write its scenarios (or, in an article, its paragraph) first, or if it needs none, waive them from ⋮';
   appendEvent(EventTypes.SliceMarkedRefined, { sliceId });
   return null;

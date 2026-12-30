@@ -5,7 +5,7 @@
 // open: its row is opened in the document (a device's own setting). traced: it is on the path of the field being traced.
 // ===========================================
 
-import { getScenariosForSlice, sliceTitle, sliceRef, refinedState } from '../../core/projections.js';
+import { getScenariosForSlice, sliceTitle, sliceRef, refinedState, getDraftScenarios } from '../../core/projections.js'; // feature: field-examples
 import { sliceActor } from '../board/command.js';
 import { gapCount } from '../fieldSources/rules.js';
 import { sliceComments } from '../comments/read.js';
@@ -25,7 +25,7 @@ export function outlineDeskRow(state, slice, { open = false, trace = null } = {}
     kind: sliceActor(slice, state) === 'processor' ? 'auto' : KINDS[slice.type] || 'do',
     refined: !!refinedState(state, slice.id)?.refined,
     summary: must ? `${plural(must, 'must have', 'must haves')}${nice ? ` · ${nice} nice` : ''}` : '',
-    scenarios: scenarios.length ? plural(scenarios.length, 'scenario', 'scenarios') : 'no scenarios',
+    scenarios: scenarios.length ? plural(scenarios.length, 'scenario', 'scenarios') : getDraftScenarios(slice.id, state).length ? 'check the draft' /* feature: field-examples */ : 'no scenarios',
     gaps: gaps ? plural(gaps, 'open question', 'open questions') : '',
     stage: sliceStage(state, slice.id), // feature: slice-stage
     comments: sliceComments(state, slice.id).open

@@ -28,6 +28,7 @@ import { copyForAgentMenuOption } from './features/copyForAgent/copyForAgentMenu
 import { copyForAgentOption } from './features/copyForAgent/copyForAgent.parts.js'; // feature: copy-for-agent
 import { initSliceConnections } from './features/sliceConnections/sliceConnections.focus.js'; // feature: slice-connections
 import { initSliceStage, onStageTap } from './features/sliceStage/sliceStage.sheet.js'; // feature: slice-stage
+import { initFieldExamples } from './features/fieldExamples/wire.js'; // feature: field-examples
 import { initFactGaps, onFactGapTap } from './features/factGaps/factGaps.sheet.js'; // feature: fact-gaps
 import { initWorkItemLinks, onWorkLinkTap } from './features/workItemLinks/workItemLinks.sheet.js'; // feature: work-item-links
 import { initChapterContext, onChapterContextTap } from './features/chapterContext/chapterContext.sheet.js'; // feature: chapter-context
@@ -244,6 +245,7 @@ window.EventPad = {
   exportModel,
   exportForEventmodelers,
   importModel,
+  openImport: () => document.getElementById('importFileInput').click(),
   
   // feed
   
@@ -450,6 +452,7 @@ async function init() {
   initCopyForAgent(); // feature: copy-for-agent
   initSliceConnections(); // feature: slice-connections
   initSliceStage(); // feature: slice-stage
+  initFieldExamples({ render: renderFeed, toast: toastTitle }); // feature: field-examples
   document.addEventListener('click', onStageTap, true); // feature: slice-stage
   initWorkItemLinks(); // feature: work-item-links
   initFactGaps(); // feature: fact-gaps
@@ -507,9 +510,10 @@ async function init() {
   try { if (localStorage.getItem(HIDE_KEY) === '1') document.body.classList.add('header-hidden'); } catch (e) { /* storage blocked */ }
   document.getElementById('hideHeaderBtn').addEventListener('click', () => hideHeader(true));
   document.getElementById('headerStrip').addEventListener('click', () => hideHeader(false));
-  // The book's name in the bottom bar: its ⋮ (name, description, …), or naming an untitled book
+  // The book's name in the bottom bar: its ⋮ (name, description, …), or, while it reads "Name this book", the name itself
   document.addEventListener('click', e => {
     if (!e.target.closest('[data-book-title]')) return;
+    if (!projectState().modelName && !isReadOnly() && getView() !== 'library') { openModelNameSheet(); return; }
     const more = document.getElementById('titleMore');
     (more && !more.hidden ? more : document.getElementById('modelTitle')).click();
   });
@@ -539,6 +543,7 @@ async function init() {
     titleMore.hidden = document.body.classList.contains('library-mode') || !!reviewOf(id) || !!sharedOf(id);
     // The eventPAD mark above a book's title: tap it to close the book (not where a back link shows)
     homeBtn.hidden = document.body.classList.contains('library-mode') || !document.querySelector('.header h1')?.hidden;
+    document.getElementById('bookshelvesItem').hidden = !homeBtn.hidden;   // ☰ → Bookshelves only where that button is not shown (a slice page, a compare)
   });
   titleMore.addEventListener('click', openTitleMenu);
   document.getElementById('boardSheetContent').addEventListener('click', exportSheetTap);

@@ -25,7 +25,7 @@ export function welcomePage() {
     },
     writer: {
       title: "A frustrated writer's notebook",
-      html: "I'm a frustrated writer who ended up modeling software on the train. Writers argue about whether they're <b>plotters</b>, who outline the story first, or <b>pantsers</b>, who write by the seat of their pants and find it as they go. Modeling works the same way, so Event Book asks which you are: 📋 plotters start in the outline, 🌀 pantsers straight on the board. Either way your models end up on a bookshelf, one book per chapter.",
+      html: "I'm a frustrated writer who ended up modeling software on the train. Writers argue about whether they're <b>plotters</b>, who outline the story first, or <b>pantsers</b>, who write by the seat of their pants and find it as they go. Modeling works the same way, so Event Book asks which you are: 📋 plotters start in the outline, 🌀 pantsers on the Pad. Either way your models end up on a bookshelf, one book per chapter.",
       origin: 'It began as eventPAD, for Personal Architecture Diagrams. A model written in chapters, kept on shelves and published in editions turned out to be a book, so now it’s Event Book.'
     },
     madeBy: { text: 'Made by Jocelyn Englund', label: 'itsybit.se', href: 'https://itsybit.se' }

@@ -5,6 +5,7 @@
 import { getEventStream, streamStamp, EventTypes, storedEvents, readModelEvents } from './eventStore.js';
 import { byName, fieldKey } from './constants.js';
 import { isSliceEdit, editedSlices } from './sliceEdits.js';
+import { scenarioEdits } from './sliceEdits.js'; // feature: field-examples
 import { outlineGoalsProject } from '../features/outlineGoals/projection.js'; // feature: outline-goals
 import { editionOf } from '../features/editions/rules.js';
 import { padFold } from '../features/pad/sketch.js';
@@ -83,6 +84,12 @@ export function scenarioShape(scn, state) {
   return JSON.stringify([scn.name, (scn.given || []).map(g => name(g.elementId)).filter(Boolean), scn.when?.commandId ? name(scn.when.commandId) : '',
     t?.type === 'event' ? name(t.eventId) : t?.type === 'rejection' ? 'rejected' : t?.type === 'nothing' ? 'nothing' : t?.type === 'readModel' ? name(t.readModelId) : '']);
 }
+
+// A change to a drafted scenario makes it the person's: its mark goes ("Looks right", or an edit that isn't the drafting itself) // feature: field-examples
+function projectDraftMark(state, event) { // feature: field-examples
+  const scenario = state.scenarios[event.data?.scenarioId]; // feature: field-examples
+  if (scenario?.draft && !event.data.draft && (event.type === EventTypes.ScenarioDraftConfirmed || scenarioEdits.has(event.type)) && event.type !== EventTypes.ScenarioDeleted) delete scenario.draft; // feature: field-examples
+} // feature: field-examples
 
 // How many times events were replayed, and how long that took (the performance guard and ?perf read them)
 let projections = 0, projectionMs = 0;
@@ -247,7 +254,8 @@ function replay(eventStream) {
             id: event.data.propertyId,
             name: event.data.name,
             type: event.data.propertyType,
-            ...(event.data.items ? { items: event.data.items } : {})
+            ...(event.data.items ? { items: event.data.items } : {}),
+            ...(event.data.example ? { example: event.data.example } : {})
           });
         }
         break;
@@ -262,8 +270,10 @@ function replay(eventStream) {
               id: event.data.propertyId,
               name: event.data.name,
               type: event.data.propertyType,
-              ...(event.data.items !== undefined ? { items: event.data.items } : {})
+              ...(event.data.items !== undefined ? { items: event.data.items } : {}),
+              ...(event.data.example ? { example: event.data.example } : {})
             };
+            if (event.data.example === '') delete props[idx].example;
           }
         }
         break;
@@ -801,11 +811,13 @@ function replay(eventStream) {
           pending: event.data.pending || null, // a generated spec not built yet: 'not passing yet' | 'passing'
           given: [],
           when: null,
-          then: null
+          then: null,
+          ...(event.data.draft ? { draft: true } : {}) // feature: field-examples
         };
         break;
         
       case EventTypes.ScenarioDeleted:
+        if (state.scenarios[event.data.scenarioId]?.draft && !event.data.withdrawn) (state.slices[state.scenarios[event.data.scenarioId].sliceId] || {}).draftDeclined = true; // feature: field-examples
         delete state.scenarios[event.data.scenarioId];
         break;
         
@@ -870,6 +882,7 @@ function replay(eventStream) {
         }
         break;
     }
+    projectDraftMark(state, event); // feature: field-examples
     projectPages(state, event); // feature: pages
     projectComponentSnapshots(state, event); // feature: component-snapshots
     projectCloneSlice(state, event); // feature: clone-slice
@@ -1062,21 +1075,31 @@ export function findSourceSlice(elementId, state = null) {
 // Scenarios whose slice was deleted: they're kept, and can be moved onto another slice
 export function getScenariosWithoutSlice(state = null) {
   state = state || projectState();
-  return Object.values(state.scenarios).filter(s => !state.slices[s.sliceId]);
+  return Object.values(state.scenarios).filter(s => !state.slices[s.sliceId] && !s.draft); // feature: field-examples
 }
 
 // The book's scenarios: those on a slice that is still in it. A removed slice's scenarios stay in state (Details lists them so they
 // can be moved onto a slice) but are not part of the book: no count, list, proof or export includes them.
 export function liveScenarios(state = null) {
   state = state || projectState();
-  return Object.values(state.scenarios || {}).filter(s => state.slices?.[s.sliceId]);
+  return Object.values(state.scenarios || {}).filter(s => state.slices?.[s.sliceId] && !s.draft); // feature: field-examples
 }
 
-// Get scenarios for a slice
+// Get scenarios for a slice: the ones a person or an agent wrote (or confirmed). Drafts are not counted, exported or compared
 export function getScenariosForSlice(sliceId, state = null) {
   state = state || projectState();
   return scenarioIndex(state).get(sliceId) || [];
 }
+
+export function getDraftScenarios(sliceId, state = null) { // feature: field-examples
+  return Object.values((state || projectState()).scenarios).filter(s => s.draft && s.sliceId === sliceId); // feature: field-examples
+} // feature: field-examples
+
+// What a screen lists for a slice: its scenarios, then its draft to check
+export function getScenariosShown(sliceId, state = null) { // feature: field-examples
+  state = state || projectState(); // feature: field-examples
+  return [...getScenariosForSlice(sliceId, state), ...getDraftScenarios(sliceId, state)]; // feature: field-examples
+} // feature: field-examples
 
 // The scenarios by slice, worked out once per state: a screen asks for every slice's, and filtering all the book's scenarios for
 // each (thousands of each in a build book) was the board's biggest cost. A state is read, not added to, once it is projected.
@@ -1086,7 +1109,7 @@ function scenarioIndex(state) {
   let map = byIndexed.get(state.scenarios);
   if (!map) {
     map = new Map();
-    for (const s of Object.values(state.scenarios)) { const a = map.get(s.sliceId); if (a) a.push(s); else map.set(s.sliceId, [s]); }
+    for (const s of Object.values(state.scenarios)) { if (s.draft) continue; const a = map.get(s.sliceId); if (a) a.push(s); else map.set(s.sliceId, [s]); } // feature: field-examples (drafts left out)
     byIndexed.set(state.scenarios, map);
   }
   return map;

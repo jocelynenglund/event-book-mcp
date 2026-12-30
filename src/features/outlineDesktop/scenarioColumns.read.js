@@ -6,6 +6,7 @@
 // editable: this device can change the book here.
 // ===========================================
 
+import { draftCheck } from '../fieldExamples/draftCheck.read.js'; // feature: field-examples
 import { viewThen } from '../../core/viewThen.js';
 import { sliceComments } from '../comments/read.js';
 
@@ -43,6 +44,7 @@ export function scenarioColumns(state, scenarioId, { editable = true, opening = 
 
   return {
     scenarioId, sliceId: scn.sliceId, name: scn.name, mustHave: !!scn.mustHave, editable: !!editable,
+    ...(scn.draft && editable ? { draft: draftCheck(state, scn.id) } : {}), // feature: field-examples
     comments: sliceComments(state, scn.sliceId).threads.filter(c => c.scenarioId === scenarioId && !c.resolved).length,
     given, when, then
   };

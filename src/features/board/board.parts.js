@@ -5,6 +5,7 @@
 // on its own. Nothing here reads the book. A root carries data-component and data-key.
 // ===========================================
 
+import { draftStrip } from '../fieldExamples/fieldExamples.parts.js'; // feature: field-examples
 import { waivedMark } from '../scenarioWaiver/view.js';
 import { renderGwt } from '../scenarios/view.js';
 import { buildChip } from './buildChip.js';
@@ -176,7 +177,7 @@ export function boardScenarios(gwt, ui = {}) {
   if (!ui.open) {
     // A slice's scenarios open in a drawer (sheets/scenarios.js); the lane's label opens them all
     const count = gwt.count
-      ? `<button class="bd-gwt-count" data-action="gwt-drawer" data-slice="${gwt.sliceId}">✓ ${plural(gwt.count, 'scenario', 'scenarios')}</button>`
+      ? `<button class="bd-gwt-count" data-action="gwt-drawer" data-slice="${gwt.sliceId}">${gwt.drafts === gwt.count ? 'Check the draft' /* feature: field-examples */ : `✓ ${plural(gwt.count - (gwt.drafts || 0), 'scenario', 'scenarios')}`}</button>`
       : gwt.inferred ? '' : `<button class="bd-gwt-count add" data-action="gwt-drawer" data-slice="${gwt.sliceId}">＋ Scenario</button>`;
     // Below the count: the events their Givens start from, as a small stack (tap: the drawer)
     const n = gwt.givens.length;
@@ -191,7 +192,7 @@ export function boardScenarios(gwt, ui = {}) {
     <button class="bd-gwt" data-action="scenario" data-scenario="${s.id}">
       <span class="bd-gwt-name">${s.mustHave ? '<span class="must-star" title="Must have">★</span> ' : ''}${escapeHtml(s.name)}</span>
       ${renderGwt(s.scn, { elements: gwt.elements })}
-    </button>`).join('');
+    </button>${draftStrip(s.draft) /* feature: field-examples */}`).join('');
   const add = gwt.inferred ? ''
     : `<button class="bd-add ${gwt.scenarios.length ? 'more' : ''}" data-action="add-scenario" data-slice="${gwt.sliceId}">+ ${gwt.scenarios.length ? '' : 'Scenario'}</button>`;
   return `<div class="bd-cell lane-3" ${mark} ${at(ui.col, 6)}>${cards}${add}</div>`;
@@ -275,8 +276,8 @@ export function boardCommentsToggle(view) {
   return view ? `<button class="bd-label lane-cm" data-component="Board comments toggle" data-key="cm" ${at(1, 7)} data-action="next-comment" aria-label="${view.open} open comments: go to the next"><span>💬 ${view.open}</span></button>` : '';
 }
 
-// The bar above the board: title, find, close all, replay, chat, usage, stage chips and the counts.
-// ui: title (the book's title button), chips, usage, replay (offered), snapshot (the book started from one)
+// The bar above the board: title, find, close all, chat, usage, stage chips and the counts.
+// ui: title (the book's title button), chips, usage, snapshot (the book started from one)
 export function boardStats(screen, ui = {}) {
   const s = screen.stats;
   const title = ui.title ?? `<button class="bd-book-title" data-book-title>${escapeHtml(screen.title)}</button>`;
@@ -285,12 +286,11 @@ export function boardStats(screen, ui = {}) {
   const stat = (count, one, many, type) => `<span class="bd-stat"${type ? ` data-type="${type}"` : ''}>${plural(count, one, many)}</span>`;
   const books = s.chapterIds.length > 1
     ? `<button class="bd-fold-all" data-fold-all="${s.anyOpen ? 'close' : 'open'}">${s.anyOpen ? '▾ Close all chapters' : '▸ Open all chapters'}</button>` : '';
-  const replay = ui.replay ? '<button class="bd-fold-all bd-replay" data-replay>⏱ Replay</button>' : '';
   const comments = `<button class="bd-fold-all bd-cm-open bd-chat" data-comments-open aria-label="Board chat${s.chat ? `, ${s.chat} open` : ''}">💬 Chat${s.chat ? ` · ${s.chat} open` : ''}</button>`;
   const find = '<button data-component="Board find button" class="bd-fold-all bd-find" data-find-open aria-label="Find a slice">🔍 Find</button>';
   const snapshot = ui.snapshot ? `<span class="bd-stat" title="Imported or shared without history: there is no history before the snapshot">📸 snapshot${s.source
     ? ` @ ${escapeHtml(s.source.commit.slice(0, 7))}${s.source.build ? ` · build ${escapeHtml(s.source.build)}` : ''}` : ''}</span>` : '';
-  return `<div ${root}>${title}${find}${books}${replay}${comments}${ui.focus || ''}${ui.usage || ''}${ui.chips || ''}${[
+  return `<div ${root}>${title}${find}${books}${comments}${ui.focus || ''}${ui.usage || ''}${ui.chips || ''}${[
     stat(s.slices, 'slice', 'slices'),
     s.chapters ? stat(s.chapters, 'chapter', 'chapters') : '',
     stat(s.events, 'event', 'events', 'event'),

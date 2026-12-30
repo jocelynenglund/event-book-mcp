@@ -5,6 +5,7 @@
 // so a row draws on its own. Nothing here reads the book.
 // ===========================================
 
+import { draftStrip } from '../fieldExamples/fieldExamples.parts.js'; // feature: field-examples
 import { waivedMark } from '../scenarioWaiver/view.js';
 import { renderGwt, pendingMark } from '../scenarios/view.js';
 import { refinedPill } from './refinedPill.js';
@@ -150,9 +151,11 @@ function scenarioParts(row, ui) {
   const open = !!ui.open;
   const must = scenarios.filter(s => s.mustHave);
   const extra = scenarios.length - must.length;
-  const label = must.length
+  const drafts = scenarios.filter(s => s.draft).length; // feature: field-examples
+  const counted = scenarios.length - drafts; // feature: field-examples
+  const label = !counted ? 'Check the drafted scenario' : must.length
     ? `★ ${must.length} must ${must.length === 1 ? 'have' : 'haves'}${extra ? ` · ${extra} nice to ${extra === 1 ? 'have' : 'haves'}` : ''}`
-    : `✓ ${scenarios.length} ${scenarios.length === 1 ? 'scenario' : 'scenarios'}`;
+    : `✓ ${counted} ${counted === 1 ? 'scenario' : 'scenarios'}`;
   const everything = !must.length || ui.nice;
   const shown = everything ? [...scenarios].sort((a, b) => !!b.mustHave - !!a.mustHave) : must;
   return {
@@ -164,11 +167,12 @@ function scenarioParts(row, ui) {
         <button class="ol-scenario" data-outline-action="edit-scenario" data-slice="${row.sliceId}" data-scenario="${scn.id}">
           <span class="ol-scenario-name">${escapeHtml(scn.name)}${pendingMark(scn.scn)}</span>
           ${scn.scn.source?.file ? `<span class="ol-src">📄 ${escapeHtml(scn.scn.source.file.split('/').pop())}${scn.scn.source.line ? `:${scn.scn.source.line}` : ''}</span>` : ''}
-          ${renderGwt(scn.scn, { elements: row.elements }, { values: !!(ui.showFields || ui.values) })}
+          ${renderGwt(scn.scn, { elements: row.elements }, { values: !!(ui.showFields || ui.values || scn.draft) })}
         </button>
         ${ui.verifying && scn.verdict ? verdictRow(scn) : ''}
         ${commentButton(row, scn)}
         ${copyForAgentButton(scn.agent)} <!-- feature: copy-for-agent -->
+        ${draftStrip(scn.draft)} <!-- feature: field-examples -->
       </div>${inlineComments(row, scn)}`).join('') + (must.length && extra
         ? `<button class="ol-more" data-outline-action="nice" data-slice="${row.sliceId}">${everything ? 'Only the must haves' : `+ ${extra} nice to ${extra === 1 ? 'have' : 'haves'}`}</button>` : '') + add('ol-more') : ''
   };
@@ -360,7 +364,7 @@ export function outlineAddSheet(form) {
         <div class="pad-suggest-slot ol-add-suggest" id="${f.id}Suggest" hidden></div>
         ${f.check ? `<label class="ol-add-check"><input type="checkbox" id="${f.check.id}"> ${f.check.label}</label>` : ''}`).join('')}
       <label class="ol-add-label" for="olAddProps">Properties <span class="ol-add-note">${form.propsNote}</span></label>
-      <input class="sheet-input" id="olAddProps" placeholder="Optional: orderId, amount, lines[]" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+      <input class="sheet-input" id="olAddProps" placeholder="Optional: orderId: o1, size: Large, lines[]" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
       <label class="ol-add-label" for="olAddDesc">Description</label>
       <textarea class="sheet-input ol-add-desc" id="olAddDesc" rows="4" placeholder="Optional: what this step is about, rules, open questions"></textarea>
       <button class="sheet-btn" data-outline-action="add-save">✓ Add</button>
@@ -379,7 +383,7 @@ export function outlineEditSheet(form) {
         <datalist id="olEd${i}List">${f.names.map(n => `<option value="${escapeHtml(n)}">`).join('')}</datalist>`).join('')}
       ${form.more ? `<div class="ol-add-hint">＋ ${form.more} more on the board (and its screens)</div>` : ''}
       <label class="ol-add-label" for="olEdProps">Properties <span class="ol-add-note">on its ${form.propsNote}</span></label>
-      <input class="sheet-input" id="olEdProps" value="${escapeHtml(form.props)}" placeholder="orderId, amount, lines[]" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+      <input class="sheet-input" id="olEdProps" value="${escapeHtml(form.props)}" placeholder="orderId: o1, size: Large, qty:number" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
       <label class="ol-add-label" for="olEdDesc">Description</label>
       <textarea class="sheet-input ol-add-desc" id="olEdDesc" rows="4" placeholder="What this step is about, rules, open questions">${escapeHtml(form.description)}</textarea>
       <div class="ol-edit-actions">

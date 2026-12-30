@@ -25,13 +25,13 @@ export function importReportSheet(v) {
     </div>`;
 }
 
-// Paste Form → ☰ → Import model.md: a file, or pasted text
+// Paste Form → ☰ → Import…: a file, or a pasted model.md
 export function pasteSheet(v) {
   return `
     <div class="mm-paste" data-component="Model md paste" data-key="form">
-      <div class="sheet-title">Import a model.md</div>
+      <div class="sheet-title">Import</div>
       <p class="mm-line">${escapeHtml(v.hint)}</p>
-      <label class="sheet-btn secondary mm-file">Choose a file<input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" style="display:none" onchange="window.EventPad.modelMdPicked(this)"></label>
+      <button class="sheet-btn secondary mm-file" data-board-action="mm-file">Choose a file…</button>
       <textarea class="sheet-input cm-box" id="mmText" rows="9" placeholder="${escapeHtml(v.placeholder)}"></textarea>
       <button class="sheet-btn" data-board-action="mm-import">Import</button>
     </div>`;

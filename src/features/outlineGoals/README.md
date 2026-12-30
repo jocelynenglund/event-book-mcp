@@ -5,7 +5,7 @@ From the plan "Event Book · plan: Outline for product owners" (m_mwx6jw4463rso)
 - the **goal** (the book's preface) and its **one line** (its description) on top, editable through the existing book sheet;
 - a pill row: "N criteria", "N chapters" and, once a scenario exists, "P of T criteria proven by a must-have scenario";
 - **acceptance criteria**: words, tagged to chapters, proven by must-have scenarios (a ✓ when proven);
-- under each chapter's heading: a loose **description**, its criteria, **draft events** (names a chapter will need before a slice holds them) and a **ladder** of seven rungs (described, criteria, events, slices, scenarios, refined, built).
+- under each chapter's heading: a loose **description**, its criteria and **draft events** (names a chapter will need before a slice holds them). (How far a chapter has got is the Outline's own heading: its step strip and its "N of M refined · K built".)
 
 ## Events
 
@@ -17,7 +17,7 @@ A book that has them but not the feature opens fine: the projection has no case 
 ## What is here
 
 `command.js` (the commands), `rules.js` (shared pure rules), `*.read.js` (one view per part: Outline Goal, Outline Summary, Criteria Proven,
-Acceptance Criteria, Criterion Editor, Chapter Brief, Chapter Draft Events, Chapter Ladder, Make Slice Sheet), `outlineGoals.parts.js` (the components),
+Acceptance Criteria, Criterion Editor, Chapter Brief, Chapter Draft Events, Make Slice Sheet), `outlineGoals.parts.js` (the components),
 `view.js` (the Outline's slot: what goes on top and under each chapter), `wire.js` (taps and keys), `uiState.js`, `styles.js` (the CSS,
 added to the page once), `mcp.js` (what the MCP `outline` tool prints, and the agent tools: `edit_goals {goal?, description?, criteria?: [{text, chapters?}], replaceCriteria?}` and the `goal` of `edit_chapter`, which reuse the commands above).
 

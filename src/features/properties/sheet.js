@@ -9,12 +9,13 @@
 // ===========================================
 
 import { appendEvent, EventTypes } from '../../core/eventStore.js';
-import { addProperty } from './command.js';
+import { addProperty, setExamples } from './command.js';
 import { projectState } from '../../core/projections.js';
 import { showSheet, hideAllSheets } from '../../ui/sheets.js';
 import { showToast } from '../../ui/toast.js';
 import { render } from '../../ui/feed.js';
-import { splitArrayName, splitItemFields, parsePropertyText } from '../../core/constants.js';
+import { splitArrayName, splitItemFields, parsePropertyText, splitExample } from '../../core/constants.js';
+import { withExampleDrafts } from '../fieldExamples/fieldExamples.command.js'; // feature: field-examples
 import { isReadOnly, openElementReadSheet } from '../readOnly/sheet.js';
 import { propertyListRows } from './propertyListRows.read.js';
 import { propertyFieldRead } from './propertyFieldRead.read.js';
@@ -83,13 +84,15 @@ function renderPropertySheet() {
   if (addInput) addInput.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); saveProperty(); } };
   const editInput = document.getElementById('prEditName');
   if (editInput) editInput.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); updateProperty(); } };
+  const exampleInput = document.getElementById('prEditExample');
+  if (exampleInput) exampleInput.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); updateProperty(); } };
   const typeSel = document.getElementById('prEditType');
   if (typeSel) typeSel.onchange = () => { document.getElementById('prItemsRow').hidden = typeSel.value !== 'array'; };
 }
 
 function addProperties(items) {
-  items.forEach(({ name, type, items: fields }) => {
-    addedThisSession.push(addProperty(editingElementId, name, type, fields || null));
+  items.forEach(({ name, type, items: fields, example }) => {
+    addedThisSession.push(addProperty(editingElementId, name, type, fields || null, example || null));
   });
 }
 
@@ -100,11 +103,15 @@ export function saveProperty() {
   if (!names || !input) return;
   addType = document.getElementById('prAddType')?.value || addType;
 
-  const { parsed, skipped } = parsePropertyText(input.value, addType, names);
+  const { parsed, skipped, known } = parsePropertyText(input.value, addType, names);
   if (!parsed.length && !skipped) return;
-  addProperties(parsed);
+  let set = 0;
+  withExampleDrafts(() => { // feature: field-examples
+    addProperties(parsed);
+    set = setExamples(editingElementId, known, { element: load().elements[editingElementId] });
+  }); // feature: field-examples
 
-  const msg = [parsed.length ? `${parsed.length} added` : '', skipped ? `${skipped} already there` : ''].filter(Boolean).join(' · ');
+  const msg = [parsed.length ? `${parsed.length} added` : '', skipped ? `${skipped} already there` : '', set ? `${set} example${set === 1 ? '' : 's'} set` : ''].filter(Boolean).join(' · ');
   showToast(msg);
   render();
   renderPropertySheet();
@@ -113,7 +120,7 @@ export function saveProperty() {
 
 function addSuggested(names) {
   if (!propertyNames(load(), editingElementId)) return;
-  addProperties(names);
+  withExampleDrafts(() => addProperties(names)); // feature: field-examples
   showToast(`${names.length} added`);
   render();
   renderPropertySheet();
@@ -121,9 +128,13 @@ function addSuggested(names) {
 
 function updateProperty() {
   const typed = splitItemFields(document.getElementById('prEditName')?.value || '');
-  const split = splitArrayName(typed.text);
+  const said = splitExample(typed.text);   // "size: Large" typed as the name says the example too
+  const split = splitArrayName(said.head);
   const name = split.name;
-  const propertyType = split.array || typed.items ? 'array' : (document.getElementById('prEditType')?.value || 'string');
+  const propertyType = split.array || typed.items ? 'array' : (said.type || document.getElementById('prEditType')?.value || 'string');
+  // The example box (blank clears it); what was typed after the name's colon wins
+  const box = document.getElementById('prEditExample');
+  const example = propertyType === 'array' ? '' : said.example ?? (box ? box.value.trim() : undefined);
   const itemsText = document.getElementById('prEditItems')?.value || '';
   const fields = propertyType !== 'array' ? []
     : typed.items || itemsText.split(',').map(t => t.trim()).filter(Boolean);
@@ -132,14 +143,15 @@ function updateProperty() {
   const current = propertyEditForm(load(), editingElementId, editingPropertyId);
 
   if (current && (current.name !== name || current.type !== propertyType
-      || current.items.join('|') !== fields.join('|'))) {
-    appendEvent('PropertyUpdated', {
+      || current.items.join('|') !== fields.join('|') || (example !== undefined && example !== (current.example || '')))) {
+    withExampleDrafts(() => appendEvent('PropertyUpdated', { // feature: field-examples
       elementId: editingElementId,
       propertyId: editingPropertyId,
       name,
       propertyType,
-      items: fields.length ? fields : null
-    });
+      items: fields.length ? fields : null,
+      ...(example !== undefined ? { example } : {})
+    })); // feature: field-examples
   }
   if (current && current.generated !== generated) {
     appendEvent(EventTypes.PropertyGeneratedSet, { elementId: editingElementId, propertyId: editingPropertyId, generated });
@@ -175,7 +187,7 @@ function setQuery(clear) {
 function setEarlier(clear) {   // feature: earlier-fields
   const form = propertyEditForm(load(), editingElementId, editingPropertyId);
   if (!form) return;
-  const why = (clear ? clearFieldEarlier : markFieldEarlier)({ elementId: editingElementId, field: form.name });
+  const why = withExampleDrafts(() => (clear ? clearFieldEarlier : markFieldEarlier)({ elementId: editingElementId, field: form.name })); // feature: field-examples
   showToast(why || (clear ? `${form.name} is an ordinary field again` : `${form.name} comes from an earlier event`));
   render();
   renderPropertySheet();
@@ -188,7 +200,7 @@ function mapOrTrace(a) {
   if (!form) return;
   const elementId = editingElementId;
   if (a === 'unmap') {
-    const why = clearFieldMapping({ elementId, field: form.name });
+    const why = withExampleDrafts(() => clearFieldMapping({ elementId, field: form.name })); // feature: field-examples
     showToast(why || `${form.name} comes from nowhere again`);
     render();
     renderPropertySheet();
@@ -246,8 +258,8 @@ function handleSheetClick(e) {
   else if (a === 'map' || a === 'unmap' || a === 'trace') mapOrTrace(a);
   else if (a === 'delete') deleteProperty();
   else if (a === 'cancel') { editingPropertyId = null; renderPropertySheet(); }
-  else if (a === 'suggest') addSuggested([{ name: t.dataset.name, type: t.dataset.type }]);
-  else if (a === 'add-all') addSuggested(propertySuggestions(load(), editingElementId).map(s => ({ name: s.name, type: s.type })));
+  else if (a === 'suggest') addSuggested(propertySuggestions(load(), editingElementId).filter(s => s.name === t.dataset.name));
+  else if (a === 'add-all') addSuggested(propertySuggestions(load(), editingElementId));
   else if (a === 'copy-target') {
     copyTargets.has(t.dataset.el) ? copyTargets.delete(t.dataset.el) : copyTargets.add(t.dataset.el);
     renderPropertySheet();
@@ -267,22 +279,23 @@ function copyToTargets(replace) {
   // keeps the target's own generated ones
   if (!plan.copyable.length) { showToast('Nothing to copy: these are all generated'); return; }
 
-  plan.targets.forEach(target => {
+  withExampleDrafts(() => plan.targets.forEach(target => { // feature: field-examples
     target.remove.forEach(propertyId => appendEvent(EventTypes.PropertyRemoved, { elementId: target.id, propertyId }));
     plan.copyable.forEach((p, i) => {
       if (target.sameAs[i]) {
-        appendEvent('PropertyUpdated', { elementId: target.id, propertyId: target.sameAs[i], name: p.name, propertyType: p.type, items: p.items });
+        appendEvent('PropertyUpdated', { elementId: target.id, propertyId: target.sameAs[i], name: p.name, propertyType: p.type, items: p.items, ...(p.example ? { example: p.example } : {}) });
       } else {
         appendEvent(EventTypes.PropertyAdded, {
           elementId: target.id,
           propertyId: 'prop_' + Date.now() + '_' + i + '_' + target.id,
           name: p.name,
           propertyType: p.type,
-          ...(p.items ? { items: p.items } : {})
+          ...(p.items ? { items: p.items } : {}),
+          ...(p.example ? { example: p.example } : {})
         });
       }
     });
-  });
+  })); // feature: field-examples
 
   // Already copied deliberately: closing the sheet shouldn't ask again
   addedThisSession = [];

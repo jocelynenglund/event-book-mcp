@@ -68,15 +68,6 @@ p.og-desc { cursor: default; }
 .og-draft-menu { display: flex; flex-direction: column; white-space: nowrap; position: absolute; z-index: 5; left: 0; top: calc(100% + 4px); padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 .og-draft-make, .og-draft-remove { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: var(--text); font: 600 14px var(--font-body); cursor: pointer; }
 .og-draft-make:hover, .og-draft-remove:hover { background: var(--surface-hover); }
-.og-ladder { display: flex; flex-direction: column; gap: 5px; }
-.og-ladder-line { align-self: flex-start; min-height: 24px; padding: 0; border: 0; background: none; color: var(--text-muted); font: 400 13px var(--font-body); cursor: pointer; text-align: left; }
-.og-ladder-line b { color: var(--text); font-weight: 700; }
-.og-bar { display: flex; gap: 2px; height: 4px; }
-.og-rung { flex: 1; border-radius: 2px; background: var(--surface-hover); }
-.og-rung.on { background: var(--text); }
-.og-steps { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text-muted); }
-.og-step.on { color: var(--text); }
-.og-step.on > span { color: var(--c-fg-2f7d27); font-weight: 700; }
 @media (max-width: 700px) { body.og-typing .ol-stats { display: none; } }
 .og-text { width: 100%; resize: none; }
 .og-chips, .og-proofs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }

@@ -10,8 +10,16 @@
 
 import { appendEvent, EventTypes, canEditCurrent } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
-import { fieldKey, parsePropertyText, splitEntries } from '../../core/constants.js';
-import { addProperty, removeProperty, updateProperty } from '../properties/command.js';
+import { fieldKey, parsePropertyText, splitEntries, splitExample } from '../../core/constants.js';
+import { addProperty, removeProperty, updateProperty, setExamples } from '../properties/command.js';
+
+// "email*: kim@example.com" is the screen field "email*" with that example
+function screenEntry(entry) {
+  const said = splitExample(entry);
+  const ours = screenFieldOf(said.example !== undefined ? said.head : entry);
+  return { entry, ours, example: ours && said.example };
+}
+const putExample = (elementId, ours, example) => setExamples(elementId, [{ name: ours.name, example }], { element: projectState().elements[elementId] });
 import { parseScreen } from '../pad/padScreen.rules.js';
 import { screenFieldOf, isScreenField } from './screenSelect.rules.js';
 
@@ -56,9 +64,11 @@ export function setScreenFieldsFromSketch(elementId, before, next) {
 export function setScreenFieldsFromText(elementId, text) {
   const have = () => (projectState().elements[elementId]?.properties || []).map(p => p.name);
   for (const entry of splitEntries(String(text ?? ''))) {
-    const ours = screenFieldOf(entry);
-    if (ours) { const refused = setScreenField(elementId, ours); if (refused) return refused; continue; }
-    parsePropertyText(entry, 'string', have()).parsed.forEach(({ name, type, items }) => addProperty(elementId, name, type, items));
+    const { ours, example } = screenEntry(entry);
+    if (ours) { const refused = setScreenField(elementId, ours); if (refused) return refused; if (example) putExample(elementId, ours, example); continue; }
+    const { parsed, known } = parsePropertyText(entry, 'string', have());
+    setExamples(elementId, known, { element: projectState().elements[elementId] });
+    parsed.forEach(({ name, type, items, example: given }) => addProperty(elementId, name, type, items, given));
   }
   return null;
 }
@@ -68,22 +78,24 @@ export function setScreenFieldsFromText(elementId, text) {
 export function replaceScreenFieldsFromText(elementId, text) {
   if (projectState().elements[elementId]?.type !== 'screen') return 'Only a screen takes this';
   if (!canEditCurrent()) return 'Read only: check the book out to change a screen';
-  const entries = splitEntries(String(text ?? '')).map(e => ({ entry: e, ours: screenFieldOf(e) }));
+  const entries = splitEntries(String(text ?? '')).map(screenEntry);
   const plain = entries.filter(x => !x.ours).flatMap(x => parsePropertyText(x.entry, null, []).parsed);
   const names = new Set([...entries.filter(x => x.ours).map(x => fieldKey(x.ours.name)), ...plain.map(p => fieldKey(p.name))]);
   const el = () => projectState().elements[elementId];
   const shape = p => p && JSON.stringify([p.select, p.optionsFrom, p.hidden, p.required, p.type]);
   let changed = 0;
   for (const p of [...el().properties]) if (!names.has(fieldKey(p.name))) { removeProperty(elementId, p.id); changed++; }
-  for (const { ours } of entries.filter(x => x.ours)) {
+  for (const { ours, example } of entries.filter(x => x.ours)) {
     const before = shape(propOf(el(), ours.name));
     const refused = setScreenField(elementId, ours);
     if (refused) return refused;
+    if (example) changed += putExample(elementId, ours, example);
     if (shape(propOf(el(), ours.name)) !== before) changed++;
   }
   for (const w of plain) {
     const had = propOf(el(), w.name);
-    if (!had) { addProperty(elementId, w.name, w.type || 'string', w.items); changed++; continue; }
+    if (!had) { addProperty(elementId, w.name, w.type || w.exampleType || 'string', w.items, w.example); changed++; continue; }
+    if (w.example) changed += putExample(elementId, w, w.example);
     const type = w.type || had.type, items = w.items || (type === 'array' ? had.items : null) || null;
     if (type !== had.type || (items || []).join('|') !== (had.items || []).join('|')) { updateProperty(elementId, had.id, { name: had.name, propertyType: type, items }); changed++; }
     if (isScreenField(had)) { appendEvent(EventTypes.ScreenFieldSet, { elementId, field: had.name, select: null, optionsFrom: null, hidden: false, required: null }); changed++; }

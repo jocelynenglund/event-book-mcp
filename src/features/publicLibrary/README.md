@@ -4,12 +4,13 @@ A small public catalog of books their owners chose to publish, a first visit tha
 your own books there. Publishing a book is always the owner's own tap; nothing is ever published for you.
 
 - **Bookshelves**: a "Public library" shelf (cloth spines with a small *public* mark), shown when the list is not empty. Tap a book:
-  it opens read only (it is a share copy), with **Take a copy**. The copy is named "‹title› · from the public library · as of ‹date›",
+  it opens read only on the Board (it is a share copy), with no card over it: the bar at the top has **Take a copy**. The copy is named "‹title› · from the public library · as of ‹date›",
   is a book of your own, fully editable, never linked back.
 - **First visit**: nobody signed in and no book of your own (an untouched empty "Untitled model" does not count) sees the pitch, "See one
   first" (the public shelf, "Try me" on the first book; left out when the list is empty or unreachable), "Start your own" (Sketch on the
-  Pad, Start on the Board, Hand it to your AI agent: a sheet with the export, the way to connect an agent, and the import) and "Already have a library? Sign in". The three starts use the untouched book the device
-  already has instead of making another. Detection: `firstVisitStart.read.js` (no account here, and no book holds an event).
+  Pad, Start on the Board, Hand it to your AI agent: a sheet with the export, the way to connect an agent, and the import) and "Already have a library? Sign in". The Pad and Board starts ask nothing: the book is "Untitled model" until named (its name in the bottom bar reads **Name this book**).
+  They use an untouched book the device already has instead of making another, record nothing in it, and one left untouched is deleted when the
+  bookshelves show (`startedBook.js`). Detection: `firstVisitStart.read.js` (no account here, and no book has content).
 - **Welcome page**: the landing stays after the first visit. ☰ → About → **Welcome page** (or `?welcome` in the address, shareable) opens it for anyone.
   Someone with books gets **Your bookshelves →** at the top (Esc does the same; both drop `?welcome`); the three start cards still make a book;
   the sign-in line is hidden once signed in. Under the cards, the words moved out of About: **How it works** (four steps, in a row on desktop),

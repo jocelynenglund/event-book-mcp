@@ -53,7 +53,7 @@ const plans = {
     const prop = propOf(from, field);
     if (!prop) return `${from.name} has no field ${field}`;
     if (propOf(target, field)) return `${target.name} already has ${field}`;
-    return { touches: slicesOf(state, targetId), go: () => { addProperty(targetId, prop.name, prop.type || 'string', prop.items || null); return null; } };
+    return { touches: slicesOf(state, targetId), go: () => { addProperty(targetId, prop.name, prop.type || 'string', prop.items || null, prop.example); return null; } };
   },
 
   draw(state, sliceId, elementId) {

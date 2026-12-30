@@ -3,7 +3,7 @@
 Event Book reads and writes the plain-text event model, `model.md`: the Advent of Vibes format (adventvibes.itsybit.se/event-model.md, v1, plus the optional v1.1 marks).
 Plan: "model.md import and export" (m_mwy3w9jfkvkv4).
 
-- **☰ → Import model.md…** (a file, or pasted text), and a `.md` picked in **☰ → Import…** that has `##` chapters with stickies, becomes a **new book** named from its `# title`.
+- **☰ → Import…** (a sheet: any file the app imports, or a model.md pasted), where a `.md` that has `##` chapters with stickies, becomes a **new book** named from its `# title`.
   Right after, a **report sheet** shows the counts, the lines kept as notes, and the book's completeness gaps (the fix list's fields with no source, and "‹Event›: no slice records it"), each linking to its slice.
   A text with no slices (`# Shopping list / - milk`) is refused with "No slices found: …" and nothing is created.
 - **☰ → Export… → model.md** (a format beside JSON and Text in the Export sheet; v1.1, or ticking **Plain v1** under it): chapters in timeline order, each a `##` heading with one code block.
@@ -42,7 +42,7 @@ A scenario is named by the `# comment` line right above it (written on export in
 ## Hooks outside this folder
 
 Every one is a single line marked `feature: model-md` (`grep -rn "feature: model-md" src tools index.html`): `main.js` (2: the import, the actions), `exportSheet/index.js` (2: the import and the format line), `library/view.js` and the public library feature (the first visit card and its sheet),
-`board/sheets.js` (2: the sheet's tap), `eventLog/panel.js` (2: a `.md` that is a model.md), `index.html` (2: the ☰ item, the About tip),
+`board/sheets.js` (2: the sheet's tap), `eventLog/panel.js` (2: a `.md` that is a model.md), `index.html` (1: the About tip),
 `tools/eventpad-mcp/server.mjs` (2) and its two READMEs (3 rows). `tests/feature-model-md-boundary.test.js` keeps it so.
 
 ## To remove

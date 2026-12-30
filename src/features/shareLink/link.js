@@ -4,6 +4,7 @@
 // No build step, so the base URL branches on hostname like the other apps.
 // ===========================================
 
+import { getView } from '../../ui/feed.js'; // feature: public-library
 import { beginBrowse, endBrowse, isBrowsing } from '../linkLoading/shareBrowse.js';
 import { getEventStream, createModel, openModel, listModels, getCurrentModelId, setModelStartIn, previewEvents, endPreview, readModelEvents, deleteModel } from '../../core/eventStore.js';
 import { projectState } from '../../core/projections.js';
@@ -181,7 +182,7 @@ function dropLinkAddress() {
 let pending = null; // { id, name, description, events } of the link being opened
 
 // ?m=<id> in the address: while it loads, a book turning its pages covers the screen (index.html draws it on the
-// first paint); then the shared book itself shows behind a card offering to add it to the bookshelves
+// first paint); then the shared book itself shows behind a card offering to add it to the bookshelves (a public book has no card)
 export async function openSharedLinkFromUrl() {
   const params = new URLSearchParams(location.search);
   let id = params.get('m');
@@ -189,7 +190,7 @@ export async function openSharedLinkFromUrl() {
   if (!id && !pub) return;
   // view=pad: the link lands on the Pad. The address keeps naming the book while it is only a look (a reload reopens it);
   // it is dropped when the look ends (dropLinkAddress)
-  const onPad = params.get('view') === 'pad', land = () => (onPad ? window.EventPad.showPad() : window.EventPad.showOutline());
+  const onPad = params.get('view') === 'pad', land = () => (onPad ? window.EventPad.showPad() : fromPublic ? window.EventPad.showBoard() : window.EventPad.showOutline());   // feature: public-library: a public book opens on the Board
   let fromPublic = !!pub || params.get('from') === 'public';   // feature: public-library: a book from the public library opens read only; Take a copy makes your own
   let stamp = null;   // feature: public-library: who donated it (the credit the donor chose)
 
@@ -244,6 +245,7 @@ export async function openSharedLinkFromUrl() {
   previewEvents(shared.events);
   land();
   closeLinkLoader();
+  if (fromPublic) { dismissPending(); return; }   // feature: public-library: a public book is just there to look at, under its banner (which takes a copy)
   const content = document.getElementById('boardSheetContent');
   content.innerHTML = `
     <div class="sheet-title">${escapeHtml(shared.name || 'Shared model')} <span class="bd-sheet-sub sl-sub">shared with you</span></div>
@@ -274,6 +276,7 @@ function closeBrowse() {
 
 function addPending() {
   if (!pending) return;
+  const at = pending.fromPublic ? getView() : null;   // feature: public-library: a copy stays on the view you were reading
   endBrowse();
   endPreview();
   dropLinkAddress();
@@ -282,8 +285,8 @@ function addPending() {
   markNewBook(modelId);   // feature: open-questions: a shared or public book starts without the questions
   stampNewBook();   // feature: imprint: a copy taken or a link added carries this device's press
   // A shared book opens as its outline (the board is a tap away), and starts there next time too
-  setModelStartIn(modelId, 'outline');
-  const onPad = pending.onPad;
+  const where = pending.onPad || at === 'pad' ? 'pad' : at && at !== 'details' ? 'board' : 'outline';
+  setModelStartIn(modelId, where === 'board' ? 'board' : 'outline');
   if (pending.fromPublic) nameModel(publicCopyName(pending.name, pending.sharedAt));   // feature: public-library: a copy of your own, named for where it came from
   else {
     const imports = readImports();
@@ -292,7 +295,7 @@ function addPending() {
   }
   pending = null;
   hideAllSheets();
-  onPad ? window.EventPad.showPad() : window.EventPad.showOutline();
+  where === 'pad' ? window.EventPad.showPad() : where === 'board' ? window.EventPad.showBoard() : window.EventPad.showOutline();
   showToast('Added to your bookshelves');
 }
 

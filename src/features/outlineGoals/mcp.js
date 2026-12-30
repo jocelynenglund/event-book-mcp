@@ -1,9 +1,8 @@
 // OUTLINE GOALS - what the MCP outline tool prints for this feature (feature: outline-goals)
-// The goal, the criteria with their proven state, and each chapter's description, draft events and ladder. Empty for a book with none.
+// The goal, the criteria with their proven state, and each chapter's description and draft events. Empty for a book with none.
 import { outlineGoal } from './outlineGoal.read.js';
 import { acceptanceCriteria } from './acceptanceCriteria.read.js';
 import { chapterDraftEvents } from './chapterDraftEvents.read.js';
-import { chapterLadder } from './chapterLadder.read.js';
 import { criteriaProven } from './criteriaProven.read.js';
 import { goalsOf, activeCriteria, chapterIdOf, isProven, sameName } from './rules.js';
 import { addCriterion, removeCriterion, describeChapter, linkProof, unlinkProof, newCriterionId } from './command.js';
@@ -25,13 +24,12 @@ export function outlineGoalsLines(state, sliceLabel = null) {
   return lines;
 }
 
-// Lines for one chapter: its description, its draft events and how far it has got (nothing for a chapter with none of them)
+// Lines for one chapter: its description and its draft events (nothing for a chapter with neither)
 export function chapterGoalsLines(state, chapterId) {
   const description = String(goalsOf(state).descriptions[chapterId] || '').trim();
   const { drafts } = chapterDraftEvents(state, chapterId);
-  const { reached } = chapterLadder(state, chapterId);
-  if (!description && !drafts.length && reached === 'none') return [];
-  return [`   ${description ? description + ' · ' : ''}${drafts.length ? `draft events: ${drafts.join(', ')} · ` : ''}reached: ${reached}`];
+  if (!description && !drafts.length) return [];
+  return [`   ${[description, drafts.length ? `draft events: ${drafts.join(', ')}` : ''].filter(Boolean).join(' · ')}`];
 }
 
 // edit_chapter {goal}: the chapter's one-line goal (what the Outline shows under its heading); '' clears it. A refusal throws its words.

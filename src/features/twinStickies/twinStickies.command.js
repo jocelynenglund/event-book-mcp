@@ -33,7 +33,7 @@ function merge(state, keep, twin, scenarios) {
 
   // What the twin has that the keeper lacks: its fields (with their marks and where they come from), its marks
   (twin.properties || []).filter(p => !(keep.properties || []).some(k => sameField(k.name, p.name))).forEach(p => {
-    const id = addProperty(keepId, p.name, p.type || 'string', p.items || null);
+    const id = addProperty(keepId, p.name, p.type || 'string', p.items || null, p.example);
     if (p.generated) appendEvent(EventTypes.PropertyGeneratedSet, { elementId: keepId, propertyId: id, generated: true });
   });
   Object.values(twin.setBySystem || {}).filter(s => !keep.setBySystem?.[fieldKey(s.field)]).forEach(s => appendEvent(EventTypes.FieldSetBySystem, { elementId: keepId, field: s.field, how: s.how }));
@@ -66,10 +66,10 @@ function merge(state, keep, twin, scenarios) {
 
   // Scenarios: their Given, When and Then
   scenarios.forEach(s => {
-    if ((s.given || []).some(g => g.elementId === twinId)) appendEvent(EventTypes.GivenSet, { scenarioId: s.id, events: s.given.map(g => ({ ...g, elementId: swap(g.elementId, twinId, keepId) })) });
-    if (s.when?.commandId === twinId) appendEvent(EventTypes.WhenSet, { scenarioId: s.id, commandId: keepId, values: s.when.values });
-    if (s.then?.eventId === twinId) appendEvent(EventTypes.ThenEventSet, { scenarioId: s.id, eventId: keepId, values: s.then.values });
-    if (s.then?.readModelId === twinId) appendEvent(EventTypes.ThenReadModelSet, { scenarioId: s.id, readModelId: keepId, values: s.then.values, ...(s.then.rows ? { rows: s.then.rows } : {}) });
+    if ((s.given || []).some(g => g.elementId === twinId)) appendEvent(EventTypes.GivenSet, { scenarioId: s.id, events: s.given.map(g => ({ ...g, elementId: swap(g.elementId, twinId, keepId) })) , ...(s.draft ? { draft: true } : {}) }); // feature: field-examples
+    if (s.when?.commandId === twinId) appendEvent(EventTypes.WhenSet, { scenarioId: s.id, commandId: keepId, values: s.when.values , ...(s.draft ? { draft: true } : {}) }); // feature: field-examples
+    if (s.then?.eventId === twinId) appendEvent(EventTypes.ThenEventSet, { scenarioId: s.id, eventId: keepId, values: s.then.values , ...(s.draft ? { draft: true } : {}) }); // feature: field-examples
+    if (s.then?.readModelId === twinId) appendEvent(EventTypes.ThenReadModelSet, { scenarioId: s.id, readModelId: keepId, values: s.then.values, ...(s.then.rows ? { rows: s.then.rows } : {}) , ...(s.draft ? { draft: true } : {}) }); // feature: field-examples
   });
 
   // A to-do list's update roles ("event>read model")

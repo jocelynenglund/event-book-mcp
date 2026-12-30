@@ -8,11 +8,12 @@
 import { getBoardGroups, liveScenarios } from '../../core/projections.js';
 import { boardChat } from '../comments/read.js';
 
-export function boardCounts(state, { folded = () => false } = {}) {
+// editable: the book can be changed here (an untitled one then asks for its name)
+export function boardCounts(state, { folded = () => false, editable = false } = {}) {
   const chapterIds = state.chapterOrder.filter(id => state.chapters[id]);
   const of = type => Object.values(state.elements).filter(e => e.type === type).length;
   return {
-    title: state.modelName || 'Untitled model',
+    title: state.modelName || (editable ? 'Name this book' : 'Untitled model'),
     stageSlices: getBoardGroups(state).flatMap(g => g.slices),
     stats: {
       empty: !Object.keys(state.slices).length,

@@ -152,7 +152,7 @@ export function compareModels(plan, built) {
   const pairOf = new Map();
   const specPath = f => String(f || '').replace(/\\/g, '/').replace(/^\.\//, '');
   const builtBySpec = new Map();
-  Object.values(built.scenarios || {}).forEach(x => {
+  Object.values(built.scenarios || {}).filter(x => !x.draft).forEach(x => { // feature: field-examples
     const f = specPath(x.source?.file);
     if (f && built.slices[x.sliceId] && !builtBySpec.has(f)) builtBySpec.set(f, built.slices[x.sliceId]);
   });

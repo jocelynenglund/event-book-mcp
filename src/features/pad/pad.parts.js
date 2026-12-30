@@ -78,9 +78,8 @@ export function padToolbar(view) {
         ${view.plot.enabled ? btn(view.plot.action, view.plot.label, 'aria-label="Plot the events in a row"') : btn(view.plot.action, view.plot.label, `aria-label="Plot the events in a row" aria-disabled="true" title="${escapeHtml(view.plot.why)}"`)}
         ${btn(view.story.action, view.story.label, 'aria-label="Read the events as a story"')}
         ${view.stretch ? btn(view.stretch.action, view.stretch.label, `title="${escapeHtml(view.stretch.title)}"`) : ''}
-        ${slot(view.makeChapter, 'make-chapter', 'Make chapter…', 'Build the selected frames into a chapter on the board')}
-        <span class="pad-selected" aria-live="polite">${escapeHtml(view.selected)}</span>
-      </div>` : `
+      </div>
+      <div class="pad-group pad-chapter-tools" role="group" aria-label="Chapter">${slot(view.makeChapter, 'make-chapter', 'Make chapter…', 'Build the selected frames into a chapter on the board')}<span class="pad-selected" aria-live="polite">${escapeHtml(view.selected)}</span></div>` : `
       <div class="pad-group" role="group" aria-label="Selection">${btn(view.story.action, view.story.label, 'aria-label="Read the events as a story"')}</div>`;
   return `
     <div class="pad-toolbar" data-component="Pad toolbar" data-key="pad-toolbar">
@@ -90,11 +89,11 @@ export function padToolbar(view) {
     </div>`;
 }
 
-// Eight plain colours, no words (no native title: the card the pointer rests on is their only hover help; screen readers get it as the label): drag one onto the canvas for a note, tap to colour the next note. view: Pad Swatches
+// The colours, each with its name under it (no native title: the card the pointer rests on is their only hover help; screen readers get it as the label): drag one onto the canvas for a note, tap to colour the next note. view: Pad Swatches
 export function padSwatches(view) {
   return `
     <div class="pad-swatches" data-component="Pad swatches" data-key="pad-swatches" role="group" aria-label="Note colours">
-      ${view.swatches.map(s => `<button class="pad-swatch" data-pad-swatch="${s.colour}" data-colour="${s.colour}" ${s.current ? 'data-current="true"' : ''} aria-pressed="${s.current}" aria-label="${escapeHtml(s.label)}: drag onto the canvas for a note, or tap to colour the next one"></button>`).join('')}
+      ${view.swatches.map(s => `<button class="pad-swatch" data-pad-swatch="${s.colour}" data-colour="${s.colour}" ${s.current ? 'data-current="true"' : ''} aria-pressed="${s.current}" aria-label="${escapeHtml(s.label)}: drag onto the canvas for a note, or tap to colour the next one"><span class="pad-swatch-chip" aria-hidden="true"></span><span class="pad-swatch-name">${escapeHtml(s.name)}</span></button>`).join('')}
     </div>`;
 }
 

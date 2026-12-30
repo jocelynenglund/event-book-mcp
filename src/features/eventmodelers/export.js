@@ -67,7 +67,7 @@ function itemField(text) {
 }
 
 function field(p) {
-  const base = { name: p.name, optional: false, generated: !!p.generated, idAttribute: false };
+  const base = { name: p.name, optional: false, generated: !!p.generated, idAttribute: false, ...(p.example ? { example: p.example } : {}) };
   if (p.type === 'array' && p.items?.length) {
     return { ...base, type: 'Custom', cardinality: 'List', showAttributes: true, subfields: p.items.map(itemField) };
   }

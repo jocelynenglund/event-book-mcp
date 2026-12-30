@@ -3,6 +3,7 @@
 // ===========================================
 
 import { scenarioLinesBlock } from '../../scenarios/scenarios.parts.js';
+import { draftStrip } from '../../fieldExamples/fieldExamples.parts.js'; // feature: field-examples
 import { ownEndingButton } from '../../cloneSlice/cloneSlice.parts.js'; // feature: clone-slice
 
 // What other features add to a scenario in the drawer (scn.extras: [{ kind, view }], from sliceScenariosDrawer.read.js), each drawn from its own view
@@ -25,10 +26,11 @@ export function sliceCommentButton(drawer) {
 // One scenario folded to its name, opened to its lines, with Comment and (unless read only) Edit
 export function scenarioDrawerItem(scn) {
   return `
-      <details class="bd-scn" data-component="Scenario drawer item" data-key="${scn.id}">
+      <details class="bd-scn" data-component="Scenario drawer item" data-key="${scn.id}"${scn.draft ? " open" : ""}> <!-- feature: field-examples -->
         <summary>${scn.mustHave ? '<span class="must-star" title="Must have">★</span> ' : ''}${escapeHtml(scn.name)}${scn.openComments ? ` <span class="bd-scn-cmcount">💬 ${scn.openComments}</span>` : ''}</summary>
         <div class="bd-scn-body">
           ${scenarioLinesBlock(scn.lines)}
+          ${draftStrip(scn.draft)} <!-- feature: field-examples -->
           <div class="bd-scn-actions">
             <button class="sheet-btn secondary bd-scn-cm" data-board-action="scn-comment" data-slice="${scn.sliceId}" data-scenario="${scn.id}">💬 ${scn.commentLabel}</button>
             ${scn.readOnly ? "" : `<button class="sheet-btn secondary bd-scn-edit" data-board-action="scn-edit" data-scenario="${scn.id}">Edit</button>`}

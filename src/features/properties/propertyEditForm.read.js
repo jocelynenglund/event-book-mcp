@@ -12,7 +12,7 @@ export function propertyEditForm(book, elementId, propertyId) {
   const p = book.elements[elementId]?.properties.find(x => x.id === propertyId);
   if (!p) return null;
   const type = p.type || 'string';
-  return { id: p.id, name: p.name, type, items: p.items || [], itemsText: (p.items || []).join(', '), isArray: type === 'array', generated: !!p.generated,
+  return { id: p.id, name: p.name, type, ...(p.example ? { example: p.example } : {}), items: p.items || [], itemsText: (p.items || []).join(', '), isArray: type === 'array', generated: !!p.generated,
     query: isQueryField(book.elements[elementId], p.name), canQuery: book.elements[elementId].type === 'readModel',
     earlier: isEarlierField(book.elements[elementId], p.name), canEarlier: book.elements[elementId].type === 'command',   // feature: earlier-fields
     system: book.elements[elementId].setBySystem?.[fieldKey(p.name)]?.how || null,

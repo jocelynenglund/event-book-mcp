@@ -5,12 +5,10 @@
 // To remove the feature: see README.md.
 // ===========================================
 
-import { listModels, hasEvents, openModel, createModel, setModelStartIn, isPreviewing } from '../../core/eventStore.js';
+import { listModels, openModel, createModel, deleteModel, setModelStartIn, isPreviewing } from '../../core/eventStore.js';
 import { bookState } from '../../core/projections.js';
 import { account, kept, isKept, syncModel, isReviewerAccount, holderOf, keepOnServer, checkOut } from '../sync/client.js';
 import { openBoardSheet } from '../board/sheets/shared.js';
-import { openModelNameSheet } from '../board/sheets.js';
-import { chooseBookKind } from '../literature/command.js';
 import { bookFacts } from '../library/screen.js';
 import { openSharedLinkFromUrl } from '../shareLink/link.js';
 import { hideAllSheets } from '../../ui/sheets.js';
@@ -31,6 +29,7 @@ import { publicLibraryShelvesPart, myDonationsPart, donationsWaitingPart, donate
 import { publicLibraryShelfPart, firstVisitStartPart, welcomePageSectionsPart, publicBookSheetPart, agentHandoverPart, publicBookButtonPart, publicBookStepPart } from './publicLibrary.parts.js';
 import { fetchPublicLibrary, fetchPublicStatus, publishPublic, takeDownPublic, takeDownPublicById, donateBook, fetchMyDonations, fetchWaitingDonations, acceptDonation, declineDonation } from './client.js';
 import { ensurePublicLibraryStyles } from './publicLibrary.styles.js';
+import { isBlankBook, dropUnusedStart, rememberStart } from './startedBook.js';
 import { markNewBook } from '../openQuestions/openQuestions.js'; // feature: open-questions
 import { theHouse } from '../house/house.command.js'; // feature: house
 import { openDeed } from '../house/index.js'; // feature: house
@@ -85,7 +84,7 @@ export const publicSamples = (n = 2) => publicLibraryShelf(entries).books.slice(
 
 // The welcome page opened on purpose (About -> Welcome page, or ?welcome): it stands in for the Bookshelves until they are asked for
 let welcome = false;
-const bookCounts = () => listModels().map(m => ({ id: m.id, events: hasEvents(m.id) ? 1 : 0 }));
+const bookCounts = () => listModels().map(m => ({ id: m.id, events: isBlankBook(m.id) ? 0 : 1 }));
 
 function leaveWelcome() {
   welcome = false;
@@ -105,6 +104,7 @@ export function openWelcome() {
 export function firstVisitScreen() {
   ensurePublicLibraryStyles();
   load();
+  dropUnusedStart(deleteModel);   // a start card's book left untouched never reaches the shelves
   // An untouched "Untitled model" is not a book of their own; stored events are looked at, not copied
   const view = firstVisitStart({ books: bookCounts(), signedIn: !!account(), welcome });
   if (!view.first && !welcome) return null;
@@ -138,18 +138,18 @@ export const takeCopyLabel = () => (isPublicPreview() ? 'Take a copy' : 'Add to 
 
 // ---------- Starting ----------
 
-// Starts a book of their own where they chose. An untouched book (the empty one every device starts with) is used, not left behind.
+// Starts a book of their own where they chose, with no form first: it is "Untitled model" until named (tap its name).
+// Nothing is recorded in it, so an untouched one is used again, and is gone once the bookshelves show (startedBook.js).
 function startBook(where) {
-  const blank = listModels().find(m => !hasEvents(m.id));
+  const blank = listModels().find(m => isBlankBook(m.id));
   let id;
   if (blank) { openModel(blank.id); id = blank.id; } else id = createModel();
   markNewBook(id);   // feature: open-questions
   stampNewBook();   // feature: imprint
+  rememberStart(id);
   leaveWelcome();
   setModelStartIn(id, where);
-  chooseBookKind({ kind: 'fact' });
   window.EventPad.showStart(where);
-  openModelNameSheet({ isNew: true });
 }
 
 // "Hand it to your AI agent": the sheet with the download, the way to connect an agent, and the import

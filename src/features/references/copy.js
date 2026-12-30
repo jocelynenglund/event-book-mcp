@@ -56,7 +56,7 @@ export function chapterEvents(state, chapterId, { target = null, name = null } =
     const have = new Set((same?.properties || []).map(p => p.name.toLowerCase()));
     (el.properties || []).filter(p => !have.has(p.name.toLowerCase())).forEach(p => {
       const propertyId = fresh('prop');
-      add(EventTypes.PropertyAdded, { elementId: id, propertyId, name: p.name, propertyType: p.type || 'string', ...(p.items ? { items: p.items } : {}) });
+      add(EventTypes.PropertyAdded, { elementId: id, propertyId, name: p.name, propertyType: p.type || 'string', ...(p.items ? { items: p.items } : {}), ...(p.example ? { example: p.example } : {}) });
       if (p.generated) add(EventTypes.PropertyGeneratedSet, { elementId: id, propertyId, generated: true });
       if (el.setBySystem?.[fieldKey(p.name)]) add(EventTypes.FieldSetBySystem, { elementId: id, field: p.name, how: el.setBySystem[fieldKey(p.name)].how });
       if (isQueryField(el, p.name)) add(EventTypes.FieldMarkedQuery, { elementId: id, field: p.name });

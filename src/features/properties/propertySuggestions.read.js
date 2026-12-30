@@ -16,7 +16,7 @@ export function propertySuggestions(book, elementId) {
       const key = p.name.toLowerCase();
       if (have.has(key) || seen.has(key)) return;
       seen.add(key);
-      out.push({ name: p.name, type: p.type || 'string', from: other.name });
+      out.push({ name: p.name, type: p.type || 'string', from: other.name, ...(p.example ? { example: p.example } : {}) });
     }));
   return out.sort(byName);
 }

@@ -8,6 +8,7 @@
 // What a part does when tapped is said in data-od (the screen's wire answers it). Nothing here reads the book.
 // ===========================================
 
+import { draftStrip } from '../fieldExamples/fieldExamples.parts.js'; // feature: field-examples
 import { refinedPill } from '../outline/refinedPill.js';
 import { fieldChip } from '../outline/outline.parts.js';
 import { sliceStageTab } from '../sliceStage/sliceStage.parts.js'; // feature: slice-stage
@@ -144,6 +145,7 @@ export function scenarioColumnsCard(view, slots = {}) {
       ${ed ? `<button class="od-ico od-ico-edit" data-outline-action="edit-scenario" data-scenario="${id}" aria-label="Edit in a sheet"></button>` : ''}
       ${ed ? `<button class="od-pill od-must-chip" data-od="must" data-scenario="${id}" aria-pressed="${view.mustHave}">${chip}</button>` : `<span class="od-pill">${chip}</span>`}
     </header>
+    ${draftStrip(view.draft)} <!-- feature: field-examples -->
     <div class="od-cols">
       <div class="od-col"><span class="od-lbl">Given</span>\n${given}</div>
       <div class="od-col"><span class="od-lbl">When</span>\n${when}</div>

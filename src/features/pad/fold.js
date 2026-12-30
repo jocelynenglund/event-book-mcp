@@ -21,7 +21,7 @@ export function drawShelf(state) {
   if (!view) return;
   let slot = document.getElementById('padShelfSlot');
   if (!slot) { slot = document.createElement('div'); slot.id = 'padShelfSlot'; view.appendChild(slot); }
-  slot.innerHTML = padBookName(bookNameView(state)) + padShelf(shelfView(state, { editable: canEditCurrent() }));
+  slot.innerHTML = padBookName(bookNameView(state, { editable: canEditCurrent() })) + padShelf(shelfView(state, { editable: canEditCurrent() }));
 }
 
 // Outline a frame for about a second (CSS .pad-note-flash), as a note is when a place of it is gone to

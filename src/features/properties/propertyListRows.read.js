@@ -8,6 +8,6 @@ export function propertyListRows(book, elementId, editingId = null) {
   return {
     elementId, name: element.name,
     heading: n ? `${n} ${n === 1 ? 'property' : 'properties'} · tap one to edit it` : null,
-    rows: element.properties.map(p => ({ id: p.id, label: propLabel(p), type: p.type || 'string', generated: !!p.generated, active: p.id === editingId }))
+    rows: element.properties.map(p => ({ id: p.id, label: propLabel(p), type: p.type || 'string', generated: !!p.generated, active: p.id === editingId, ...(p.example ? { example: p.example } : {}) }))
   };
 }
